@@ -3,7 +3,8 @@ import type { EvenHubEvent } from '@evenrealities/even_hub_sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WAIT_LIMIT_SECONDS } from '../audio/hold'
 import type { Fleet, FleetState, OpenHandler } from '../fleet'
-import { DEFAULT_SETTINGS } from '../settings'
+import { DEFAULT_SETTINGS, newThreadFor, type NewThreadDefaults } from '../settings'
+import type { ServerConfig } from '../t3/serverConfig'
 import type { PinnedThread } from '../t3/types'
 import { GlassesController } from './controller'
 
@@ -50,7 +51,7 @@ function setup(sendDelay = 3, transcribe: () => Promise<string | null> = async (
     thread: (threadId: string) => (id === 'm1' ? threads.get(threadId) : undefined),
     openThread: () => ({ close() {} }),
     projects: () => projects,
-    config: () => Promise.reject(new Error('offline')),
+    config: (): Promise<ServerConfig> => Promise.reject(new Error('offline')),
     sendVoice,
     transcribe, sendText,
     launch: (input: { settings: { projectId: string; model: string; runtimeMode: string } }) => launch(id, input),
@@ -85,6 +86,10 @@ function setup(sendDelay = 3, transcribe: () => Promise<string | null> = async (
     subscribe: () => () => {},
     setOpenHandler: (fn: OpenHandler) => { openHandler = fn },
     updateSettings: (patch: Partial<FleetState['settings']>) => saveSettings(patch),
+    updateNewThread: (machineId: string, patch: Partial<NewThreadDefaults>) => {
+      const { projectId, instanceId, model, runtimeMode } = newThreadFor(state.settings, machineId)
+      return saveSettings({ newThreadByMachine: { ...state.settings.newThreadByMachine, [machineId]: { projectId, instanceId, model, runtimeMode, ...patch } } })
+    },
   }) as unknown as Fleet
   /** Saving settings resolves at once unless a test holds it to act during the save. */
   let saveSettings = async (patch: Partial<FleetState['settings']>) => { state.settings = { ...state.settings, ...patch } }
@@ -113,7 +118,7 @@ function setup(sendDelay = 3, transcribe: () => Promise<string | null> = async (
     audio: () => send({ audioEvent: { audioPcm: speech() } } as EvenHubEvent),
   }
   return {
-    controller, peek, threads, sendVoice, sendText, launch, input, state,
+    controller, peek, threads, sendVoice, sendText, launch, input, state, machines,
     holdSettingsSave(during: () => Promise<void>) {
       const save = saveSettings
       saveSettings = async patch => { await during(); await save(patch) }
@@ -339,6 +344,70 @@ describe('a voice message to a page', () => {
     expect(g.sendVoice).toHaveBeenCalledTimes(1)
     expect(g.sendVoice.mock.calls[0][0].id).toBe('a')
     expect(g.peek.notice).toBe('● sent, the page will update')
+  })
+})
+
+describe('starred models on the compose screen', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('a tap moves to the model, and a swipe steps through the default and the starred models', async () => {
+    const g = setup()
+    g.state.settings = { ...g.state.settings, favoriteModels: { m1: [{ instanceId: 'claude', model: 'fable', name: 'Fable' }, { instanceId: 'codex', model: 'gpt', name: 'GPT' }] } }
+    await g.start()
+    await g.peek.openCompose('thread')
+    expect(g.peek.sent.get('status')).toContain('tap: project/model')
+    expect(g.peek.sent.get('body')).toContain('< No project >')
+    await g.input.tap()
+    expect(g.peek.sent.get('body')).toContain('< default model >')
+    await g.input.swipe()
+    expect(g.peek.sent.get('body')).toContain('< Fable >')
+    expect(newThreadFor(g.state.settings, 'm1')).toMatchObject({ instanceId: 'claude', model: 'fable' })
+    await vi.advanceTimersByTimeAsync(1000)
+    await g.input.swipe()
+    expect(g.peek.sent.get('body')).toContain('< GPT >')
+    await vi.advanceTimersByTimeAsync(1000)
+    await g.input.swipe()
+    expect(newThreadFor(g.state.settings, 'm1')).toMatchObject({ instanceId: '', model: '' })
+    await g.input.tap()
+    expect(g.peek.sent.get('body')).toContain('< No project >')
+  })
+
+  it('skips a starred model the machine no longer offers', async () => {
+    const g = setup()
+    g.machines.m1.config = () => Promise.resolve({ models: [{ instanceId: 'codex', provider: 'Codex', slug: 'gpt', name: 'GPT' }], defaultModel: { instanceId: 'codex', model: 'gpt' }, defaultRuntimeMode: null, suggestions: false })
+    g.state.settings = { ...g.state.settings, favoriteModels: { m1: [{ instanceId: 'claude', model: 'fable', name: 'Fable · Claude' }, { instanceId: 'codex', model: 'gpt', name: 'GPT · Codex' }] } }
+    await g.start()
+    await g.peek.openCompose('thread')
+    await g.input.tap()
+    await g.input.swipe()
+    expect(g.peek.sent.get('body')).toContain('< GPT · Codex >')
+    await vi.advanceTimersByTimeAsync(1000)
+    await g.input.swipe()
+    expect(newThreadFor(g.state.settings, 'm1')).toMatchObject({ instanceId: '', model: '' })
+  })
+
+  it('goes back to the project when the stars are taken away on the phone', async () => {
+    const g = setup()
+    g.state.machines.push({ ...g.state.machines[0], id: 'm2', label: 'Other box' })
+    g.state.settings = { ...g.state.settings, favoriteModels: { m1: [{ instanceId: 'claude', model: 'fable', name: 'Fable' }] } }
+    await g.start()
+    await g.peek.openCompose('thread')
+    await g.input.tap()
+    await g.input.tap()
+    expect(g.peek.sent.get('body')).toContain('< default model >')
+    g.state.settings = { ...g.state.settings, favoriteModels: { m1: [] } }
+    await g.input.swipe()
+    expect(g.peek.sent.get('body')).toContain('< Project One >')
+    expect(g.peek.sent.get('body')).not.toContain('Model')
+  })
+
+  it('without starred models the model is shown but not picked', async () => {
+    const g = setup()
+    await g.start()
+    await g.peek.openCompose('thread')
+    expect(g.peek.sent.get('body')).not.toContain('Model')
+    expect(g.peek.sent.get('status')).toContain('swipe to change project')
   })
 })
 
