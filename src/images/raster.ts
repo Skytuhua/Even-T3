@@ -17,6 +17,14 @@ const OVERLAP = 48
 /** Never drawn larger than this many times its own size: it would only be blocky. */
 const MAX_SCALE = 3
 const LEVELS = 16
+/**
+ * A level is an amount of light, while a picture's shades are spaced by eye, so they are bent to match:
+ * without this pale greys glow. Pages get a gentler curve, to keep thin grey text readable.
+ */
+const PHOTO_CURVE = 2.2
+const PAGE_CURVE = 1.6
+/** A shade this far above the background of a page still shows, if only as the faintest light. */
+const FAINT = 0.03
 
 export interface Size { w: number; h: number }
 /** A step while looking around a zoomed picture. */
@@ -116,11 +124,9 @@ export function toLevels(grey: Float32Array, w: number, { photo, low, high, inve
   const out = new Uint8Array(grey.length)
   for (let i = 0; i < grey.length; i++) {
     const g = invert ? 255 - grey[i] : grey[i]
-    let v = Math.max(0, Math.min(1, (g - low) / (high - low)))
-    // Thin strokes fade when a screenshot is made smaller: lift them.
-    if (!photo) v = v ** 0.7
-    const step = v * (LEVELS - 1) + (photo ? BAYER[(Math.floor(i / w) % 4) * 4 + ((i % w) % 4)] : 0)
-    out[i] = Math.max(0, Math.min(LEVELS - 1, Math.round(step)))
+    const v = Math.max(0, Math.min(1, (g - low) / (high - low)))
+    const step = photo ? v ** PHOTO_CURVE * (LEVELS - 1) + BAYER[(Math.floor(i / w) % 4) * 4 + ((i % w) % 4)] : v ** PAGE_CURVE * (LEVELS - 1)
+    out[i] = Math.max(!photo && v > FAINT ? 1 : 0, Math.min(LEVELS - 1, Math.round(step)))
   }
   return out
 }

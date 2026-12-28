@@ -73,6 +73,15 @@ describe('making a picture readable', () => {
     expect([...levels]).toEqual([0, 15])
   })
 
+  it('keeps a pale panel on a bright page faint, and grey text readable', () => {
+    const look = { photo: false, low: 4, high: 231, invert: true }
+    const [paper, panel, greyText, ink] = toLevels(Float32Array.from([255, 231, 114, 24]), 4, look)
+    expect(paper).toBe(0)
+    expect(panel).toBe(1)
+    expect(greyText).toBeGreaterThanOrEqual(6)
+    expect(ink).toBe(15)
+  })
+
   it('shows see-through parts as nothing, and handles one flat colour', () => {
     expect([...greys([255, 255, 255, 0, 255, 255, 255, 255])].map(Math.round)).toEqual([0, 255])
     const flat = lookAt(new Float32Array(100).fill(40))
