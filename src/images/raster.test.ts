@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { stubCanvas, type FakePicture } from '../../test/fakeCanvas'
-import { BLANK, fitScale, greys, lookAt, parts, render, samePart, study, TILES, toLevels, VIEW_H, VIEW_W, zooms, type Picture } from './raster'
+import { BLANK, fitScale, greys, lookAt, needsPaper, parts, render, samePart, study, TILES, toLevels, VIEW_H, VIEW_W, zooms, type Picture } from './raster'
 
 const page = { w: 1280, h: 800 }
 const picture = (w: number, h: number, at: FakePicture['at']): Picture => ({ w, h, url: '', image: { at } as unknown as CanvasImageSource, close() {} })
@@ -89,6 +89,17 @@ describe('making a picture readable', () => {
     expect([...toLevels(new Float32Array(3).fill(40), 3, flat)].every(l => l >= 0 && l <= 15)).toBe(true)
   })
 
+  it('puts dark ink on nothing on paper, so a diagram made for a white page can be read', () => {
+    const picture = (ink: number, share: number) => { const px = new Uint8ClampedArray(400); for (let i = 0; i < share; i++) px.set([ink, ink, ink, 255], i * 4); return px }
+    expect(needsPaper(picture(0, 10))).toBe(true)
+    expect(needsPaper(picture(240, 10))).toBe(false) // light ink shows as it is
+    expect(needsPaper(picture(0, 100))).toBe(false) // a dark picture without see-through parts
+    expect(needsPaper(picture(0, 0))).toBe(false)
+    const grey = greys(picture(0, 10), true)
+    const levels = toLevels(grey, 10, lookAt(grey))
+    expect(levels[0]).toBe(15)
+    expect(levels[50]).toBe(0)
+  })
   it('uses only the 16 levels the glasses have, dithered for a photo', async () => {
     const shown = picture(1280, 800, photo)
     const tiles = await render(shown, { zoom: 1, part: 0 }, study(shown, 'auto'), 'k')

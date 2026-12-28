@@ -15,13 +15,18 @@ export interface ThreadShell {
   archivedAt: string | null
   deletedAt: string | null
   lastVisitedAt?: string | null
-  pendingRuntimeRequest: unknown | null
+  /** `auth_refresh` is between T3 and the agent; every other kind is for you. */
+  pendingRuntimeRequest: { id?: string; kind?: string; userOnly?: boolean } | null
+  /** Work the agent left running. `needsUserAction`: it ends only once you do something, like signing in. */
+  pendingBackgroundTasks?: Array<{ needsUserAction?: boolean }>
   activityRunStartedAt?: string | null
   /** Status of the run that is live right now. Wins over `status`, which can lag (a steer cancels the old run). */
   activityRunStatus?: string | null
   settledOverride?: 'settled' | 'active' | null
   snoozedUntil?: string | null
-  lineage: { relationshipToParent?: string | null }
+  lineage: { relationshipToParent?: string | null; parentThreadId?: string | null; sideChat?: boolean; workflowStep?: boolean }
+  /** `provider`: the agent's own helper, whose questions show in the thread it helps. */
+  creationSource?: string
   /** The T3 group the thread is in. The same id is the same group in every project and on every machine. */
   group?: ThreadGroup | null
   /** Who started it: you, or an agent in another thread. */
@@ -81,6 +86,8 @@ export interface PinnedThread {
   updatedAt: string
   /** Set while a run is active; drives the live elapsed timer. */
   runStartedAt: string | null
+  /** The thread it lives inside: a subagent or side chat, listed only while it asks you something. */
+  inside?: string
   /** Its group in T3, if it is in one. */
   group?: ThreadGroup
   /** When it was started, for a thread in a group. */

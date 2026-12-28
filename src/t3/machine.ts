@@ -9,7 +9,7 @@ import {
 } from './insights'
 import type { ResetTarget } from './limits'
 import { launchThread, type LaunchInput } from './launch'
-import { isBusy, isGlassesThread, isOtherThread, toPinned } from './pinned'
+import { isBusy, pinnedThreads, shownThreads, toPinned } from './pinned'
 import { closeRpc, rpc, warmRpc } from './rpc'
 import { parseServerConfig, type ServerConfig } from './serverConfig'
 import { setThreadPinned, respondToRequest, sendTextMessage, sendVoiceMessage, type RequestResponse, type SendIds } from './send'
@@ -262,12 +262,7 @@ export class Machine {
   }
 
   pinned(): PinnedThread[] {
-    const snapshot = { threads: [...this.shell.threads.values()], projects: [...this.shell.projects.values()] }
-    const projects = new Map(snapshot.projects.map(p => [p.id, p.title]))
-    return snapshot.threads
-      .filter(t => isGlassesThread(t))
-      .sort(pinOrder)
-      .map(t => toPinned(t, projects, { id: this.id, label: this.record.label }))
+    return pinnedThreads({ threads: [...this.shell.threads.values()], projects: [...this.shell.projects.values()] }, { id: this.id, label: this.record.label })
   }
 
   /**
@@ -356,8 +351,7 @@ export class Machine {
   /** Open threads that are not pinned, most recently changed first. */
   others(): PinnedThread[] {
     const projects = new Map([...this.shell.projects.values()].map(p => [p.id, p.title]))
-    return [...this.shell.threads.values()]
-      .filter(t => isOtherThread(t))
+    return shownThreads(this.shell.threads.values()).others
       .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt) || a.id.localeCompare(b.id))
       .map(t => toPinned(t, projects, { id: this.id, label: this.record.label }))
   }
@@ -698,13 +692,4 @@ export class Machine {
 export function newestReply(messages: readonly ThreadMessage[]): ThreadMessage | undefined {
   const last = messages.findLast(m => (m.role === 'user' || m.role === 'assistant') && m.text.trim())
   return last?.role === 'assistant' ? last : undefined
-}
-
-function pinOrder(a: { id: string; pinOrderKey?: string | null; createdAt: string }, b: typeof a): number {
-  const ka = a.pinOrderKey ?? null
-  const kb = b.pinOrderKey ?? null
-  if (ka !== null && kb !== null) return ka < kb ? -1 : ka > kb ? 1 : a.id.localeCompare(b.id)
-  if (ka !== null) return -1
-  if (kb !== null) return 1
-  return Date.parse(b.createdAt) - Date.parse(a.createdAt) || a.id.localeCompare(b.id)
 }

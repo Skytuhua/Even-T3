@@ -30,6 +30,17 @@ describe('inline SVG in a reply', () => {
       '<svg><rect fill="url(&#35;a)"/></svg>',
     ]) expect(safeSvg(bad)).toBe(false)
   })
+  it('leaves out a chart that is still being written', () => {
+    expect(extractSvg('PRs (3)\n<svg viewBox="0 0 288 110"><polyline points="8,92 52')).toEqual({ text: 'PRs (3)', svg: null })
+    expect(extractSvg('PRs (3)\n```svg\n<svg viewBox="0 0')).toEqual({ text: 'PRs (3)', svg: null })
+    expect(extractSvg('About <svgs> in text')).toEqual({ text: 'About <svgs> in text', svg: null })
+  })
+  it('draws a label with an escaped sign in it, and still refuses an address hidden that way', () => {
+    expect(safeSvg('<svg><text>R&amp;D &lt; 5</text></svg>')).toBe(true)
+    expect(safeSvg('<svg><rect fill="url(&quot;https://x.example/a&quot;)"/></svg>')).toBe(false)
+    expect(safeSvg('<svg><text>&#106;</text></svg>')).toBe(false)
+    expect(safeSvg('<svg><text>&evil;</text></svg>')).toBe(false)
+  })
   it('sizes the picture to the glasses: at most 288 x 144, keeping proportions', () => {
     expect(imageSize('<svg viewBox="0 0 288 120">')).toEqual({ w: 288, h: 120 })
     expect(imageSize('<svg viewBox="0 0 100 100">')).toEqual({ w: 144, h: 144 })

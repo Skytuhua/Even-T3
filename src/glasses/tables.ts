@@ -17,7 +17,7 @@ export function tableRows(markdown: string): string {
     }
     const head = cells(line)
     const separator = cells(lines[i + 1])
-    if (head.length < 2 || head.length !== separator.length || !separator.every(c => /^:?-{2,}:?$/.test(c))) {
+    if (head.length < 2 || head.length !== separator.length || !separator.every(c => /^:?-+:?$/.test(c))) {
       out.push(line)
       continue
     }

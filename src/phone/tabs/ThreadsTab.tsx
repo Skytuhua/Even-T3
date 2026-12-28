@@ -34,10 +34,10 @@ export function ThreadsTab({ fleet, state, onToast }: { fleet: Fleet; state: Fle
       ? { text: `Opened “${thread.title}” on your glasses`, ok: true }
       : { text: result === 'busy' ? 'Finish what you are doing on the glasses first' : 'Open this app from the glasses to connect them', ok: false })
   }
-  /** Nothing for a read-only machine: T3 would refuse. */
+  /** Nothing for a read-only machine, where T3 would refuse, or for a subagent, which goes once you answered. */
   const pin = (thread: PinnedThread, pinned: boolean) => {
     const machine = fleet.machine(thread.machineId)
-    if (!machine?.canOperateTasks) return undefined
+    if (!machine?.canOperateTasks || thread.inside !== undefined) return undefined
     return async () => {
       try {
         await machine.setPinned(thread.id, pinned)

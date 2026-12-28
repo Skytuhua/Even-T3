@@ -16,7 +16,13 @@ const HEAD_W = 576
 const TILE_W = HEAD_W / 2
 
 /** One thing in the strip. `title` is the screen's name, `lamp` what waits on you, `note` the rest, `quiet` the time. */
-export interface HeadPart { text: string; look: 'title' | 'lamp' | 'note' | 'quiet'; icon?: 'run' }
+export interface HeadPart {
+  text: string
+  look: 'title' | 'lamp' | 'note' | 'quiet'
+  icon?: 'run'
+  /** Says the same in fewer letters. A note that has this is news: it is made short before it is left out, and the time goes before it. */
+  short?: string
+}
 export interface Heading { left: HeadPart[]; right: HeadPart[] }
 
 export interface HeadTile { key: string; x: number; y: number; w: number; h: number; png: Uint8Array }
@@ -62,25 +68,27 @@ function cut(text: string, size: number, room: number, pen: Pen): string {
   return `${chars.slice(0, low).join('').trimEnd()}…`
 }
 
-/** Where everything goes. The title gives way first, then the notes nearest the middle are left out. */
+/** Where everything goes. The title gives way first, then the notes nearest the middle are left out, news last. */
 export function placeHeading({ left, right }: Heading, pen: Pen): PlacedPart[] {
   let parts = left.filter(p => p.text)
   let ends = right.filter(p => p.text)
   const total = (list: HeadPart[]) => list.reduce((sum, p) => sum + partWidth(p, pen) + GAP, 0)
   const isTitle = (p: HeadPart) => p.look === 'title'
   const needed = () => total(parts.filter(p => !isTitle(p))) + total(ends) + (parts.some(isTitle) ? MIN_TITLE + GAP : 0)
-  // Notes go first, the last one first, then the time. The title and the lamp always stay.
-  const drop = (list: HeadPart[], look: HeadPart['look']) => {
-    const at = list.findLastIndex(p => p.look === look)
+  // The title and the lamp always stay.
+  const drop = (list: HeadPart[], goes: (p: HeadPart) => boolean) => {
+    const at = list.findLastIndex(goes)
     return at < 0 ? null : list.filter((_, i) => i !== at)
   }
-  while (needed() > ROOM + GAP) {
-    const fewer = drop(parts, 'note')
-    if (fewer) { parts = fewer; continue }
-    const fewerEnds = drop(ends, 'note') ?? drop(ends, 'quiet')
-    if (!fewerEnds) break
-    ends = fewerEnds
-  }
+  const isNote = (p: HeadPart) => p.look === 'note'
+  const steps = [
+    () => { const fewer = drop(parts, p => isNote(p) && !p.icon && !p.short); if (fewer) parts = fewer; return !!fewer },
+    () => { const long = parts.find(p => p.short && p.text !== p.short); if (long) parts = parts.map(p => (p === long ? { ...p, text: p.short! } : p)); return !!long },
+    () => { const fewer = parts.some(p => p.short) && drop(ends, p => p.look === 'quiet'); if (fewer) ends = fewer; return !!fewer },
+    () => { const fewer = drop(parts, p => isNote(p) && !p.short) ?? drop(parts, isNote); if (fewer) parts = fewer; return !!fewer },
+    () => { const fewer = drop(ends, isNote) ?? drop(ends, p => p.look === 'quiet'); if (fewer) ends = fewer; return !!fewer },
+  ]
+  while (needed() > ROOM + GAP && steps.some(step => step())) { /* until it fits */ }
   const placed: PlacedPart[] = []
   const put = (part: HeadPart, x: number, w: number) => placed.push({ ...part, x: Math.round(x), w: Math.round(w), ...LOOKS[part.look] })
   let edge = HEAD_W - MARGIN

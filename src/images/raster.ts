@@ -80,12 +80,22 @@ export interface Look {
   high: number
 }
 
-/** Brightness of each pixel, 0 to 255, on black where the picture is see-through. */
-export function greys(rgba: ArrayLike<number>): Float32Array {
+const brightness = (rgba: ArrayLike<number>, p: number) => 0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2]
+
+/** It is drawn in dark ink with nothing behind it, as diagrams for a white page are: it needs that page. */
+export function needsPaper(rgba: ArrayLike<number>): boolean {
+  let ink = 0
+  let light = 0
+  for (let p = 0; p < rgba.length; p += 4) { ink += rgba[p + 3] / 255; light += brightness(rgba, p) * (rgba[p + 3] / 255) }
+  return ink > 0 && ink < (rgba.length / 4) * 0.95 && light / ink < 100
+}
+
+/** Brightness of each pixel, 0 to 255, on black where the picture is see-through, or on white `paper`. */
+export function greys(rgba: ArrayLike<number>, paper = false): Float32Array {
   const out = new Float32Array(rgba.length / 4)
   for (let i = 0; i < out.length; i++) {
-    const p = i * 4
-    out[i] = (0.299 * rgba[p] + 0.587 * rgba[p + 1] + 0.114 * rgba[p + 2]) * (rgba[p + 3] / 255)
+    const seen = rgba[i * 4 + 3] / 255
+    out[i] = brightness(rgba, i * 4) * seen + (paper ? 255 * (1 - seen) : 0)
   }
   return out
 }
@@ -171,18 +181,20 @@ export function study({ image, w, h }: Picture, invert: boolean | 'auto') {
   const sh = Math.max(1, Math.round(h * scale))
   const { ctx } = canvas(sw, sh)
   ctx.drawImage(image, 0, 0, sw, sh)
-  return lookAt(greys(ctx.getImageData(0, 0, sw, sh).data), invert)
+  const { data } = ctx.getImageData(0, 0, sw, sh)
+  const paper = needsPaper(data)
+  return { ...lookAt(greys(data, paper), invert), paper }
 }
 
 /** Draws one view of a picture as four tiles. */
-export async function render(picture: Picture, view: View, look: Look & { invert: boolean }, name: string): Promise<Tile[]> {
+export async function render(picture: Picture, view: View, look: ReturnType<typeof study>, name: string): Promise<Tile[]> {
   const scale = fitScale(picture) * view.zoom
   const at = parts(picture, view.zoom)[view.part]
   const width = Math.max(1, Math.round(picture.w * scale))
   const height = Math.max(1, Math.round(picture.h * scale))
   const { ctx } = canvas(VIEW_W, VIEW_H)
   ctx.drawImage(picture.image, -at.x, -at.y, width, height)
-  const levels = toLevels(greys(ctx.getImageData(0, 0, VIEW_W, VIEW_H).data), VIEW_W, look)
+  const levels = toLevels(greys(ctx.getImageData(0, 0, VIEW_W, VIEW_H).data, look.paper), VIEW_W, look)
   // Outside the picture stays see-through, also when its lights and darks are swapped.
   const inside = (x: number, y: number) => x >= -at.x && x < width - at.x && y >= -at.y && y < height - at.y
   return Promise.all(TILES.map(async (tile, t) => {

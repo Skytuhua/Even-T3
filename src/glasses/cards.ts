@@ -1,10 +1,10 @@
 import { requestSummary, type PendingRequest } from '../t3/activity'
 import { isMissing } from '../t3/insights'
-import { isBusy } from '../t3/pinned'
+import { isAsking, isBusy } from '../t3/pinned'
 import type { PinnedThread } from '../t3/types'
 import { limitsText, money, nextRun, todaySpend, until, type PageMachine } from './pages'
 import { SAFETY_PX, textWidth } from './font'
-import { INNER_W } from './layout'
+import { INNER_W, rightColumn } from './layout'
 import { age, MARK } from './screens'
 
 /** The dashboard is a stack of cards, one at a time: what needs you, every machine, then each machine. */
@@ -25,8 +25,8 @@ export interface CardInput {
   request: (t: PinnedThread) => PendingRequest | null
 }
 
-export const asks = (threads: PinnedThread[]) => threads.filter(t => t.needsInput || t.status === 'waiting')
-const running = (threads: PinnedThread[]) => threads.filter(t => isBusy(t.status) && !t.needsInput && t.status !== 'waiting')
+export const asks = (threads: PinnedThread[]) => threads.filter(isAsking)
+const running = (threads: PinnedThread[]) => threads.filter(t => isBusy(t.status) && !isAsking(t))
 
 /** The cards there are now. With one machine, its own card already says everything `ALL` would. */
 export function cardIds({ threads, machines }: Pick<CardInput, 'threads' | 'machines'>): string[] {
@@ -73,9 +73,11 @@ function allCard({ threads, machines, now }: CardInput): CardLine[] {
     const counts = [
       asks(mine).length ? `${MARK.ask} ${asks(mine).length}` : '',
       running(mine).length ? `${MARK.run} ${running(mine).length}` : '',
-      host && !isMissing(host) ? `CPU ${percent(host.cpu)}` : '',
-    ].filter(Boolean).join('   ')
-    return { left: `${m.online ? MARK.new : MARK.done} ${m.label}`, right: m.online ? counts || 'quiet' : 'offline' }
+    ].filter(Boolean).join(' ')
+    // How busy it is where there is room: its own card always says.
+    const all = [counts, host && !isMissing(host) ? `CPU ${percent(host.cpu)}` : ''].filter(Boolean).join(' ')
+    const right = textWidth(all) <= rightColumn.w - SAFETY_PX ? all : counts
+    return { left: `${m.online ? MARK.new : MARK.done} ${m.label}`, right: m.online ? right || 'quiet' : 'offline' }
   })
   if (shown.length < machines.length) rows.push({ left: `     ${machines.length - shown.length} more: swipe`, tone: 'dim' })
   return withFoot([{ left: 'All machines', tone: 'bright' }, ...rows], foot)

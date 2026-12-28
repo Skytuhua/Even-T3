@@ -11,7 +11,11 @@ const IMAGE_MIN = 20
 export function extractSvg(reply: string): { text: string; svg: string | null } {
   const fenced = /```(?:svg|xml|html)?\s*\n?(<svg[\s\S]*?<\/svg>)\s*\n?```/i.exec(reply)
   const bare = fenced ?? /(<svg[\s\S]*?<\/svg>)/i.exec(reply)
-  if (!bare) return { text: reply, svg: null }
+  if (!bare) {
+    // Still being written: its first half is no use as text.
+    const start = reply.search(/(?:```(?:svg|xml|html)?\s*\n?)?<svg[\s>]/i)
+    return { text: start < 0 ? reply : reply.slice(0, start).trimEnd(), svg: null }
+  }
   const svg = bare[1]
   return { text: (reply.slice(0, bare.index) + reply.slice(bare.index + bare[0].length)).replace(/\n{3,}/g, '\n\n').trim(), svg }
 }
@@ -21,8 +25,8 @@ const DRAWING_TAGS = new Set(['svg', 'g', 'defs', 'title', 'desc', 'line', 'poly
 
 /**
  * The picture is drawn with an image element, which does not run script. This still refuses a tag
- * outside the drawing set, an event handler (including `<svg/onload`), an entity, or a URL that is
- * not a fragment, so a chart cannot fetch another host.
+ * outside the drawing set, an event handler (including `<svg/onload`), an entity other than the five for
+ * text (`&amp;` and such), or a URL that is not a fragment, so a chart cannot fetch another host.
  */
 export function safeSvg(svg: string): boolean {
   const tags = [...svg.matchAll(/<\/?\s*([a-zA-Z][\w:.-]*)/g)]
@@ -30,7 +34,8 @@ export function safeSvg(svg: string): boolean {
   for (const [, name] of tags) {
     if (!DRAWING_TAGS.has(name.toLowerCase().replace(/^.*:/, ''))) return false
   }
-  return !/&|\/on[a-z]+\s*=|\son[a-z]+\s*=|javascript:|(?:href|src)\s*=\s*["']?(?!#)|url\(\s*["']?(?!#)|@import/i.test(svg)
+  const plain = svg.replace(/&(amp|lt|gt|quot|apos);/g, (_all, name: string) => ({ quot: '"', apos: "'" })[name] ?? '+')
+  return !/&|\/on[a-z]+\s*=|\son[a-z]+\s*=|javascript:|(?:href|src)\s*=\s*["']?(?!#)|url\(\s*["']?(?!#)|@import/i.test(plain)
 }
 
 /** The size to draw at: as wide as fits, keeping the SVG's proportions. */

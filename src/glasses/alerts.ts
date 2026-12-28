@@ -20,6 +20,8 @@ export interface ThreadSnap {
   needsInput: boolean
   machineId: string
   threadId: string
+  /** The key of the thread it lives inside, for a subagent. */
+  inside?: string
   /** The thread backs a page, so finishing means the page was rewritten. */
   page: boolean
 }
@@ -29,19 +31,23 @@ export type SnapMap = Map<string, ThreadSnap>
 const keyOf = (t: { machineId: string; id: string }) => `${t.machineId}:${t.id}`
 
 export function snapshotOf(threads: PinnedThread[], pageKeys: ReadonlySet<string> = new Set()): SnapMap {
-  return new Map(threads.map(t => [keyOf(t), { title: t.title, status: t.status, needsInput: t.needsInput, machineId: t.machineId, threadId: t.id, page: pageKeys.has(keyOf(t)) }]))
+  return new Map(threads.map(t => [keyOf(t), { title: t.title, status: t.status, needsInput: t.needsInput, ...(t.inside ? { inside: `${t.machineId}:${t.inside}` } : {}), machineId: t.machineId, threadId: t.id, page: pageKeys.has(keyOf(t)) }]))
 }
+
+/** A subagent before it asked, when its thread was already there. */
+const unasked = (now: ThreadSnap, prev: SnapMap): ThreadSnap | undefined =>
+  now.inside && prev.has(now.inside) ? { ...now, needsInput: false } : undefined
 
 /**
  * What changed between two looks at the threads: a thread started waiting on you, finished, or failed.
  * A thread seen for the first time is not a change, and neither is anything while `prev` is null (the
- * first look after start-up).
+ * first look after start-up). A subagent is: it is listed only once it asks.
  */
 export function threadAlerts(prev: SnapMap | null, next: SnapMap, settings: AlertSettings): Alert[] {
   if (!prev) return []
   const alerts: Alert[] = []
   for (const [key, now] of next) {
-    const before = prev.get(key)
+    const before = prev.get(key) ?? unasked(now, prev)
     if (!before) continue
     const action = { thread: { machineId: now.machineId, threadId: now.threadId } }
     if (settings.needsYou && isAsking(now) && !isAsking(before)) {
@@ -78,7 +84,7 @@ export type FinishedHow = 'done' | 'asking' | 'failed'
 export function finishedThreads(prev: SnapMap | null, next: SnapMap): Array<ThreadSnap & { how: FinishedHow }> {
   if (!prev) return []
   return [...next].flatMap(([key, now]): Array<ThreadSnap & { how: FinishedHow }> => {
-    const before = prev.get(key)
+    const before = prev.get(key) ?? unasked(now, prev)
     if (!before) return []
     // Only a real question or approval: the status `waiting` alone also shows while a new turn starts.
     if (now.needsInput && !before.needsInput) return [{ ...now, how: 'asking' }]

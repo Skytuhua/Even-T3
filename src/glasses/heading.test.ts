@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 // @ts-expect-error pngjs ships no types
 import { PNG } from 'pngjs'
 import { drawHeading, HEAD_H, headingText, loadHeadings, placeHeading, usePen, type Heading, type Pen, type PlacedPart } from './heading'
+import { listHeading } from './screens'
 
 /** Every letter half as wide as it is tall; paints each part as a block of its light. */
 const pen: Pen = {
@@ -59,6 +60,19 @@ describe('the heading strip', () => {
     const crowded = place({ left: [title('Pick a charting library')], right: [{ text: 'answered by voice, question 2 of 3', look: 'quiet' }, time] })
     expect(crowded.some(p => p.look === 'title')).toBe(true)
     fits(crowded)
+  })
+  it('keeps a computer that is out of reach: first in fewer letters, then instead of the time', () => {
+    const list = (label: string, extra: string[], ask = 1) => listHeading(
+      [...Array.from({ length: ask }, () => ({ status: 'waiting', needsInput: true })), { status: 'running' }] as never,
+      [{ label, connected: false }, { label: 'x', connected: true }], { time: '10:41 AM', extra })
+    const texts = (heading: ReturnType<typeof listHeading>) => placeHeading(heading, pen).map(p => p.text)
+    expect(texts(list('Mac', []))).toContain('Mac offline')
+    for (const label of ['MacBook Pro', 'my-macbook-pro.local', "Finley's extraordinarily long computer name"]) {
+      const shown = texts(list(label, ['$42.18 today']))
+      expect(shown.some(text => /offline$/.test(text))).toBe(true)
+      expect(shown).toContain('1 needs you')
+      expect(shown).toContain('1 working')
+    }
   })
   it('keeps everything beside the time still as the minutes pass', () => {
     // As in the typeface, a 1 is narrower than the other digits.

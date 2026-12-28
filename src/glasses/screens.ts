@@ -1,11 +1,11 @@
 import { tableRows } from './tables'
-import { charWidth, fitWidth, LINE_PX, SAFETY_PX, textWidth, wrapWidth } from './font'
+import { charWidth, fitWidth, goesOn, LINE_PX, SAFETY_PX, textWidth, wrapWidth } from './font'
 import { imageMarks } from '../images/find'
 import type { Heading, HeadPart } from './heading'
 import { FIT_NOTE_START, type ListField } from '../settings'
 import { requestSummary } from '../t3/activity'
 import type { Glance } from '../t3/machine'
-import { byGroup, byProject, coordinatorOf, NO_PROJECT, type GroupOfThreads } from '../t3/pinned'
+import { byGroup, byProject, coordinatorOf, isBusy, NO_PROJECT, type GroupOfThreads } from '../t3/pinned'
 import type { PinnedThread, ThreadMessage, ThreadStatus } from '../t3/types'
 
 /**
@@ -34,11 +34,9 @@ export type Mark = 'run' | 'ask' | 'new' | 'done' | 'idle' | 'fail' | 'stop'
 
 export const MARK: Record<Mark, string> = { run: '▶', ask: '★', new: '●', done: '○', idle: '○', fail: '■', stop: '□' }
 
-const BUSY = new Set(['preparing', 'queued', 'starting', 'running'])
-
 export function markFor(status: ThreadStatus, needsInput: boolean, unread: boolean): Mark {
-  if (needsInput || status === 'waiting') return 'ask'
-  if (BUSY.has(status)) return 'run'
+  if (needsInput) return 'ask'
+  if (isBusy(status)) return 'run'
   if (status === 'failed') return 'fail'
   if (status === 'interrupted' || status === 'cancelled' || status === 'rolled_back') return 'stop'
   if (unread) return 'new'
@@ -287,7 +285,7 @@ export function listHeading(threads: PinnedThread[], machines: HeaderMachine[], 
   const notes: HeadPart[] = [
     ...(run && counts ? [{ text: `${run} working`, look: 'note' as const, icon: 'run' as const }] : []),
     ...(!ask && !run && !title ? [{ text: threads.length ? 'All quiet' : 'No open threads', look: 'note' as const }] : []),
-    ...(offline.length ? [{ text: offline.length === 1 ? `${offline[0].label} offline` : `${offline.length} offline`, look: 'note' as const }] : []),
+    ...(offline.length ? [{ text: offline.length === 1 ? `${offline[0].label} offline` : `${offline.length} offline`, look: 'note' as const, short: `${offline.length} offline` }] : []),
     ...extra.map(text => ({ text, look: 'note' as const })),
   ]
   return {
@@ -326,16 +324,36 @@ export function formatClock(date: Date, format: 'off' | '12h' | '24h'): string {
   return `${h % 12 || 12}:${m} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-/** Strips markdown markers the glasses can't render. */
+/** A block of code up to its closing fence, or to the end while it is still being written. */
+const FENCED = /^[ \t]*(`{3,}|~{3,})[^\n]*(?:\n|$)([\s\S]*?)(?:^[ \t]*\1[`~]*[ \t]*$\n?|$(?![\s\S]))/gm
+const CODE = /(?<!`)(`+)(?!`)([^\n]*?[^`\n])\1(?!`)/g
+const LINK = /\[([^\]\n]+)\]\((?:<[^>\n]*>|(?:[^()\s]|\([^()\s]*\))*)(?:\s+["'][^"'\n]*["'])?\)/g
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" }
+
+/** Strips markdown markers the glasses can't render. Code keeps every character: `__init__` is not bold there. */
 export function plainText(markdown: string): string {
-  return imageMarks(tableRows(markdown))
-    .replace(/```[a-z]*\n?/gi, '')
+  const code: string[] = []
+  // Code is set aside behind a sign no text has, and put back at the end.
+  const keep = (text: string) => `\ue000${code.push(text) - 1}\ue001`
+  const text = tableRows(markdown.replace(/[\ue000\ue001]/g, ''))
+    .replace(FENCED, (_all, _fence, body: string) => (body ? `${keep(body.replace(/\n$/, ''))}\n` : ''))
+    .replace(CODE, (_all, _ticks, body: string) => keep(body.length > 2 && /^ .* $/.test(body) ? body.slice(1, -1) : body))
+  return imageMarks(text)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?(?:details|summary|kbd|sub|sup)\b[^>\n]*>/gi, '')
+    .replace(/^[ \t]*(?:-{3,}|\*{3,}|_{3,})[ \t]*$/gm, '')
     .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^\s*[-*+]\s+(?=\S|$)/gm, '· ')
+    .replace(/^· \[ \]\s/gm, '□ ')
+    .replace(/^· \[[xX]\]\s/gm, '√ ')
+    .replace(LINK, '$1')
     .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/__(.+?)__/g, '$1')
-    .replace(/`([^`]+)`/g, '$1')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/^\s*[-*]\s+/gm, '· ')
+    .replace(/(?<![\w_])__(?=\S)(.+?)(?<=\S)__(?![\w_])/g, '$1')
+    .replace(/(?<![\w*])\*(?=[^\s*])([^*\n]+?)(?<=[^\s*])\*(?![\w*])/g, '$1')
+    .replace(/(?<![\w_])_(?=[^\s_])([^_\n]+?)(?<=[^\s_])_(?![\w_])/g, '$1')
+    .replace(/~~(?=\S)(.+?)(?<=\S)~~/g, '$1')
+    .replace(/&(amp|lt|gt|quot|apos|nbsp|#39);/g, (_all, name: string) => ENTITIES[name])
+    .replace(/\ue000(\d+)\ue001/g, (_all, at: string) => code[Number(at)])
 }
 
 const VOICE_PREFIX = 'Voice message from my Even G2 glasses'
@@ -497,5 +515,5 @@ export function answerShape(view: AnswerView): { prompt: string[]; cut: boolean;
 /** The first `max` lines; the last one ends in `…` if there were more. */
 function clip(lines: string[], max: number, px: number): string[] {
   if (lines.length <= max) return lines
-  return [...lines.slice(0, Math.max(0, max - 1)), ...(max > 0 ? [fitWidth(`${lines[max - 1]} ${lines[max]} ${'.'.repeat(80)}`, px)] : [])]
+  return max > 0 ? [...lines.slice(0, max - 1), goesOn(lines[max - 1], px)] : []
 }

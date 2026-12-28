@@ -26,7 +26,7 @@ import type { Net } from '../net'
 import { fromSnapshot } from '../t3/activity'
 import { fetchShell, fetchThread } from '../t3/http'
 import { DIAGNOSTICS_SCOPE, emptyInsights, hasScope, readLimits, readUsage, type Insights } from '../t3/insights'
-import { isOtherThread, pinnedThreads, toPinned } from '../t3/pinned'
+import { pinnedThreads, shownThreads, toPinned } from '../t3/pinned'
 import type { Session } from '../t3/session'
 import { Notifier, parsePrefs } from './notify'
 import { needsYou, widgetData, type SummaryThread } from './summary'
@@ -105,7 +105,7 @@ class Watched {
       const machine = { id: this.id, label: this.config.label }
       const pinned = pinnedThreads(snapshot, machine).map((t, i) => ({ ...t, pinIndex: i }))
       const projects = new Map(snapshot.projects.map(p => [p.id, p.title]))
-      const others = snapshot.threads.filter(t => isOtherThread(t)).map(t => ({ ...toPinned(t, projects, machine), pinIndex: null }))
+      const others = shownThreads(snapshot.threads).others.map(t => ({ ...toPinned(t, projects, machine), pinIndex: null }))
       this.threads = [...pinned, ...others]
       this.online = true
     } catch (error) {

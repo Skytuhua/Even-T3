@@ -1465,7 +1465,8 @@ export class GlassesController {
       : body.length ? body.map((text, i) => (i === reading ? { text, lit: true } : { text })) : [{ text: 'Nothing here yet.', dim: true }, { text: 'Hold and say what this page should show.', dim: true }]
     const busy = thread ? isBusy(thread.status) : false
     const step = currentStep(this.pageLive)
-    const updated = reply ? `updated ${age(reply.createdAt, Date.now())} ago` : ''
+    const since = reply ? age(reply.createdAt, Date.now()) : ''
+    const updated = since && `updated ${since === 'now' ? 'just now' : `${since} ago`}`
     const status: Status = this.voiceState ? this.statusRow(busy)
       : !this.notice && speaker.busy ? this.readingRow()
       : this.bottomLine(busy ? { text: `${spinner(this.tick)} Updating${step ? ` · ${step.label}` : '…'}`, brightness: MID } : { text: 'hold: change this page', brightness: DIM, side: updated })
@@ -2471,10 +2472,12 @@ export class GlassesController {
    */
   private awayMenu(thread: PinnedThread, canOperate: boolean): [MenuItem[], MenuItem[]] {
     const pages = this.pageMenu()
-    const [settle, snooze] = canOperate ? listActionItems() : []
+    // A subagent has no place of its own in T3's lists, so there is nothing to file away or pin.
+    const own = thread.inside === undefined
+    const [settle, snooze] = canOperate && own ? listActionItems() : []
     const stays = this.recordingWaits || this.hold !== null
     return [
-      [...(settle ? [settle] : []), ...this.pinMenu(thread), ...(stays ? [] : [[MENU_NEW_THREAD, 'New thread'] as MenuItem]), ...pages.slice(0, 1)],
+      [...(settle ? [settle] : []), ...(own ? this.pinMenu(thread) : []), ...(stays ? [] : [[MENU_NEW_THREAD, 'New thread'] as MenuItem]), ...pages.slice(0, 1)],
       [...(snooze && !stays ? [snooze] : []), ...pages.slice(1)],
     ]
   }
@@ -3347,6 +3350,8 @@ export class GlassesController {
         void this.sendSuggestion(item)
       } else if (this.screen === 'list' && [MENU_SETTLE, MENU_SNOOZE, MENU_PIN].includes(item) && !this.actionThread()) {
         void this.showNotice(this.menuItemKey?.includes(':') ? 'That thread has left the list.' : 'Swipe to a thread first.', 3000)
+      } else if ([MENU_SETTLE, MENU_SNOOZE, MENU_PIN].includes(item) && this.actionThread()?.inside !== undefined) {
+        void this.showNotice('Answer it, and it leaves the list by itself.', 4000)
       } else if (item === MENU_SETTLE) {
         const thread = this.actionThread()
         if (thread) void this.settleThread(thread)

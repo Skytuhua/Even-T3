@@ -26,6 +26,13 @@ describe('thread alerts', () => {
     expect(alertsFor(thread(), thread())).toEqual([])
     expect(alertsFor(thread({ status: 'failed' }), thread({ status: 'failed' }))).toEqual([])
   })
+  it('announces a subagent that asks, though it was not listed before', () => {
+    const helper = (parent: string) => snapshotOf([thread(), thread({ id: 'h', title: 'Subagent: Tests', needsInput: true, inside: parent })])
+    expect(threadAlerts(snapshotOf([thread()]), helper('t1'), DEFAULT_ALERTS).map(a => a.text)).toEqual(['★ Subagent: Tests needs you'])
+    expect(finishedThreads(snapshotOf([thread()]), helper('t1')).map(t => t.how)).toEqual(['asking'])
+    expect(threadAlerts(snapshotOf([thread()]), helper('unknown'), DEFAULT_ALERTS)).toEqual([])
+    expect(threadAlerts(helper('t1'), helper('t1'), DEFAULT_ALERTS)).toEqual([])
+  })
   it('does not announce a thread that was already waiting, or one that finished only because it is now waiting', () => {
     expect(alertsFor(thread({ needsInput: true, status: 'waiting' }), thread({ needsInput: true, status: 'waiting' }))).toEqual([])
     expect(alertsFor(thread(), thread({ status: 'completed', needsInput: true }))[0].text).toBe('★ Fix login needs you')

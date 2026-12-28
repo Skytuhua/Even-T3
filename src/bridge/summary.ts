@@ -3,7 +3,7 @@ import { money, todaySpend, tokens, usageAccounts, type PageMachine } from '../g
 import { age, clock, MARK } from '../glasses/screens'
 import { isMissing } from '../t3/insights'
 import { families } from '../t3/limits'
-import { isBusy } from '../t3/pinned'
+import { isAsking, isBusy } from '../t3/pinned'
 import type { PinnedThread } from '../t3/types'
 import { FIELD_SIZE, type WidgetData, type WidgetField } from './widget'
 
@@ -20,7 +20,7 @@ export interface SummaryInput {
   now: number
 }
 
-export const needsYou = (t: PinnedThread) => t.needsInput || t.status === 'waiting'
+export const needsYou = isAsking
 export const isRunning = (t: PinnedThread) => isBusy(t.status) && !needsYou(t)
 
 const newest = (a: PinnedThread, b: PinnedThread) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt)

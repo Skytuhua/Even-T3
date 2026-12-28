@@ -5,6 +5,29 @@
  */
 const WIDTHS: Record<string, number> = {" ": 5, "!": 4, "\"": 6, "#": 14, "$": 12, "%": 14, "&": 15, "'": 4, "(": 6, ")": 6, "*": 8, "+": 10, ",": 5, "-": 10, ".": 5, "/": 5, "0": 12, "1": 7, "2": 11, "3": 12, "4": 12, "5": 12, "6": 12, "7": 12, "8": 12, "9": 12, ":": 4, ";": 5, "<": 10, "=": 10, ">": 10, "?": 12, "@": 17, "A": 13, "B": 12, "C": 11, "D": 12, "E": 10, "F": 10, "G": 12, "H": 12, "I": 5, "J": 8, "K": 12, "L": 9, "M": 16, "N": 12, "O": 12, "P": 12, "Q": 12, "R": 12, "S": 11, "T": 10, "U": 12, "V": 13, "W": 16, "X": 13, "Y": 13, "Z": 12, "[": 7, "\\": 5, "]": 7, "^": 10, "_": 9, "`": 0, "a": 11, "b": 11, "c": 10, "d": 11, "e": 10, "f": 7, "g": 11, "h": 11, "i": 5, "j": 5, "k": 9, "l": 4, "m": 16, "n": 11, "o": 10, "p": 11, "q": 11, "r": 7, "s": 10, "t": 6, "u": 11, "v": 11, "w": 15, "x": 11, "y": 11, "z": 9, "{": 8, "|": 4, "}": 8, "~": 16, "●": 20, "○": 20, "■": 20, "□": 20, "★": 20, "☆": 20, "▲": 20, "△": 20, "▶": 20, "▷": 20, "▼": 20, "▽": 20, "◀": 20, "◁": 20, "━": 20, "─": 20, "│": 20, "┃": 20, "█": 20, "▇": 20, "▆": 20, "▅": 20, "▄": 20, "▃": 20, "▂": 20, "▁": 20, "╭": 20, "╮": 20, "╯": 20, "╰": 20, "·": 5, "…": 10, "—": 15, "–": 15}
 
+/** The same for the rest of the letters and signs it has, by width: accents, Greek, Cyrillic, punctuation, arrows. */
+const MORE: Record<number, string> = {
+  4: 'Ι',
+  5: '¡¦ÌÍìíĮįİıĺļІіїј‘’‚′',
+  6: '¹ľłţťŧίι',
+  7: '°ÎÏîïĨĩĪīŀŕŗřΪЇ',
+  8: 'ª²³ºĳ“”″‹›',
+  9: 'ķĹĻĽĿŁźżžτгѓ„•',
+  10: '±ÈÉÊË×çèéêëòóôõö÷ćċčĒēĖėĘęĚěōőśşšŢŤŦΓΕΤέγδεζκνξοςЃЈГкќџ∏√≠',
+  11: '¤§ÇßàáâãäåñøùúûüýþÿāăąĆĊČďđğġģĲńņňŋŚŞŠũūůűųŷΞΣάήΰαβημπρσυφχезопстухэяёєѕў∑≤≥',
+  12: '¢¥«¬»¿ÐÑÒÓÔÕÖÙÚÛÜÞðĎĐĞĠĢħĶŃŅŇŊŌŐŔŖŘŨŪŮŰŲŹŻŽΒΖΗΚΝΠΡθλЁЅЕЗТЧабвдийлнрцчьђћ†‡∂≈',
+  13: '£®ÀÁÂÃÄÅØÝĀĂĄŶŸΑΔΘΛΟΥΧΫψωЄЌЎАБВКНПРСУХЦЬЭЯжфъ↖↗↘↙',
+  14: 'ĦΦΨЏИЙЛОмшыю™↑↓↕',
+  15: '¶¼½æœŵΩЂЋДЪщ€',
+  16: '¾ŴΜМФШЫ',
+  17: 'ŒЖЩЮ‰←→∞',
+  18: '©Æљњ한',
+  19: '↔',
+  20: 'Њ‥⇒⇔┌┐└┘├┤┬┴┼═▒◆◇◎◯☎♠♣♥♪中日本',
+  21: 'Љ',
+}
+for (const [width, glyphs] of Object.entries(MORE)) for (const glyph of glyphs) WIDTHS[glyph] = Number(width)
+
 export const LINE_PX = 27
 /**
  * Headroom kept at the end of every line. The measured advances can run a few px short of what the
@@ -21,39 +44,54 @@ export function textWidth(text: string): number {
   return width
 }
 
-/** Glyphs the font would silently drop are replaced so the text reads the same. */
-export const renderable = (text: string) => text.replace(/`/g, "'").replace(/\t/g, '  ')
+/** What stands in for signs the font does not have, or has only as an empty box. */
+const STAND_INS: Record<string, string> = {
+  "'": '`', '  ': '\t', '√': '✅✓✔☑', '×': '❌❎✗✘✖✕☒', '(!)': '⚠⛔🚨', '□': '☐▫', '★': '⭐🌟', '♥': '❤', '♪': '♫🎵',
+  '●': '🟢🔴🟡🟠🔵🟣⚪⚫◉', '→': '➜➡➔⇨', '←': '⬅⇐', '↑': '⬆⇧', '↓': '⬇⇩', '▶': '►▸', '◀': '◄◂', '▼': '▾', '▲': '▴',
+  '•': '‣▪∙∘⋅', '-': '‐‑‒−', '—': '―', '│': '║', '▒': '░▓', 'μ': 'µ', 'Δ': '∆', s: 'ſ',
+}
+const SWAP = new Map(Object.entries(STAND_INS).flatMap(([to, from]) => [...from].map(sign => [sign, to] as const)))
+/** Accents the font lacks. The letter under one says enough. */
+const BARE = new Set('ĈĉĔĕĜĝĤĥĬĭĴĵŎŏŜŝŬŭЀЍѐѝ')
+const PLAIN = /^[\n -_a-~]*$/
+/** Joins and picks the look of an emoji, or marks where a word may break: nothing to see. */
+const UNSEEN = /\u00ad|[\u200b-\u200f]|\u2060|\ufe0e|\ufe0f|\ufeff/g
+const FLAG = /[\u{1f1e6}-\u{1f1ff}]/gu
+
+/** The text with only what the font can show: another sign with the same meaning where there is one, no gap where there is none. */
+export function renderable(text: string): string {
+  if (PLAIN.test(text)) return text
+  const swapped = [...text.normalize('NFC').replace(UNSEEN, '').replace(FLAG, letter => String.fromCharCode(letter.codePointAt(0)! - 0x1f1e6 + 65))]
+    .map(char => SWAP.get(char) ?? (BARE.has(char) ? char.normalize('NFD')[0] : char)).join('')
+  return swapped.replace(/(?:\p{Extended_Pictographic}|\p{Emoji_Modifier})+ ?/gu, run => {
+    const shown = [...run].filter(char => char !== ' ' && char in WIDTHS).join('')
+    return shown && run.endsWith(' ') ? `${shown} ` : shown
+  })
+}
 
 /** Like `fitWidth`, but keeps runs of spaces, so space-padded columns stay lined up. */
 export function clipWidth(text: string, widthPx: number): string {
-  const clean = renderable(text).replace(/\s+$/, '')
-  if (textWidth(clean) <= widthPx - SAFETY_PX) return clean
+  const clean = renderable(text).replace(/\s*\n\s*/g, ' ').replace(/\s+$/, '')
+  return textWidth(clean) <= widthPx - SAFETY_PX ? clean : goesOn(clean, widthPx)
+}
+
+/** As much of `text` as fits with an `…` after it, which it always gets: there is more. */
+export function goesOn(text: string, widthPx: number): string {
   const budget = widthPx - SAFETY_PX - charWidth('…')
   let out = ''
   let used = 0
-  for (const char of clean) {
-    if (used + charWidth(char) > budget) break
-    out += char
+  for (const char of text) {
     used += charWidth(char)
+    if (used > budget) break
+    out += char
   }
   return `${out.trimEnd()}…`
 }
 
 /** Truncates to `maxPx`, ending in an ellipsis when cut. */
 export function fitWidth(text: string, widthPx: number): string {
-  const maxPx = widthPx - SAFETY_PX
   const clean = renderable(text).replace(/\s+/g, ' ').trim()
-  if (textWidth(clean) <= maxPx) return clean
-  const budget = maxPx - charWidth('…')
-  let out = ''
-  let used = 0
-  for (const char of clean) {
-    const w = charWidth(char)
-    if (used + w > budget) break
-    out += char
-    used += w
-  }
-  return `${out.trimEnd()}…`
+  return textWidth(clean) <= widthPx - SAFETY_PX ? clean : goesOn(clean, widthPx)
 }
 
 /** Word-wraps to lines no wider than `maxPx`, hard-breaking words that are longer than a line. */
@@ -67,18 +105,15 @@ export function wrapWidth(text: string, widthPx: number): string[] {
     for (const word of paragraph.split(/\s+/).filter(Boolean)) {
       let rest = word
       let restW = textWidth(rest)
-      while (restW > maxPx) {
+      if (restW > maxPx) {
         if (line) { lines.push(line); line = ''; lineW = 0 }
-        let head = ''
-        let headW = 0
-        for (const char of rest) {
-          if (headW + charWidth(char) > maxPx) break
-          head += char
-          headW += charWidth(char)
+        rest = ''
+        restW = 0
+        for (const char of word) {
+          if (rest && restW + charWidth(char) > maxPx) { lines.push(rest); rest = ''; restW = 0 }
+          rest += char
+          restW += charWidth(char)
         }
-        lines.push(head)
-        rest = rest.slice(head.length)
-        restW = textWidth(rest)
       }
       if (line && lineW + space + restW > maxPx) { lines.push(line); line = ''; lineW = 0 }
       line += (line ? ' ' : '') + rest
