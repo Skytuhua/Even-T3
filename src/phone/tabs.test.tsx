@@ -424,20 +424,12 @@ describe('Machines', () => {
   /** The real client against a pretend T3 server, starting unpaired. */
   async function unpaired() {
     const server = t3Server()
-    const answer = server.fetch.getMockImplementation()!
-    const exchange = vi.fn()
-    server.fetch.mockImplementation(async (input, init) => {
-      if (!input.endsWith('/oauth/token')) return answer(input, init)
-      const form = init!.body as URLSearchParams
-      exchange(form.get('subject_token'), form.get('scope'))
-      if (form.get('subject_token') !== 'good-code') return Response.json({}, { status: 400 })
-      return Response.json({ access_token: server.session.accessToken, expires_in: 3600, scope: 'orchestration:read orchestration:operate' })
-    })
+    server.codes.add('good-code').add('second')
     fleet = new Fleet(server.net, memoryStore(), 'test')
     await fleet.init()
     render(<App fleet={fleet} />)
     fireEvent.click(screen.getByText('Use an address and a code instead'))
-    return { server, exchange }
+    return { server }
   }
   const pair = (code: string) => {
     fireEvent.change(screen.getByLabelText('Server address or pairing link'), { target: { value: 'box.example.ts.net' } })
@@ -446,13 +438,13 @@ describe('Machines', () => {
   }
 
   it('explains a rejected code, then pairs with a good one', async () => {
-    const { exchange } = await unpaired()
+    const { server } = await unpaired()
     pair('old-code')
     await screen.findByText(/Pairing code rejected/)
     expect(fleet.state.machines).toEqual([])
     pair('good-code')
     await saved(() => expect(fleet.state.machines.map(m => m.label)).toEqual(['Box']))
-    expect(exchange).toHaveBeenLastCalledWith('good-code', 'orchestration:read orchestration:operate filesystem:read relay:read')
+    expect(server.exchanged).toEqual([{ code: 'good-code', scope: 'orchestration:read orchestration:operate filesystem:read relay:read' }])
   })
 
   it('says what to check when the address cannot be reached', async () => {
@@ -467,11 +459,11 @@ describe('Machines', () => {
   })
 
   it('asks for picture files only while that is on', async () => {
-    const { exchange } = await unpaired()
+    const { server } = await unpaired()
     fireEvent.click(screen.getByRole('switch', { name: 'Show image files' }))
     pair('good-code')
     await saved(() => expect(fleet.state.machines).toHaveLength(1))
-    expect(exchange.mock.lastCall![1]).not.toContain('filesystem')
+    expect(server.exchanged[0].scope).not.toContain('filesystem')
   })
 
   it('copies the pairing command, and stays quiet when the web view refuses', async () => {
@@ -486,15 +478,12 @@ describe('Machines', () => {
   })
 
   it('offers the T3 Connect address the machine reports, and joins it to the same machine', async () => {
-    const { server, exchange } = await unpaired()
+    const { server } = await unpaired()
     const answer = server.fetch.getMockImplementation()!
-    server.fetch.mockImplementation(async (input, init) => {
-      if (input.endsWith('/api/connect/link-state')) return Response.json({ linked: true, linkRevoked: false, managedTunnelActive: true, tunnelHostname: 'prod-1.t3coderelay.com' })
-      if (!input.endsWith('/oauth/token')) return answer(input, init)
-      const form = init!.body as URLSearchParams
-      exchange(form.get('subject_token'), form.get('scope'))
-      return Response.json({ access_token: server.session.accessToken, expires_in: 3600, scope: 'orchestration:read relay:read' })
-    })
+    server.fetch.mockImplementation(async (input, init) => input.endsWith('/api/connect/link-state')
+      ? Response.json({ linked: true, linkRevoked: false, managedTunnelActive: true, tunnelHostname: 'prod-1.t3coderelay.com' })
+      : answer(input, init))
+    fireEvent.click(screen.getByRole('switch', { name: 'Read only' }))
     pair('good-code')
     fireEvent.click(await screen.findByRole('button', { name: 'Machines' }))
     fireEvent.click(await screen.findByText('Add T3 Connect for Box'))
@@ -503,7 +492,7 @@ describe('Machines', () => {
     fireEvent.change(screen.getByLabelText('Pairing code'), { target: { value: 'second' } })
     fireEvent.click(screen.getByText('Connect'))
     await saved(() => expect(fleet.state.machines).toMatchObject([{ label: 'Box', route: 'Tailscale', automatic: true }]))
-    expect(exchange).toHaveBeenLastCalledWith('second', 'orchestration:read relay:read')
+    expect(server.exchanged.map(e => e.scope)).toEqual(Array(2).fill('orchestration:read filesystem:read relay:read'))
     await waitFor(() => expect(screen.queryByText(/T3 Connect for Box/)).toBeNull())
   })
 

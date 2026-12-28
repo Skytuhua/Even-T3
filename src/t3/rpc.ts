@@ -1,6 +1,6 @@
 import type { Net } from '../net'
-import { mintSocketTicket } from './http'
-import type { Session } from './session'
+import { socketUrl } from './auth'
+import { sessionKey, type Session } from './session'
 
 interface Exit {
   _tag: 'Success' | 'Failure'
@@ -78,13 +78,9 @@ class RpcConnection {
   }
 
   private async connect(): Promise<WebSocket> {
-    const ticket = await mintSocketTicket(this.net, this.session)
+    const url = await socketUrl(this.net, this.session)
     if (this.disposed) throw new Error('Disconnected')
-    const query = new URLSearchParams({
-      clientSurface: 'mobile', clientDeviceType: 'mobile', connectionMethod: 'direct',
-      orchestrationProtocol: '2', wsTicket: ticket,
-    })
-    const socket = new this.net.WebSocket(`${this.session.origin.replace(/^http/, 'ws')}/ws?${query}`)
+    const socket = new this.net.WebSocket(url)
     this.socket = socket
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => { try { socket.close() } catch { /* closed */ } reject(new SocketBlockedError(this.session.origin)) }, OPEN_TIMEOUT_MS)
@@ -150,13 +146,13 @@ class RpcConnection {
 const connections = new Map<string, RpcConnection>()
 
 export function closeRpc(session: Session) {
-  const key = `${session.origin}|${session.accessToken}`
+  const key = sessionKey(session)
   connections.get(key)?.dispose()
   connections.delete(key)
 }
 
 function connection(net: Net, session: Session): RpcConnection {
-  const key = `${session.origin}|${session.accessToken}`
+  const key = sessionKey(session)
   let existing = connections.get(key)
   if (!existing) {
     existing = new RpcConnection(net, session)

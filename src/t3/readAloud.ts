@@ -1,6 +1,6 @@
 import type { Net } from '../net'
 import type { ReadAloudProvider, ReadAloudSettings } from '../settings'
-import { AuthError } from './http'
+import { AuthError, authorizedFetch } from './auth'
 import type { Session } from './session'
 
 /**
@@ -71,10 +71,7 @@ export function speechError(status: number, body: unknown, provider: SynthesisPr
 }
 
 async function call<T>(net: Net, session: Session, provider: SynthesisProvider, path: string, init: RequestInit = {}): Promise<T> {
-  const response = await net.fetch(`${session.origin}${path}`, {
-    ...init,
-    headers: { authorization: `Bearer ${session.accessToken}`, ...(init.body ? { 'content-type': 'application/json' } : {}) },
-  })
+  const response = await authorizedFetch(net, session, `${session.origin}${path}`, { ...init, ...(init.body ? { headers: { 'content-type': 'application/json' } } : {}) })
   const body = await response.json().catch(() => null)
   if (!response.ok) throw speechError(response.status, body, provider)
   return body as T

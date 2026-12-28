@@ -68,6 +68,18 @@ async function size(blob: Blob) {
 }
 
 describe('a real T3 server', () => {
+  it('stays signed in: renews its pairing, even with a token that has ended', async () => {
+    const { fleet, machine } = await pair()
+    const { session } = machine
+    expect(session.proofKey).toBeDefined()
+    const first = session.accessToken
+    const socket = fleet.diagnose(machine.id)
+    expect((await socket).every(step => step.ok)).toBe(true)
+    session.expiresAt = Date.now() - 1000 // as after an hour: the next request has to renew
+    expect((await fleet.diagnose(machine.id)).map(step => [step.name, step.ok])).toEqual([['Reach server', true], ['Signed in', true], ['Live connection', true], ['Can send', true]])
+    expect(session.accessToken).not.toBe(first)
+  })
+
   it('pairs, starts a thread, shows its reply and takes another message', async () => {
     const { machine } = await pair()
     expect(machine.session.scope.split(' ').sort()).toEqual(pairingScopes(DEFAULT_PERMISSIONS).sort())

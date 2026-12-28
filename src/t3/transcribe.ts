@@ -1,6 +1,6 @@
 import { audioProblem } from '../audio/wav'
 import type { Net } from '../net'
-import { AuthError } from './http'
+import { AuthError, authorizedFetch } from './auth'
 import { canOperate } from './launch'
 import type { Session } from './session'
 
@@ -59,9 +59,9 @@ export async function transcribe(net: Net, session: Session, pcm16: Uint8Array, 
   })
   try {
     const response = await Promise.race([
-      net.fetch(`${session.origin}/api/voice/transcribe`, {
+      authorizedFetch(net, session, `${session.origin}/api/voice/transcribe`, {
         method: 'POST',
-        headers: { authorization: `Bearer ${session.accessToken}`, 'content-type': 'application/octet-stream' },
+        headers: { 'content-type': 'application/octet-stream' },
         body: transcribeBody(pcm16, { ...TRANSCRIBE_OPTIONS, speechLanguage: language }) as BodyInit,
       }),
       timeout,

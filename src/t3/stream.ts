@@ -1,5 +1,5 @@
 import type { Net } from '../net'
-import { mintSocketTicket } from './http'
+import { socketUrl } from './auth'
 import { failureMessage } from './rpc'
 import type { Session } from './session'
 
@@ -42,21 +42,17 @@ export function openStream<T>(options: StreamOptions<T>): StreamHandle {
   async function connect() {
     if (closed) return
     options.onState?.('connecting')
-    let ticket: string
+    let url: string
     try {
-      ticket = await mintSocketTicket(options.net, options.session)
+      url = await socketUrl(options.net, options.session)
     } catch (error) {
       if (closed) return
       if (error instanceof Error && error.name === 'AuthError') return options.onAuthLost?.()
       return retry()
     }
     if (closed) return
-    const query = new URLSearchParams({
-      clientSurface: 'mobile', clientDeviceType: 'mobile', connectionMethod: 'direct',
-      orchestrationProtocol: '2', wsTicket: ticket,
-    })
     const id = String(Math.random()).slice(2)
-    const ws = new options.net.WebSocket(`${options.session.origin.replace(/^http/, 'ws')}/ws?${query}`)
+    const ws = new options.net.WebSocket(url)
     socket = ws
     ws.onopen = () => {
       attempt = 0

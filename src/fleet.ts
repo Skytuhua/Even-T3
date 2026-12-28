@@ -2,6 +2,7 @@ import type { Net } from './net'
 import { DEFAULT_SETTINGS, loadSettings, newThreadFor, normalizePages, projectOn, pagePrompt, readAloudFor, saveSettings, UPDATE_RULE, threadPageId, sameModel, type FavoriteModel, type NewThreadDefaults, type NewThreadSettings, type Page, type PageUpdates, type ReadAloudSettings, type ThreadPage } from './settings'
 import { CANDIDATE_ORIGINS } from './config'
 import { diagnose, type DiagStep } from './t3/diagnose'
+import { AuthError, keepSignedIn } from './t3/auth'
 import { exchangePairing, fetchConnectOrigin, fetchDescriptor, findServer, sessionIdForRemoval, type Descriptor } from './t3/http'
 import { canOperate } from './t3/launch'
 import { askingFirst } from './t3/pinned'
@@ -152,6 +153,8 @@ export class Fleet {
     this.recompute(true)
     void this.upgradeRoutes()
     setInterval(() => void this.upgradeRoutes(), 60_000)
+    void this.keepSignedIn()
+    setInterval(() => void this.keepSignedIn(), 3_600_000)
     // Snoozes end on the clock, not on a server event; re-evaluate the list so woken threads reappear.
     setInterval(() => this.recompute(), 30_000)
   }
@@ -176,6 +179,24 @@ export class Fleet {
         break
       }
     }
+  }
+
+  /**
+   * Keeps every pairing alive while the app is used, also those it has no other reason to contact: a
+   * machine turned off here, and the second address of one whose first always answers.
+   */
+  async keepSignedIn() {
+    const records = [...this.machines.values()].filter(m => m.id !== DEMO_ID).map(m => m.record).concat(...this.offRecords.values())
+    const renewed = await Promise.all(records.flatMap(record => [record.session, record.alternate].map(async session => {
+      if (!session) return false
+      try { return await keepSignedIn(this.net, session) } catch (error) {
+        // A second address T3 no longer knows is dropped. The one in use reports it itself.
+        if (!(error instanceof AuthError) || record.alternate !== session) return false
+        delete record.alternate
+        return true
+      }
+    })))
+    if (renewed.includes(true)) await this.persist()
   }
 
   diagnose(id: string): Promise<DiagStep[]> {
@@ -221,7 +242,7 @@ export class Fleet {
     if (expectedEnvironmentId && descriptor.environmentId !== expectedEnvironmentId) {
       throw new Error(`${new URL(target.origin).host} is another machine (${descriptor.label}), not the one linked.`)
     }
-    const session = await exchangePairing(this.net, target, this.clientLabel, permissions)
+    const session = await exchangePairing(this.net, target, this.clientLabel, permissions, descriptor.renews)
     const id = descriptor.environmentId
     const previous = this.machines.get(id)?.record ?? this.offRecords.get(id)
     const record: MachineRecord = { id, label: descriptor.label, ...pairRoutes(session, previous) }

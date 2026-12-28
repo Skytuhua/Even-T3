@@ -1,4 +1,5 @@
 import type { Net } from '../net'
+import { authorizedFetch } from './auth'
 import { fetchDescriptor } from './http'
 import { sessionExpired, type Session } from './session'
 
@@ -30,10 +31,7 @@ export async function reachable(net: Net, id: string, session: Session): Promise
   const check = async () => {
     const descriptor = await fetchDescriptor(net, session.origin, 4000)
     if (signal.aborted || descriptor.environmentId !== id) return false
-    const response = await net.fetch(session.origin + '/api/auth/session', {
-      headers: { authorization: 'Bearer ' + session.accessToken, 'x-t3-orchestration-protocol': '2' },
-      signal, redirect: 'error',
-    })
+    const response = await authorizedFetch(net, session, session.origin + '/api/auth/session', { signal, redirect: 'error' })
     return response.ok && (await response.json()).authenticated === true
   }
   try {

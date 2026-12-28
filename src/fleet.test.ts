@@ -322,3 +322,56 @@ describe('machines linked in T3', () => {
     stop()
   })
 })
+
+describe('staying signed in', () => {
+  const DAY = 86_400_000
+  const setup = async (store: Store, ...servers: ReturnType<typeof t3Server>[]) => {
+    const fleet = new Fleet(network(...servers), store, 'test')
+    await fleet.init()
+    return fleet
+  }
+  const saved = async (store: Store) => JSON.parse((await store.get('t3g2.machines')) ?? '[]')
+
+  it('comes back after weeks away without pairing again', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const store = memory()
+    const box = t3Server()
+    box.codes.add('code')
+    const before = await setup(store, box)
+    await before.pair(box.session.origin, 'code')
+    before.machine('box')!.stop()
+    vi.setSystemTime(Date.now() + 20 * DAY)
+    const after = await setup(store, box)
+    expect(after.state.notice).toBeNull()
+    await vi.waitFor(() => expect(after.state.threads).toHaveLength(2))
+    // Saved, so that the next start knows when it was last renewed.
+    await vi.waitFor(async () => expect((await saved(store))[0].session.expiresAt).toBeGreaterThan(Date.now()))
+    after.machine('box')!.stop()
+    vi.useRealTimers()
+  })
+
+  it('keeps a machine turned off here signed in, and drops a second address T3 has ended', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const store = memory()
+    const tail = t3Server('https://box.example.ts.net')
+    const relay = t3Server('https://prod-1.t3coderelay.com')
+    tail.codes.add('one'); relay.codes.add('two')
+    const fleet = await setup(store, tail, relay)
+    await fleet.pair(tail.session.origin, 'one')
+    await fleet.pair(relay.session.origin, 'two')
+    await fleet.setMachineOn('box', false)
+    expect((await saved(store))[0].alternate.origin).toBe(relay.session.origin)
+    const before = tail.pairings[0].renewals
+    relay.pairings[0].revoked = true
+    vi.setSystemTime(Date.now() + 2 * DAY)
+    await fleet.keepSignedIn()
+    expect(tail.pairings[0].renewals).toBe(before + 1)
+    expect((await saved(store))[0].alternate).toBeUndefined()
+    // Without a network nothing is dropped.
+    tail.state.offline = true
+    vi.setSystemTime(Date.now() + 2 * DAY)
+    await fleet.keepSignedIn()
+    expect(await saved(store)).toHaveLength(1)
+    vi.useRealTimers()
+  })
+})
