@@ -16,6 +16,11 @@ describe('changelog sections', () => {
   it('refuses a version it does not have', () => {
     expect(() => changelogSection(log, '1.2')).toThrow('no "## 1.2" section')
   })
+  it('does not take the notes of the app this one is built on', () => {
+    const both = log + '\n# Thread Lens history\n\n## 1.2.4\n\nTheirs.\n\n## 1.2.0\n\nTheirs too.\n'
+    expect(changelogSection(both, '1.2.0')).toBe('Two.')
+    expect(() => changelogSection(both, '1.2.4')).toThrow('no "## 1.2.4" section')
+  })
 })
 
 it('names the commit and the package checksum, or says the package is gone', () => {

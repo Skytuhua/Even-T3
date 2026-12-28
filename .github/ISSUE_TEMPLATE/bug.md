@@ -1,5 +1,5 @@
 ---
-labels: ["bug", "needs triage"]
+labels: ["bug"]
 name: Bug report
 about: Report a reproducible problem in T3 Code for glasses
 ---

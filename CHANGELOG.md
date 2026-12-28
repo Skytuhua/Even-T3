@@ -1,6 +1,6 @@
 # Changelog
 
-What changed for people using T3 Code for glasses. The newest release is also in the [README](README.md).
+What changed for people using T3 Code for glasses.
 
 ## 1.0.0
 

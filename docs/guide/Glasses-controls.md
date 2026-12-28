@@ -67,7 +67,7 @@ If someone answers the question on another device while you talk, nothing is sen
 | Tap | Opens the question or the pictures, if there are any. If you scrolled up, back to the latest |
 | Hold | Talks to it |
 | Double tap | Back to the list |
-| Menu | **Stop**, your quick replies, **Settle**, **Pin** or **Unpin**, **Record hands-free**, and more |
+| Menu | **Stop**, your quick replies, **Settle**, **Pin thread** or **Unpin thread**, **Record hands-free**, and more |
 
 Your own messages are dimmer than the agent's. If other threads need you, the heading says so.
 

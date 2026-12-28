@@ -11,9 +11,9 @@ export function compareVersions(a, b) {
   return 0
 }
 
-/** The text under `## <version>` in the changelog, up to the next heading. */
+/** The text under `## <version>` in the changelog, up to the next heading. Not from the history of Thread Lens, which has the same numbers. */
 export function changelogSection(changelog, version) {
-  const lines = changelog.split('\n')
+  const lines = changelog.split(/^# Thread Lens history$/m)[0].split('\n')
   const start = lines.findIndex(line => line.trim() === `## ${version}`)
   if (start < 0) throw new Error(`CHANGELOG.md has no "## ${version}" section`)
   const end = lines.findIndex((line, i) => i > start && /^##? /.test(line))

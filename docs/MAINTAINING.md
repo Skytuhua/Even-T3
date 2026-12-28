@@ -2,13 +2,13 @@
 
 ## Triage
 
-Use this repository's Issues as the shared queue. Start with the ones labelled **needs triage**, confirm the T3 workflow and ask for demo reproduction steps. Remove that label after review. Mark work that needs real glasses with **hardware test**. Use **good first issue** for self-contained tasks with a clear expected outcome.
+Use this repository's Issues as the shared queue. For each new one, confirm the T3 workflow and ask for demo reproduction steps. Say in the issue when it needs real glasses. Use **good first issue** for self-contained tasks with a clear expected outcome.
 
-Group accepted changes into a version milestone when planning a release. Use **release** for packaging or review tasks. Link duplicate work back to the original contributor. Direct sensitive reports to [private reporting](../SECURITY.md).
+Group accepted changes into a version milestone when planning a release. Link duplicate work back to the original contributor. Direct sensitive reports to [private reporting](../SECURITY.md).
 
 ## Merge policy
 
-Keep one integration branch, `main`. Require a pull request, current branch, successful GitHub Actions `test-and-pack` check and resolved review threads. Block deletion and force pushes. A second approval would prevent the sole maintainer from merging their own work, so the required approval count is zero. Revisit it when another maintainer can review.
+Keep one integration branch, `main`, and never force-push to it. Merge a pull request only when its branch is current, the GitHub Actions `test-and-pack` check passes and its review threads are resolved. GitHub does not enforce this yet: when someone else gets write access, add a branch rule for `main` that does.
 
 Inspect the diff before approving a first-time contributor workflow. Pay particular attention to install scripts, package lock changes, Actions permissions and code that handles phone storage, audio or pairing. Check the source credits for imported work. Use a merge commit for contributions with meaningful authorship history. Delete completed topic branches when no longer needed.
 
@@ -36,10 +36,3 @@ Fix the app first, then raise the pinned version in `test/live/package.json` and
 ## Thread Lens updates
 
 This repository keeps the history of [Thread Lens](https://github.com/astorrer/threadlens), so its fixes can be merged. Pictures and live words live in their own folders (`src/images`, `src/voice`) to keep conflicts small. Keep the credits in [NOTICE](../NOTICE) and the README.
-
-## Once the repository is public
-
-- Turn on private vulnerability reporting, which [SECURITY.md](../SECURITY.md) relies on.
-- Add the security contact link to `.github/ISSUE_TEMPLATE/config.yml`.
-- Fill in the two blanks in [the store listing](../store/listing.md).
-- Replace “once it is public” in the guide, PRIVACY.md, SECURITY.md and CONTRIBUTING.md.

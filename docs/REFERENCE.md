@@ -156,7 +156,7 @@ A note on how many lines of reply fit the screen (fewer when comfortable, more w
 Reading replies aloud needs **T3 server 0.1.15 or later**. Older servers have no speech API, so it does not work there. The app makes no audio itself: T3 makes the voice and the phone plays it.
 
 1. In T3, open **Settings → Voice**. Download a local voice model, or add an API key for a cloud voice (Grok TTS, OpenRouter or ElevenLabs).
-2. On the phone, turn on **Voice → Read replies aloud**. With several machines paired, pick one under **Settings for**: everything under Read aloud (on or off, the voice, speed, skip code and auto-read) is that machine’s own, and a thread is read with the settings of the machine it is on. A machine you have not set up yet uses the settings from before 1.1.5. Pick **Voice from**, the model, the voice and the speed, then tap **Test the voice**.
+2. On the phone, turn on **Voice → Read replies aloud**. With several machines paired, pick one under **Settings for**: everything under Read aloud (on or off, the voice, speed, skip code and auto-read) is that machine’s own, and a thread is read with the settings of the machine it is on. A machine you have not set up yet uses the settings you made before you had more than one. Pick **Voice from**, the model, the voice and the speed, then tap **Test the voice**.
 
 With **Local model**, the default, the text never leaves your T3 machine. With a cloud voice, T3 sends the text to that provider with the key saved in T3; the phone never sees the key. If the chosen model is not available, T3's default model is used, or else the first one installed.
 

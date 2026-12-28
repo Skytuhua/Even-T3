@@ -82,4 +82,4 @@ Removing a computer deletes its tokens and keys from the phone. To end the acces
 
 ## Contact
 
-Questions or problems: open an issue in this repository, once it is public. Don't include keys, pairing links or private addresses. Report security problems [privately](SECURITY.md).
+Questions or problems: open an [issue in this repository](https://github.com/Skytuhua/Even-T3/issues). Don't include keys, pairing links or private addresses. Report security problems [privately](SECURITY.md).

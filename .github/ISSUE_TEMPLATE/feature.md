@@ -1,5 +1,5 @@
 ---
-labels: ["enhancement", "needs triage"]
+labels: ["enhancement"]
 name: Feature or shared patch
 about: Suggest a T3 workflow or share work from another fork
 ---

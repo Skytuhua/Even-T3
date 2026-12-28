@@ -1,6 +1,6 @@
 # T3 Code for glasses security policy
 
-Report security concerns privately: on this repository's GitHub page, open **Security** and choose **Report a vulnerability**. This works once private reporting is turned on. For a problem that is also in Thread Lens, the app this one is built on, tell its maintainers too, in the same private way.
+Report security concerns privately: on this repository's GitHub page, open **Security** and choose **Report a vulnerability**. If that button is missing, open an issue that says only that you have a security concern, without any details, and wait for a private way to send them. For a problem that is also in Thread Lens, the app this one is built on, tell its maintainers too, in the same private way.
 
 Include the affected version, platform, observed behavior and potential impact. Use sample data and redact addresses, pairing links, tokens, Deepgram keys, private conversations, logs and audio. Avoid posting sensitive details in issues or pull requests.
 

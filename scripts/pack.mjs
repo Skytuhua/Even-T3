@@ -3,7 +3,7 @@
 // HTTPS host). With --personal, the origins in .env.personal.local's VITE_T3_CANDIDATES are added too, so your
 // own machines' addresses never need to be committed. VITE_WIDGET_ENDPOINT's origin is added the same way.
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const personal = process.argv.includes('--personal')
 const manifest = JSON.parse(readFileSync('app.json', 'utf8'))
@@ -21,7 +21,15 @@ if (personal && existsSync('.env.personal.local')) {
   network.whitelist = [...new Set([...network.whitelist, ...all])]
 }
 
-writeFileSync('dist/LICENSE.txt', readFileSync('LICENSE', 'utf8') + '\n' + readFileSync('NOTICE', 'utf8') + '\n' + ['barlow', 'h3cz', 'instrument-sans', 'noble'].map(name => readFileSync(`docs/notices/${name}.txt`, 'utf8')).join('\n').replaceAll(/https?:\/\//g, ''))
+// The app's own licence and credits, then the licence of every package the build took code from (vite.config.ts lists them).
+const packages = JSON.parse(readFileSync('build/packages.json', 'utf8')).map(name => {
+  const dir = `node_modules/${name}`
+  const file = readdirSync(dir).find(f => /^licen[cs]e(\.|$)/i.test(f))
+  if (!file) throw new Error(`${name} is in the bundle but has no licence file`)
+  return `${name}\n\n${readFileSync(`${dir}/${file}`, 'utf8')}`
+})
+const notices = readdirSync('docs/notices').sort().map(name => readFileSync(`docs/notices/${name}`, 'utf8'))
+writeFileSync('dist/LICENSE.txt', [readFileSync('LICENSE', 'utf8'), readFileSync('NOTICE', 'utf8'), ...notices, ...packages].join('\n----\n\n').replaceAll(/https?:\/\//g, ''))
 mkdirSync('build', { recursive: true })
 writeFileSync('build/app.json', JSON.stringify(manifest, null, 2) + '\n')
 console.log(`whitelist (${personal ? 'personal' : 'public'}):`, network.whitelist.join(' '))

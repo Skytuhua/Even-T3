@@ -2,7 +2,6 @@
 name: Release checklist
 about: Track one Even Hub build from a reviewed commit to the public channel
 title: "Release v"
-labels: ["release"]
 ---
 
 Follow the release guide in `docs/RELEASING.md`. Keep credentials, tester details and private reports out of this issue.

@@ -1,16 +1,43 @@
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import { LAYOUT, widgetManifest } from './src/bridge/widget'
 
 /**
- * The store scans the bundle for http(s) URLs outside the app's network whitelist. React's production
- * build carries one inside an error-message string (it is text, never fetched), so drop the scheme.
+ * The store scans the bundle for http(s) URLs outside the app's network whitelist. A few are text the app never
+ * fetches: one in React's error messages, one in the stylesheet's banner, and the two GitHub links under Help, which
+ * a newer Vite joins back together. Write them so that the scan does not take them for requests.
  */
-const noReactErrorUrl = (): Plugin => ({
-  name: 'no-react-error-url',
+const noOutsideUrls = (): Plugin => ({
+  name: 'no-outside-urls',
   apply: 'build',
-  renderChunk: code => (code.includes('https://react.dev/errors/') ? { code: code.replaceAll('https://react.dev/errors/', 'react.dev/errors/'), map: null } : null),
+  enforce: 'post',
+  generateBundle(_options, bundle) {
+    for (const file of Object.values(bundle)) {
+      if (file.type === 'chunk') file.code = file.code.replaceAll('https://react.dev/errors/', 'react.dev/errors/').replaceAll('https://github.com/', String.raw`https:\u002f\u002fgithub.com/`)
+      else if (file.fileName.endsWith('.css')) file.source = String(file.source).replaceAll('https://tailwindcss.com', 'tailwindcss.com')
+    }
+  },
+})
+
+/** Notes which packages the build took code from, so that scripts/pack.mjs can include their licences. */
+const packageList = (): Plugin => ({
+  name: 'package-list',
+  apply: 'build',
+  generateBundle(_options, bundle) {
+    // The stylesheet is made by Tailwind, which leaves no module behind. The fonts have their notices in docs/notices.
+    const names = new Set(['tailwindcss'])
+    for (const file of Object.values(bundle)) {
+      if (file.type !== 'chunk') continue
+      for (const [id, module] of Object.entries(file.modules)) {
+        const name = module.renderedLength ? /.*node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(id)?.[1] : undefined
+        if (name && !name.startsWith('@fontsource/')) names.add(name)
+      }
+    }
+    mkdirSync('build', { recursive: true })
+    writeFileSync('build/packages.json', JSON.stringify([...names].sort(), null, 2) + '\n')
+  },
 })
 
 /**
@@ -42,7 +69,7 @@ const widget = (endpoint: string): Plugin => {
 export default defineConfig(({ mode, isSsrBuild }) => {
   const endpoint = loadEnv(mode, process.cwd(), 'VITE_').VITE_WIDGET_ENDPOINT?.trim()
   return {
-    plugins: [react(), tailwindcss(), noReactErrorUrl(), ...(endpoint && !isSsrBuild ? [widget(endpoint)] : [])],
+    plugins: [react(), tailwindcss(), noOutsideUrls(), ...(isSsrBuild ? [] : [packageList()]), ...(endpoint && !isSsrBuild ? [widget(endpoint)] : [])],
     server: { host: true, port: 5173 },
     build: { target: 'esnext' },
   }

@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
 import { fillIn } from './fill-in.mjs'
+import { changelogSection } from './release-lib.mjs'
 
 const read = path => readFileSync(path, 'utf8')
 const manifest = JSON.parse(read('app.json'))
@@ -27,6 +28,7 @@ field('Name', manifest.name, 20)
 assert(listing.includes(`**Name** (matches \`app.json\` and the portal exactly): ${manifest.name}\n`), 'Use the name from app.json in the listing')
 assert(read('index.html').includes(`<title>${manifest.name}</title>`), 'Use the name from app.json as the page title')
 assert(listing.includes(`## Release notes (${manifest.version})`), 'Update the release notes for this version')
+assert(changelogSection(read('CHANGELOG.md'), manifest.version), 'Write what changed in this version in CHANGELOG.md')
 const tagline = field('Tagline', listing.match(/^\*\*Tagline:\*\* (.+)$/m)?.[1]?.trim(), 50)
 const about = field('Description', listing.match(/^## About[^\n]*\n([\s\S]*?)\n## Privacy/m)?.[1]?.trim(), 2000)
 const notes = field('Release notes', listing.match(/^## Release notes[^\n]*\n([\s\S]*?)\n## Reviewer notes/m)?.[1]?.trim(), 500)
@@ -36,6 +38,7 @@ add('changelog.txt', notes)
 add('app.json', read('app.json'))
 add('listing.md', listing)
 add('LICENSE.txt', read('dist/LICENSE.txt'))
+for (const name of ['GlanceCode', ...JSON.parse(read('build/packages.json'))]) assert(read('dist/LICENSE.txt').includes(name), `The package needs the licence of ${name}`)
 const pkg = readFileSync('t3-code-glasses.ehpk')
 assert.equal(pkg.toString('ascii', 0, 4), 'EHPK')
 add('t3-code-glasses.ehpk', pkg)

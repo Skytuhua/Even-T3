@@ -63,7 +63,7 @@ On the phone, choose **Try the demo**. It shows sample threads and needs no comp
 
 ### Give each computer an address your phone can reach
 
-An address on your home network does not work, because Even Hub apps may only reach the addresses they list. The app lists these two kinds:
+An address on your home network does not work, because Even Hub apps may only reach the addresses they list. The app lists the two kinds below. If the Even app still blocks one, see [If an address is blocked](Hardware-checklist.md#if-an-address-is-blocked).
 
 | | Ends in | Good to know |
 | --- | --- | --- |

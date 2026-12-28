@@ -6,11 +6,11 @@ It is built on [Thread Lens](https://github.com/astorrer/threadlens). A fix that
 
 [Glasses controls](docs/guide/Glasses-controls.md) · [Reference](docs/REFERENCE.md) · [Maintaining](docs/MAINTAINING.md)
 
-Report a bug or propose a feature under this repository's **Issues**, once it is public.
+Report a bug or propose a feature under this repository's [Issues](https://github.com/Skytuhua/Even-T3/issues).
 
 ## Start with the demo
 
-Use npm with Node 22 (22.13 or later) or Node 24+. Fork this repository on GitHub, once it is public, and put the address of your fork in the first line.
+Use npm with Node 22 (22.13 or later) or Node 24+. Fork this repository on GitHub, and put the address of your fork in the first line.
 
 ```sh
 git clone <address of your fork> even-t3
