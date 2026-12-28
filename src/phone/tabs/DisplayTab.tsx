@@ -71,7 +71,7 @@ export function DisplayTab({ fleet, state }: { fleet: Fleet; state: FleetState }
   return (
     <>
       <Section label="Glasses display">
-        <Row label="Density" hint="Compact fits more: no gaps between messages, and one line for every thread in the list.">
+        <Row label="Density" hint="Compact fits more: no gaps between messages, and one more thread under the card.">
           <Select title="Density" value={s.density} options={DENSITIES} onValueChange={density => void fleet.updateSettings({ density: density as Density })} />
         </Row>
         <Row label="Each swipe scrolls" hint="In threads and your own pages.">
@@ -80,6 +80,7 @@ export function DisplayTab({ fleet, state }: { fleet: Fleet; state: FleetState }
         <Row label="Clock">
           <Select title="Clock" value={s.clock} options={CLOCKS} onValueChange={clock => void fleet.updateSettings({ clock: clock as ClockFormat })} />
         </Row>
+        <ToggleRow label="Drawn headings" hint="The top line of each screen in a clearer typeface, sent as a picture. Turn it off if headings arrive late." checked={s.drawnTitles} onChange={drawnTitles => void fleet.updateSettings({ drawnTitles })} />
       </Section>
       <Section label="Pictures" note="Tap in a thread to see its pictures, tap a picture to zoom. While one is open on the glasses, this app shows it here in colour.">
         <ToggleRow label="Swap light and dark on bright pictures" hint="A white page would glare and hide what is behind it. Photos stay as they are. You can swap any picture from the glasses menu." checked={s.invertBright} onChange={invertBright => void fleet.updateSettings({ invertBright })} />
@@ -92,7 +93,7 @@ export function DisplayTab({ fleet, state }: { fleet: Fleet; state: FleetState }
       <Section label="Usage page" note="Limits for a single model, such as “Weekly · Fable”. Off also leaves them out of the dashboard and warnings.">
         <ToggleRow label="Show per-model limits" checked={s.perModelLimits} onChange={perModelLimits => void fleet.updateSettings({ perModelLimits })} />
       </Section>
-      <Section label="Beside each thread in the list" note="Shown after the title, in this order, when there is room.">
+      <Section label="On the highlighted thread" note="What the card says under the title, when there is room.">
         {LIST_FIELDS.map(f => (
           <ToggleRow key={f.value} label={f.label} hint={f.hint} checked={s.listFields.includes(f.value)} onChange={on => void fleet.updateSettings({ listFields: toggleField(s.listFields, f.value, on) })} />
         ))}

@@ -1,26 +1,3 @@
-export interface Picture { key: string; png: Uint8Array; w: number; h: number }
-
-const SQUARE = 4
-/** From one place square to the next. */
-export const SQUARE_PITCH = 12
-const FAINT = 40
-
-/** Your place among `count` things: small squares, the current one bright, like the glasses' own dashboard. */
-export function placeSquares(count: number, at: number, w: number, h: number): Picture {
-  const pixels = new Uint8Array(w * h)
-  const down = h > w
-  const shown = Math.min(count, Math.floor((down ? h : w) / SQUARE_PITCH))
-  const first = Math.max(0, Math.min(at - Math.floor(shown / 2), count - shown))
-  const start = Math.floor(((down ? h : w) - (shown - 1) * SQUARE_PITCH - SQUARE) / 2)
-  const across = Math.floor(((down ? w : h) - SQUARE) / 2)
-  for (let i = 0; i < shown; i++) {
-    const along = start + i * SQUARE_PITCH
-    const [x, y] = down ? [across, along] : [along, across]
-    for (let dy = 0; dy < SQUARE; dy++) pixels.fill(first + i === at ? 255 : FAINT, (y + dy) * w + x, (y + dy) * w + x + SQUARE)
-  }
-  return { key: `${count}:${at}`, png: grayPng(pixels, w, h), w, h }
-}
-
 const CRC = Array.from({ length: 256 }, (_, n) => {
   let c = n
   for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1

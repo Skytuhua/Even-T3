@@ -37,7 +37,9 @@ export interface NewThreadSettings {
   /** What one swipe moves in a thread or a page: a couple of lines, or a whole screen. */
   scrollBy: ScrollBy
   clock: ClockFormat
-  /** Shown beside each thread title in the glasses list. */
+  /** Draw the heading of each screen in the app's own typeface. Off, it is plain text, which arrives a little sooner. */
+  drawnTitles: boolean
+  /** Shown on the card of the highlighted thread. */
   listFields: ListField[]
   /** List threads that are not pinned under a heading for each project. */
   groupByProject: boolean
@@ -315,12 +317,12 @@ function normalizeThreadPages(raw: unknown): ThreadPage[] {
   })
 }
 
-/** What the thread list shows beside each title. Shown in this order, joined with " · ". */
+/** What the card of the highlighted thread says under its title. */
 export type ListField = 'activity' | 'reply' | 'project' | 'machine'
 
 export const LIST_FIELDS: Array<{ value: ListField; label: string; hint: string }> = [
   { value: 'activity', label: 'What it is doing', hint: 'The step a working thread is on, like Running pnpm test or Editing auth.ts, and what a waiting one asks.' },
-  { value: 'reply', label: 'Latest reply', hint: "The start of the agent's newest message." },
+  { value: 'reply', label: 'Latest reply', hint: "The start of the agent's newest message, on the highlighted thread." },
   { value: 'project', label: 'Project', hint: "The thread's project." },
   { value: 'machine', label: 'Machine', hint: 'Which machine it runs on, when you have more than one.' },
 ]
@@ -352,7 +354,7 @@ export const RUNTIME_MODES: Array<{ value: RuntimeMode; label: string }> = [
   { value: 'full-access', label: 'Full access' },
 ]
 
-const DEFAULT_LIST_FIELDS: ListField[] = ['activity', 'machine']
+const DEFAULT_LIST_FIELDS: ListField[] = ['activity', 'reply', 'project', 'machine']
 
 /** Starts the default note on reply length. Messages sent before the note was editable start it this way. */
 export const FIT_NOTE_START = 'I read your reply on small glasses'
@@ -375,6 +377,7 @@ export const DEFAULT_SETTINGS: NewThreadSettings = {
   density: 'comfortable',
   scrollBy: 'line',
   clock: '12h',
+  drawnTitles: true,
   listFields: DEFAULT_LIST_FIELDS,
   groupByProject: false,
   threadGroups: true,
@@ -421,6 +424,7 @@ export function normalizeSettings(raw: unknown): NewThreadSettings {
     density: o.density === 'compact' ? 'compact' : 'comfortable',
     scrollBy: o.scrollBy === 'page' ? 'page' : 'line',
     clock: CLOCKS.some(c => c.value === o.clock) ? (o.clock as ClockFormat) : DEFAULT_SETTINGS.clock,
+    drawnTitles: o.drawnTitles !== false,
     listFields: normalizeListFields(o.listFields),
     groupByProject: o.groupByProject === true,
     threadGroups: o.threadGroups !== false,

@@ -218,7 +218,7 @@ describe('voice send grace period, through the controller', () => {
     await g.openFromPhone('a')
     await g.record()
     await g.input.tap()
-    expect(g.peek.statusRow(false).text).toBe('● waiting · swipe: send · hold: cancel')
+    expect(g.peek.statusRow(false).text).toBe('Not sent yet · swipe: send · hold: cancel')
     await vi.advanceTimersByTimeAsync(10_000)
     expect(g.sendVoice).not.toHaveBeenCalled()
     await g.input.swipe()
@@ -258,7 +258,7 @@ describe('voice send grace period, through the controller', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(g.sendVoice).toHaveBeenCalledTimes(1)
     expect(g.sendVoice.mock.calls[0][0].id).toBe('a')
-    expect(g.peek.notice).toBe('● sent to Thread A')
+    expect(g.peek.notice).toBe('Sent to Thread A.')
   })
 
   it('also when the countdown runs out on its own after switching threads', async () => {
@@ -284,7 +284,7 @@ describe('voice send grace period, through the controller', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(g.sendVoice).toHaveBeenCalledTimes(1)
     expect(g.sendVoice.mock.calls[0][0].id).toBe('a')
-    expect(g.peek.notice).toBe('● sent to Thread A')
+    expect(g.peek.notice).toBe('Sent to Thread A.')
   })
 
   it('if the server rejects the send because the thread is gone, that is shown', async () => {
@@ -344,7 +344,7 @@ describe('a voice message to a page', () => {
     await vi.advanceTimersByTimeAsync(3000)
     expect(g.sendVoice).toHaveBeenCalledTimes(1)
     expect(g.sendVoice.mock.calls[0][0].id).toBe('a')
-    expect(g.peek.notice).toBe('● sent, the page will update')
+    expect(g.peek.notice).toBe('Sent. The page will update.')
   })
 })
 
@@ -357,21 +357,23 @@ describe('starred models on the compose screen', () => {
     g.state.settings = { ...g.state.settings, favoriteModels: { m1: [{ instanceId: 'claude', model: 'fable', name: 'Fable' }, { instanceId: 'codex', model: 'gpt', name: 'GPT' }] } }
     await g.start()
     await g.peek.openCompose('thread')
-    expect(g.peek.sent.get('status')).toContain('tap: project/model')
-    expect(g.peek.sent.get('body')).toContain('< No project >')
+    expect(g.peek.sent.get('status')).toBe('swipe: change project · tap: next · hold: talk')
+    expect(g.peek.sent.get('selected')).toMatch(/^No project +Project$/)
+    expect(g.peek.sent.get('rows')).toBe('Default model')
+    expect(g.peek.sent.get('sides')).toBe('Model')
     await g.input.tap()
-    expect(g.peek.sent.get('body')).toContain('< default model >')
+    expect(g.peek.sent.get('selected')).toMatch(/^Default model +Model$/)
     await g.input.swipe()
-    expect(g.peek.sent.get('body')).toContain('< Fable >')
+    expect(g.peek.sent.get('selected')).toMatch(/^Fable +Model$/)
     expect(newThreadFor(g.state.settings, 'm1')).toMatchObject({ instanceId: 'claude', model: 'fable' })
     await vi.advanceTimersByTimeAsync(1000)
     await g.input.swipe()
-    expect(g.peek.sent.get('body')).toContain('< GPT >')
+    expect(g.peek.sent.get('selected')).toMatch(/^GPT +Model$/)
     await vi.advanceTimersByTimeAsync(1000)
     await g.input.swipe()
     expect(newThreadFor(g.state.settings, 'm1')).toMatchObject({ instanceId: '', model: '' })
     await g.input.tap()
-    expect(g.peek.sent.get('body')).toContain('< No project >')
+    expect(g.peek.sent.get('selected')).toMatch(/^No project +Project$/)
   })
 
   it('skips a starred model the machine no longer offers', async () => {
@@ -382,7 +384,7 @@ describe('starred models on the compose screen', () => {
     await g.peek.openCompose('thread')
     await g.input.tap()
     await g.input.swipe()
-    expect(g.peek.sent.get('body')).toContain('< GPT · Codex >')
+    expect(g.peek.sent.get('selected')).toContain('GPT · Codex')
     await vi.advanceTimersByTimeAsync(1000)
     await g.input.swipe()
     expect(newThreadFor(g.state.settings, 'm1')).toMatchObject({ instanceId: '', model: '' })
@@ -396,19 +398,20 @@ describe('starred models on the compose screen', () => {
     await g.peek.openCompose('thread')
     await g.input.tap()
     await g.input.tap()
-    expect(g.peek.sent.get('body')).toContain('< default model >')
+    expect(g.peek.sent.get('selected')).toContain('Default model')
     g.state.settings = { ...g.state.settings, favoriteModels: { m1: [] } }
     await g.input.swipe()
-    expect(g.peek.sent.get('body')).toContain('< Project One >')
-    expect(g.peek.sent.get('body')).not.toContain('Model')
+    expect(g.peek.sent.get('selected')).toMatch(/^Project One +Project$/)
   })
 
   it('without starred models the model is shown but not picked', async () => {
     const g = setup()
     await g.start()
     await g.peek.openCompose('thread')
-    expect(g.peek.sent.get('body')).not.toContain('Model')
-    expect(g.peek.sent.get('status')).toContain('swipe to change project')
+    expect(g.peek.sent.get('rows')).toBe('Default model')
+    expect(g.peek.sent.get('status')).toBe('swipe: change project · hold: talk')
+    await g.input.tap()
+    expect(g.peek.sent.get('selected')).toMatch(/^No project +Project$/)
   })
 })
 
@@ -416,6 +419,8 @@ describe('a new thread from the compose screen keeps what was set when the recor
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
+  /** The card and the rows under it. */
+  const shown = (g: ReturnType<typeof setup>) => [g.peek.sent.get('selected'), g.peek.sent.get('rows')].join('\n')
   const launchSettings = { projectId: 'p1', model: 'model-one', runtimeMode: 'approval-required' as const }
 
   it('changing project and machine during the grace period still launches on the captured machine and project', async () => {
@@ -441,20 +446,20 @@ describe('a new thread from the compose screen keeps what was set when the recor
     g.state.machines.push({ ...g.state.machines[0], id: 'm2', label: 'Other box' })
     await g.start()
     await g.peek.openCompose('thread')
-    expect(g.peek.sent.get('body')).toMatch(/Box.*\n.*Project One/)
+    expect(shown(g)).toMatch(/Box.*\n.*Project One/)
     await g.record()
     await g.input.tap()
     g.state.defaultMachineId = 'm2'
     g.state.settings = { ...g.state.settings, projectId: 'p2', model: 'model-two' }
     await g.peek.refresh()
-    expect(g.peek.sent.get('body')).toMatch(/Box.*\n.*Project One/)
-    expect(g.peek.sent.get('body')).toContain('model-one')
+    expect(shown(g)).toMatch(/Box.*\n.*Project One/)
+    expect(shown(g)).toContain('model-one')
     // Cancelled: the screen follows the phone again.
     await g.input.longPress()
     await vi.advanceTimersByTimeAsync(0)
     await g.peek.refresh()
-    expect(g.peek.sent.get('body')).toMatch(/Other box.*\n.*Project Two/)
-    expect(g.peek.sent.get('body')).toContain('model-two')
+    expect(shown(g)).toMatch(/Other box.*\n.*Project Two/)
+    expect(shown(g)).toContain('model-two')
     expect(g.launch).not.toHaveBeenCalled()
   })
 
@@ -520,6 +525,6 @@ describe('a new thread from the compose screen keeps what was set when the recor
     expect(g.launch).toHaveBeenCalledTimes(1)
     expect(g.peek.screen).toBe('compose')
     expect(g.peek.page).toBe(before)
-    expect(g.peek.notice).toBe('● page started')
+    expect(g.peek.notice).toBe('Page started.')
   })
 })

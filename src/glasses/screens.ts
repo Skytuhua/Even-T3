@@ -1,11 +1,11 @@
 import { tableRows } from './tables'
-import { isDenyDecision } from './decisions'
 import { charWidth, fitWidth, LINE_PX, SAFETY_PX, textWidth, wrapWidth } from './font'
 import { imageMarks } from '../images/find'
+import type { Heading, HeadPart } from './heading'
 import { FIT_NOTE_START, type ListField } from '../settings'
 import { requestSummary } from '../t3/activity'
 import type { Glance } from '../t3/machine'
-import { byGroup, byProject, coordinatorOf, isBusy, NO_PROJECT, type GroupOfThreads } from '../t3/pinned'
+import { byGroup, byProject, coordinatorOf, NO_PROJECT, type GroupOfThreads } from '../t3/pinned'
 import type { PinnedThread, ThreadMessage, ThreadStatus } from '../t3/types'
 
 /**
@@ -19,11 +19,11 @@ export const ROWS = 10
 
 export const BAR_W = 20
 export const FULL_W = 576
-export const TEXT_W = FULL_W - BAR_W - 4
+/** Text read beside a scrollbar: a margin on the left, the bar on the right. */
+export const TEXT_W = FULL_W - BAR_W - 14
 
-/** Thread screen: title row, status row, chat. List screen: header row, threads. */
+/** Lines of a conversation on screen, between the heading and the bottom line. */
 export const THREAD_BODY_ROWS = ROWS - 2
-export const LIST_ROWS = ROWS - 1
 
 /** Keep only the tail of a conversation: the glasses never show more than a few turns. */
 export const MAX_MESSAGES = 12
@@ -97,58 +97,61 @@ export function alignRight(text: string, widthPx: number): string {
 
 export interface ListRow {
   key: string
-  mark: Mark | 'add' | 'sep'
+  /** Quiet threads have none: only what has news stands out. */
+  mark: Mark | 'add' | null
   title: string
-  /** Right column: how it ended and how long ago, or which machine it is on. */
+  /** Right column: how it stands, in words. */
   side: string
-  /** Shown after the title, dimmer in meaning if not in colour; dropped first when space is short. */
-  detail: string
-  /** Its own line under the title: what a thread at work is doing, or what one asks of you. */
-  note?: string
   /** Set in from the left: a thread under its open group. */
   indent?: boolean
+  /** The thread that runs its group. */
+  lead?: boolean
+  /** A label between rows, not a choice. */
+  heading?: boolean
 }
-
-/** What a thread's row says besides its title. `note` is its second line; without one the row takes one line. */
-export type RowText = Pick<ListRow, 'detail' | 'note'> & { side?: string }
 
 /** How a thread that is not at work stands, said in words so the marks need no learning. */
 const ENDED: Partial<Record<Mark, string>> = { new: 'new reply', done: 'done', fail: 'failed', stop: 'stopped' }
+const ended = (mark: Mark, t: PinnedThread, now: number) => [ENDED[mark], age(t.updatedAt, now)].filter(Boolean).join(' ')
+/** "failed 2h ago", for a thread that is not at work. */
+export function standing(t: PinnedThread, now: number, unread = false): string {
+  const since = age(t.updatedAt, now)
+  return [ENDED[markFor(t.status, t.needsInput, unread)], since === 'now' ? 'just now' : `${since} ago`].filter(Boolean).join(' ')
+}
 
-export function threadRow(t: PinnedThread, unread: boolean, now: number, { detail, note, side }: RowText = { detail: '' }): ListRow {
+/** A thread as one line under the card. */
+export function threadRow(t: PinnedThread, unread: boolean, now: number): ListRow {
   const mark = markFor(t.status, t.needsInput, unread)
-  const said = mark === 'ask' ? 'needs you' : mark === 'run' ? working(t.runStartedAt, now).toLowerCase() : [ENDED[mark], age(t.updatedAt, now)].filter(Boolean).join(' ')
-  return { key: `${t.machineId}:${t.id}`, mark, title: t.title, side: note ? side ?? '' : said, detail, note }
+  const side = mark === 'ask' ? 'needs you' : mark === 'run' ? `working${t.runStartedAt ? ` ${age(t.runStartedAt, now)}` : ''}` : ended(mark, t, now)
+  return { key: `${t.machineId}:${t.id}`, mark: mark === 'done' || mark === 'idle' ? null : mark, title: t.title, side }
 }
 
-/** What the user chose to see beside a thread's title, in a fixed order, as one line. */
-export function listDetail(fields: readonly ListField[], t: PinnedThread, glance: Glance | undefined, showMachine: boolean): string {
-  const oneLine = (text: string) => plainText(text).replace(/\s+/g, ' ').trim()
-  const parts: string[] = []
-  if (fields.includes('activity') && isBusy(t.status) && glance?.step) parts.push(glance.step)
-  if (fields.includes('reply') && glance?.reply) parts.push(oneLine(glance.reply))
-  if (fields.includes('project') && t.project) parts.push(t.project)
-  if (fields.includes('machine') && showMachine) parts.push(t.machineLabel)
-  return parts.filter(Boolean).join(' · ')
-}
+const oneLine = (text: string) => plainText(text).replace(/\s+/g, ' ').trim()
+
+/** Lines of detail a thread has on the card, under its title. */
+export const DETAIL_ROWS = 2
 
 /**
- * What a row says about its thread. One that is working or needs you gets a second line that says so in
- * full; the rest stay on one line. With `oneLine` (the Compact density) every thread does.
+ * A thread on the card: how it stands and what it asks or does, then the start of its latest reply, so you
+ * often need not open it. A question may take both lines.
  */
-export function rowText(fields: readonly ListField[], t: PinnedThread, glance: Glance | undefined, now: number, { several, oneLine }: { several: boolean; oneLine: boolean }): RowText {
-  const mark = markFor(t.status, t.needsInput, false)
-  if (oneLine || (mark !== 'ask' && mark !== 'run')) return { detail: listDetail(fields, t, glance, several) }
-  const rest = listDetail(fields.filter(f => f !== 'machine' && !(mark === 'ask' && f === 'activity')), t, glance, several)
-  const request = mark === 'ask' ? requestSummary(glance?.request).replace(/\s+/g, ' ') : ''
-  const state = mark === 'ask' ? `Needs you: ${request || 'tap to see what'}` : working(t.runStartedAt, now)
-  return { detail: '', note: [state, rest].filter(Boolean).join(' · '), side: several && fields.includes('machine') ? t.machineLabel : '' }
+export function threadCard(t: PinnedThread, unread: boolean, glance: Glance | undefined, now: number, { fields, several, width, rows = DETAIL_ROWS }: { fields: readonly ListField[]; several: boolean; width: number; rows?: number }): { mark: ListRow['mark']; title: string; side: string; detail: string[] } {
+  const { mark, title } = threadRow(t, unread, now)
+  const kind = markFor(t.status, t.needsInput, unread)
+  const project = fields.includes('project') ? t.project : ''
+  const step = fields.includes('activity') ? glance?.step : ''
+  const request = kind === 'ask' ? requestSummary(glance?.request).replace(/\s+/g, ' ') : ''
+  const state = kind === 'ask' ? `Needs you: ${request || 'open it to see what'}`
+    : kind === 'run' ? [working(t.runStartedAt, now), step].filter(Boolean).join(' · ')
+    : standing(t, now, unread).replace(/^./, c => c.toUpperCase())
+  const reply = fields.includes('reply') && glance?.reply ? oneLine(glance.reply) : ''
+  const asked = kind === 'ask' ? wrapWidth(state, width) : [[state, project].filter(Boolean).join(' · ')]
+  const lines = asked.length > rows ? [...asked.slice(0, rows - 1), asked.slice(rows - 1).join(' ')] : asked
+  const rest = [kind === 'ask' ? project : '', reply].filter(Boolean).join(' · ')
+  return { mark, title, side: several && fields.includes('machine') ? t.machineLabel : '', detail: lines.length < rows && rest ? [...lines, rest] : lines }
 }
 
-/** A heading in the list, such as the one before the threads that are not pinned. Not selectable. */
-export const SEP_KEY = 'sep'
-const headingRow = (title: string): ListRow => ({ key: SEP_KEY, mark: 'sep', title: `── ${fitWidth(title, 320)} ──`, side: '', detail: '' })
-
+const headingRow = (title: string): ListRow => ({ key: `heading ${title}`, heading: true, mark: null, title: `── ${title}`, side: '' })
 /** 0 waits on you, 1 is working, 2 has a new reply, 3 is the rest. */
 function attention(t: PinnedThread, unread: (t: PinnedThread) => boolean): number {
   const mark = markFor(t.status, t.needsInput, unread(t))
@@ -212,7 +215,6 @@ export function orderThreads(pinned: PinnedThread[], others: PinnedThread[], unr
   const quiet = units.filter(u => !active(u))
   add(urgentFirst(quietPinned))
   if (!projects) {
-    if (quietPinned.length && quiet.length) heading('Other threads')
     add(urgentFirst(quiet))
     return order
   }
@@ -231,134 +233,70 @@ export const groupKey = (id: string) => `group ${id}`
 /** The most telling mark of a group's threads stands for all of them. */
 const GROUP_MARKS: Mark[] = ['ask', 'run', 'fail', 'new', 'stop', 'done', 'idle']
 
-export function groupRow({ group, open }: GroupEntry, unread: (t: PinnedThread) => boolean, oneLine = false): ListRow {
+/** How many of a group's threads need you or work, in words, and which. */
+function groupNews(group: GroupOfThreads, unread: (t: PinnedThread) => boolean) {
   const marks = group.threads.map(t => markFor(t.status, t.needsInput, unread(t)))
   const of = (mark: Mark) => group.threads.filter((_, i) => marks[i] === mark)
   const ask = of('ask')
   const run = of('run')
-  const counts = [ask.length ? `${ask.length} ${ask.length === 1 ? 'needs' : 'need'} you` : '', run.length ? `${run.length} working` : ''].filter(Boolean).join(' · ')
-  return {
-    key: groupKey(group.id),
-    mark: GROUP_MARKS.find(m => marks.includes(m))!,
-    title: group.name,
-    side: `${group.threads.length} threads`,
-    // Open, its threads say this themselves.
-    detail: open || !oneLine ? '' : counts,
-    ...(!open && !oneLine && counts ? { note: `${counts}: ${[...ask, ...run].map(t => t.title).join(', ')}` } : {}),
-  }
+  const counts = [ask.length ? needYou(ask.length) : '', run.length ? `${run.length} working` : ''].filter(Boolean)
+  const mark = GROUP_MARKS.find(m => marks.includes(m))!
+  return { counts, busy: [...ask, ...run], mark: mark === 'done' || mark === 'idle' ? null : mark }
+}
+const sizeOf = (group: GroupOfThreads) => `${group.threads.length} threads`
+
+export function groupRow({ group, open }: GroupEntry, unread: (t: PinnedThread) => boolean): ListRow {
+  const { counts, mark } = groupNews(group, unread)
+  // Open, its threads say this themselves.
+  return { key: groupKey(group.id), mark, title: group.name, side: open || !counts.length ? sizeOf(group) : counts[0] }
 }
 
-export const NEW_ROW: ListRow = { key: 'new', mark: 'add', title: 'New thread', side: '', detail: '' }
+export function groupCard({ group, open }: GroupEntry, unread: (t: PinnedThread) => boolean) {
+  const { counts, busy, mark } = groupNews(group, unread)
+  return { mark, title: group.name, side: sizeOf(group), detail: [counts.join(' · ') || 'Nothing working', open ? '' : (busy.length ? busy : group.threads).map(t => t.title).join(', ')].filter(Boolean) }
+}
 
-/** The glasses list loads this many threads at a time, and the next batch as you reach the end. */
-export const PAGE_SIZE = 10
+export const NEW_KEY = 'new'
+export const NEW_ROW: ListRow = { key: NEW_KEY, mark: 'add', title: 'New thread', side: '' }
 
-/** `+ New thread` plus the first `loaded` entries. */
+/** `+ New thread`, then every thread and group. */
 export function buildRows(
   entries: ListEntry[],
   unread: (t: PinnedThread) => boolean,
   now: number,
-  text: (t: PinnedThread) => RowText = () => ({ detail: '' }),
-  loaded: number = PAGE_SIZE,
-  /** Headings by the index of the entry they go before. One shows once that entry is loaded. */
+  /** Headings by the index of the entry they go before. */
   headings: Map<number, string> = new Map(),
-  oneLine = false,
 ): ListRow[] {
-  const member = ({ member: t, coordinator }: MemberEntry): ListRow => {
-    const said = text(t)
-    return { ...threadRow(t, unread(t), now, { ...said, detail: [coordinator ? 'coordinator' : '', said.detail].filter(Boolean).join(' · ') }), indent: true }
-  }
-  return [NEW_ROW, ...entries.slice(0, loaded).flatMap((entry, i) => {
+  return [NEW_ROW, ...entries.flatMap((entry, i) => {
     const heading = headings.get(i)
-    const row = 'group' in entry && 'open' in entry ? groupRow(entry, unread, oneLine)
-      : 'member' in entry ? member(entry)
-      : threadRow(entry, unread(entry), now, text(entry))
+    const row = 'group' in entry && 'open' in entry ? groupRow(entry, unread)
+      : 'member' in entry ? { ...threadRow(entry.member, unread(entry.member), now), indent: true, ...(entry.coordinator ? { lead: true } : {}) }
+      : threadRow(entry, unread(entry), now)
     return heading === undefined ? [row] : [headingRow(heading), row]
   })]
 }
 
-/** How many threads to have loaded once the cursor is on row `cursor` (row 0 is `+ New thread`). */
-export function loadedFor(loaded: number, cursor: number, total: number, page = PAGE_SIZE): number {
-  // Cursor on the last loaded thread: bring in the next batch.
-  return cursor >= loaded && loaded < total ? Math.min(total, loaded + page) : loaded
-}
-
-/** A solid bar beside the selected row reads at a glance; `>` is too thin on the display. */
-const DETAIL_SEP = ' · '
-/** Less than this and a detail says too little to be worth the room it takes from the title. */
-const MIN_DETAIL_PX = 70
-
-/** The title, then the detail in whatever room is left. The title keeps at least 55% of the room. */
-export function titleWithDetail(title: string, detail: string, room: number): string {
-  if (!detail) return fitWidth(title, room)
-  const titleRoom = Math.max(Math.floor(room * 0.55), Math.min(textWidth(title), room - MIN_DETAIL_PX - textWidth(DETAIL_SEP)))
-  const detailRoom = room - titleRoom - textWidth(DETAIL_SEP)
-  if (detailRoom < MIN_DETAIL_PX) return fitWidth(title, room)
-  const shownTitle = fitWidth(title, titleRoom)
-  const spare = room - textWidth(shownTitle) - textWidth(DETAIL_SEP)
-  return shownTitle + DETAIL_SEP + fitWidth(detail, spare)
-}
-
-/** Lines a row takes on the screen. */
-export const rowHeight = (row: ListRow) => (row.note ? 2 : 1)
-const linesIn = (rows: ListRow[]) => rows.reduce((sum, row) => sum + rowHeight(row), 0)
-
-/**
- * The list as three overlaid layers with identical line positions, from faint to bright: the quiet threads,
- * the ones that are working or need you, and the selected row. Moving the selection is an in-place text
- * update, never a page rebuild. A row is its mark, title and right-aligned side value, and under them its note.
- */
-export function listLayers(rows: ListRow[], cursor: number, start: number, widthPx: number, visibleRows = LIST_ROWS) {
-  const layers = { quiet: [] as string[], active: [] as string[], bright: [] as string[] }
-  for (const [i, row] of rows.slice(start).entries()) {
-    if (layers.quiet.length >= visibleRows) break
-    const indent = row.indent ? '    ' : ''
-    const prefix = row.mark === 'sep' ? '' : `${indent}${row.mark === 'add' ? '+' : MARK[row.mark]} `
-    const side = row.side ? `  ${row.side}` : ''
-    const room = widthPx - textWidth(prefix) - textWidth(side) - 6
-    const left = prefix + titleWithDetail(row.title, row.detail, room)
-    const lines = [side ? left + alignRight(side, widthPx - textWidth(left) - 4) : left]
-    // Under the title, past the mark.
-    if (row.note) lines.push(`${indent}     ${fitWidth(row.note, widthPx - textWidth(`${indent}     `))}`)
-    const mine = start + i === cursor ? 'bright' : row.note || row.mark === 'ask' || row.mark === 'run' ? 'active' : 'quiet'
-    for (const line of lines) for (const layer of ['quiet', 'active', 'bright'] as const) layers[layer].push(layer === mine ? line : '')
-  }
-  const text = (lines: string[]) => lines.slice(0, visibleRows).join('\n')
-  return { quiet: text(layers.quiet), active: text(layers.active), bright: text(layers.bright) }
-}
-
-/** The first row to show: moves as little as possible, with all of the cursor's row on screen and no gap at the end. */
-export function listStart(rows: ListRow[], cursor: number, previous: number, visibleRows = LIST_ROWS): number {
-  let start = Math.min(Math.max(0, previous), cursor)
-  while (start < cursor && linesIn(rows.slice(start, cursor + 1)) > visibleRows) start++
-  while (start > 0 && linesIn(rows.slice(start - 1)) <= visibleRows) start--
-  return start
-}
-
-/** Where the window is, in lines, for the scrollbar. `unloaded` threads count as one line each. */
-export const listSpan = (rows: ListRow[], start: number, unloaded: number) => ({ total: linesIn(rows) + unloaded, start: linesIn(rows.slice(0, start)) })
-
 export interface HeaderMachine { label: string; connected: boolean }
 
-/**
- * The list's header row: what needs you on the left, which machine you are talking to on the right.
- * Nothing in it is decoration; the old "PINNED 7" was just a count.
- */
-export function listHeader(threads: PinnedThread[], machines: HeaderMachine[]): { left: string; right: string } {
-  const ask = threads.filter(t => markFor(t.status, t.needsInput, false) === 'ask').length
-  const run = threads.filter(t => markFor(t.status, t.needsInput, false) === 'run').length
-  const parts: string[] = []
-  if (ask) parts.push(`${MARK.ask} ${ask} ${ask === 1 ? 'needs' : 'need'} you`)
-  if (run) parts.push(`${MARK.run} ${run} working`)
-  const left = parts.length ? parts.join('   ') : threads.length ? 'All quiet' : 'No open threads'
-
-  const online = machines.filter(m => m.connected).length
-  const dot = online === machines.length && machines.length ? MARK.new : MARK.done
-  const right = !machines.length ? '' : machines.length === 1
-    ? `${dot} ${machines[0].label}`
-    : `${dot} ${online === machines.length ? `${machines.length} machines` : `${online} of ${machines.length} online`}`
-  return { left, right }
+/** The heading over the threads: what needs you, what is working, and a machine that is out of reach. */
+export function listHeading(threads: PinnedThread[], machines: HeaderMachine[], { title = '', extra = [], time = '', counts = !title }: { title?: string; extra?: string[]; time?: string; /** Say how many work: where the threads are the subject. */ counts?: boolean } = {}): Heading {
+  const count = (mark: Mark) => threads.filter(t => markFor(t.status, t.needsInput, false) === mark).length
+  const ask = count('ask')
+  const run = count('run')
+  const offline = machines.filter(m => !m.connected)
+  const notes: HeadPart[] = [
+    ...(run && counts ? [{ text: `${run} working`, look: 'note' as const, icon: 'run' as const }] : []),
+    ...(!ask && !run && !title ? [{ text: threads.length ? 'All quiet' : 'No open threads', look: 'note' as const }] : []),
+    ...(offline.length ? [{ text: offline.length === 1 ? `${offline[0].label} offline` : `${offline.length} offline`, look: 'note' as const }] : []),
+    ...extra.map(text => ({ text, look: 'note' as const })),
+  ]
+  return {
+    left: [...(title ? [{ text: title, look: 'title' as const }] : []), ...(ask ? [{ text: needYou(ask), look: 'lamp' as const }] : []), ...notes],
+    right: time ? [{ text: time, look: 'quiet' }] : [],
+  }
 }
+
+export const needYou = (count: number) => `${count} ${count === 1 ? 'needs' : 'need'} you`
 
 /**
  * A scrollbar as two layers drawn in the same place: a dim `│` track on every row, and the same thin
@@ -378,11 +316,6 @@ export function scrollbar(total: number, start: number, visibleRows: number): { 
 }
 
 // --- thread ----------------------------------------------------------------------------------
-
-export const TITLE_SIDE_W = 150
-
-/** Room for the time of day at the right end of the header row. */
-export const CLOCK_W = 100
 
 /** "3:05 PM", "15:05", or '' when hidden. */
 export function formatClock(date: Date, format: 'off' | '12h' | '24h'): string {
@@ -441,6 +374,8 @@ export function chatLines(
   note = '',
   /** Filled with where each reply's lines are: [first line, line count]. */
   spans?: Map<ThreadMessage['id'], [number, number]>,
+  /** Filled with the lines that are not this agent's: yours, and other agents'. */
+  others?: Set<number>,
 ): string[] {
   const lines: string[] = []
   const recent = messages.filter(m => m.role === 'user' || m.role === 'assistant').slice(-limit)
@@ -449,6 +384,7 @@ export function chatLines(
     const text = displayText(message, note)
     if (!text) continue
     if (gap && lines.length) lines.push('')
+    if (message.role === 'user') others?.add(lines.length)
     if (isFromAgent(message)) {
       const from = (message.senderThreadId && senderName(message.senderThreadId)) || 'another agent'
       lines.push(fitWidth(`From ${from}: ${text.replace(/\s+/g, ' ')}`, widthPx))
@@ -470,36 +406,28 @@ export function chatBar(total: number, rows: number, fromBottom: number) {
   return scrollbar(total, Math.max(0, total - rows - fromBottom), rows)
 }
 
-/** How a thread stands, for its title row. At work it is just the mark: the line under the chat says it in words. */
-export function titleBadge(mark: Mark): string {
-  if (mark === 'run') return MARK.run
-  const words: Partial<Record<Mark, string>> = { ask: 'needs you', fail: 'failed', stop: 'stopped', done: 'done' }
-  return `${MARK[mark]} ${words[mark] ?? 'ready'}`
-}
-
 // --- answering questions and approvals --------------------------------------------------------
 
 export interface ChoiceRow {
   key: string
   label: string
-  /** Secondary text, dimmer, after the label. */
+  /** What it means, shown while it is on the card. */
   detail?: string
-  mark: string
+  /** Ticked, or chosen before. */
+  mark: '●' | '■' | '□' | null
 }
 
 export interface AnswerView {
-  head: string
+  /** Which question of how many, or that an answer was spoken. */
   side: string
-  /** The question or approval detail, wrapped. */
+  /** The question, or what needs approval and its details, wrapped. */
   prompt: string[]
   rows: ChoiceRow[]
 }
 
-const SELECTED = '●'
-const UNSELECTED = '○'
-const CHECKED = '■'
-const UNCHECKED = '□'
 export const DONE_KEY = '__done'
+/** Shows all of a prompt that is too long to stand above its choices. */
+export const MORE_KEY = '__more'
 
 /** One question of a request: its options, checkboxes for multi-select, and a Done row. */
 export function questionView(
@@ -514,72 +442,48 @@ export function questionView(
     key: valueOf(o),
     label: o.label,
     detail: o.description,
-    mark: q.multiSelect ? (chosen.includes(valueOf(o)) ? CHECKED : UNCHECKED) : chosen.includes(valueOf(o)) ? SELECTED : UNSELECTED,
+    mark: q.multiSelect ? (chosen.includes(valueOf(o)) ? '■' : '□') : chosen.includes(valueOf(o)) ? '●' : null,
   }))
-  if (q.multiSelect) rows.push({ key: DONE_KEY, label: chosen.length ? `Done (${chosen.length})` : 'Done', mark: MARK.run })
+  if (q.multiSelect) rows.push({ key: DONE_KEY, label: chosen.length ? `Done, ${chosen.length} picked` : 'Done', mark: null })
   return {
-    head: `${MARK.ask} ${total > 1 ? `Question ${index + 1} of ${total}` : 'Question'}`,
-    side: voiced ? '● answered by voice' : q.header,
-    prompt: wrapWidth(q.question, FULL_W - 8).slice(0, 3),
+    side: [voiced ? 'answered by voice' : '', total > 1 ? `question ${index + 1} of ${total}` : ''].filter(Boolean).join(', '),
+    prompt: wrapWidth(q.question, PROMPT_W),
     rows,
   }
 }
 
 export function approvalView(what: string, detail: string, options: Array<{ decision: string; label: string }>): AnswerView {
   return {
-    head: `${MARK.ask} ${what}`,
     side: '',
-    prompt: detail ? wrapWidth(detail, FULL_W - 8).slice(0, 3) : [],
-    rows: options.map(o => ({ key: o.decision, label: o.label, mark: isDenyDecision(o.decision) ? '□' : MARK.run })),
+    prompt: [...wrapWidth(what, PROMPT_W), ...(detail ? wrapWidth(detail, PROMPT_W) : [])],
+    rows: options.map(o => ({ key: o.decision, label: o.label, mark: null })),
   }
 }
 
-/** Description lines shown under an option; the highlighted one may use more. */
-const DESC_LINES = 2
-const DESC_LINES_SELECTED = 4
-
-/** One option as lines: its label, then its description wrapped and indented under the label. */
-function choiceBlock(row: ChoiceRow, selected: boolean, widthPx: number): string[] {
-  const head = fitWidth(`${row.mark} ${row.label}`, widthPx - 4)
-  if (!row.detail) return [head]
-  const indent = ' '.repeat(Math.round(textWidth(`${row.mark} `) / charWidth(' ')))
-  const limit = selected ? DESC_LINES_SELECTED : DESC_LINES
-  const wrapped = wrapWidth(row.detail, widthPx - textWidth(indent) - SAFETY_PX - 6)
-  const shown = wrapped.slice(0, limit)
-  if (wrapped.length > limit) shown[limit - 1] = fitWidth(`${shown[limit - 1]} ${wrapped[limit]}`, widthPx - textWidth(indent) - 4)
-  return [head, ...shown.map(line => indent + line)]
-}
+const PROMPT_W = FULL_W - 20
+const DETAIL_W = PROMPT_W - 40
+/** Lines of prompt, card and rows that fit together on the screen. */
+const ANSWER_LINES = 7
+const MAX_DETAIL = 3
 
 /**
- * The first row to show so the cursor row is fully visible in `visibleLines` lines, moving the window as
- * little as possible. Rows are several lines tall when they have a description.
+ * How an answer shares the screen: the prompt gets what it needs while two other choices stay in sight, and
+ * the card is as tall as the longest description. What does not fit ends in `…`, and a long prompt gets a
+ * choice of its own that shows all of it.
  */
-export function choiceStart(rows: ChoiceRow[], cursor: number, previous: number, visibleLines: number, widthPx = FULL_W): number {
-  let start = Math.max(0, Math.min(previous, rows.length - 1))
-  if (cursor < start) return cursor
-  const height = (from: number) => {
-    let lines = 0
-    for (let i = from; i <= cursor; i++) lines += choiceBlock(rows[i], i === cursor, widthPx).length
-    return lines
-  }
-  while (start < cursor && height(start) > visibleLines) start++
-  return start
+export function answerShape(view: AnswerView): { prompt: string[]; cut: boolean; cardRows: number; detail: (row: ChoiceRow) => string[] } {
+  const wrapped = (row: ChoiceRow) => (row.detail ? wrapWidth(row.detail, DETAIL_W) : [])
+  const others = Math.min(2, view.rows.length - 1)
+  const wants = Math.min(MAX_DETAIL, Math.max(0, ...view.rows.map(r => wrapped(r).length)))
+  const promptRoom = Math.max(1, ANSWER_LINES - others - 1 - Math.min(1, wants))
+  const cut = view.prompt.length > promptRoom
+  const prompt = clip(view.prompt, promptRoom, PROMPT_W)
+  const detailRows = Math.min(wants, ANSWER_LINES - others - 1 - prompt.length)
+  return { prompt, cut, cardRows: 1 + detailRows, detail: row => clip(wrapped(row), detailRows, DETAIL_W) }
 }
 
-/**
- * Choice rows as dim/bright layers (selection by brightness). Each option is its label with its
- * description under it; rows that do not fit are left for scrolling.
- */
-export function choiceLayers(rows: ChoiceRow[], cursor: number, start: number, visibleLines: number, widthPx = FULL_W) {
-  const dim: string[] = []
-  const bright: string[] = []
-  for (let i = start; i < rows.length; i++) {
-    const block = choiceBlock(rows[i], i === cursor, widthPx)
-    if (dim.length + block.length > visibleLines && i > start) break
-    for (const line of block.slice(0, visibleLines - dim.length)) {
-      dim.push(i === cursor ? '' : line)
-      bright.push(i === cursor ? line : '')
-    }
-  }
-  return { dim: dim.join('\n'), bright: bright.join('\n') }
+/** The first `max` lines; the last one ends in `…` if there were more. */
+function clip(lines: string[], max: number, px: number): string[] {
+  if (lines.length <= max) return lines
+  return [...lines.slice(0, Math.max(0, max - 1)), ...(max > 0 ? [fitWidth(`${lines[max - 1]} ${lines[max]} ${'.'.repeat(80)}`, px)] : [])]
 }

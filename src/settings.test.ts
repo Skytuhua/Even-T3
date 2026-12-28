@@ -92,10 +92,10 @@ describe('settings', () => {
     expect(normalizeSettings({}).maxRecordSeconds).toBe(180)
   })
   it('keeps chosen list fields in display order, drops junk, and allows none', () => {
-    expect(normalizeSettings({}).listFields).toEqual(['activity', 'machine'])
+    expect(normalizeSettings({}).listFields).toEqual(['activity', 'reply', 'project', 'machine'])
     expect(normalizeSettings({ listFields: ['machine', 'reply', 'nope', 'reply'] }).listFields).toEqual(['reply', 'machine'])
     expect(normalizeSettings({ listFields: [] }).listFields).toEqual([])
-    expect(normalizeSettings({ listFields: 'activity' }).listFields).toEqual(['activity', 'machine'])
+    expect(normalizeSettings({ listFields: 'activity' }).listFields).toEqual(['activity', 'reply', 'project', 'machine'])
   })
   it('enables every built-in page by default and opens on Threads', () => {
     expect(normalizeSettings({}).pages).toEqual(['pinned', 'dashboard', 'usage', 'tasks'])

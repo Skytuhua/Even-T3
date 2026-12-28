@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { Insights } from '../t3/insights'
 import type { LimitAccount, LimitWindow } from '../t3/limits'
-import { textWidth } from './font'
+import { SAFETY_PX, textWidth } from './font'
 import { requestSummary } from '../t3/activity'
-import { approvalDecisions, limitsText, meter, money, nextRun, pageDots, pageWindow, tokens, until, usageLines, taskKey, taskLines, todaySpend, type PageMachine } from './pages'
+import { detailWidth } from './layout'
+import { accountKey, approvalDecisions, familyKey, limitsText, meter, money, nextRun, pageWindow, spendKey, taskItems, taskKey, todaySpend, tokens, until, usageItems, type PageMachine } from './pages'
 
 const NOW = Date.parse('2026-10-27T10:00:00Z')
 const win = (label: string, used: number, resetsInMins?: number, kind = label.startsWith('Session') ? 'session' : 'weekly'): LimitWindow =>
@@ -41,55 +42,61 @@ describe('formatting', () => {
     expect(meter(100)).toBe('━━━━━━━━')
     expect(meter(150)).toBe('━━━━━━━━')
   })
-  it('marks the current page among dots', () => {
-    expect(pageDots(['pinned', 'dashboard', 'usage'], 'usage')).toBe('○○●')
-  })
 })
 
 describe('usage page', () => {
-  const overview = usageLines([machine()], NOW)
-  const text = overview.map(l => l.text)
-  it('pools each provider: how many accounts are free, which is next, and what is left in each window', () => {
-    const claude = text.find(t => t.startsWith('Claude'))!
-    expect(claude).toMatch(/Claude\s+1 of 4 free/)
-    expect(text.some(t => /Session\s.*\d+% left\s+3\/4 free · 59m/.test(t))).toBe(true)
-    expect(text.some(t => /Weekly\s.*\d+% left\s+2\/4 free · 5h 0m/.test(t))).toBe(true)
-    expect(text.find(t => t.startsWith('Codex'))).toMatch(/Codex\s+cx@x\.com.*2 reset credits/)
-    expect(text.some(t => t === 'Cursor: no limits reported')).toBe(true)
+  const items = usageItems([machine()], NOW)
+  const of = (key: string, list = items) => list.find(i => i.key === key)!
+  it('pools each provider: how many accounts are free, and what is left in each window', () => {
+    const claude = of(familyKey('claudeAgent'))
+    expect([claude.title, claude.side]).toEqual(['Claude', '1 of 4 free'])
+    expect(claude.detail[0]).toMatch(/^Session\s+[━─]{5}\s+\d+% left\s+resets in 59m$/)
+    expect(claude.detail[1]).toMatch(/^Weekly\s+[━─]{5}\s+38% left\s+resets in 5h 0m$/)
+    // Out of the card, the window that runs out first.
+    expect(claude.row).toBe('38% left')
   })
-  it('makes each provider a choice, keyed so a tap can open it', () => {
-    expect(overview.filter(l => l.select).map(l => l.select)).toEqual(['fam:claudeAgent', 'fam:codex'])
+  it('names the account of a provider that has one, and its reset credits', () => {
+    const codex = of(familyKey('codex'))
+    expect([codex.title, codex.side, codex.detail.at(-1)]).toEqual(['Codex', 'cx@x.com', '2 reset credits'])
+    expect(of(familyKey('cursor'))).toMatchObject({ title: 'Cursor', side: '', row: 'no limits', detail: ['It does not report how much you have used.'] })
   })
   it('does not list a provider as having no limits when its accounts do report them', () => {
-    const mixed = usageLines([machine({ insights: insights({ limits: [acct('a', [win('Weekly', 10)]), acct('direct', [], { key: 'm/provider/claudeAgent', name: 'Claude', email: null, unavailable: 'unsupported' })] }) })], NOW)
-    expect(mixed.some(l => /no limits reported/.test(l.text))).toBe(false)
+    const mixed = usageItems([machine({ insights: insights({ limits: [acct('a', [win('Weekly', 10)]), acct('direct', [], { key: 'm/provider/claudeAgent', name: 'Claude', email: null, unavailable: 'unsupported' })] }) })], NOW)
+    expect(mixed.map(i => i.row)).not.toContain('no limits')
   })
   it('says the next account to free up when none is free', () => {
-    const none = usageLines([machine({ insights: insights({ limits: [acct('a', [win('Weekly', 100, 600)]), acct('b', [win('Weekly', 100, 300)])] }) })], NOW)
-    expect(none[0].text).toMatch(/0 of 2 free\s+next free 5h 0m \(b\)/)
+    const [claude] = usageItems([machine({ insights: insights({ limits: [acct('a', [win('Weekly', 100, 600)]), acct('b', [win('Weekly', 100, 300)])] }) })], NOW)
+    expect(claude.side).toBe('0 of 2 free')
+    expect(claude.detail).toContain('Next one free in 5h 0m: b')
   })
-  it('lists a provider\'s accounts with free ones first and when each blocked one comes back', () => {
-    const lines = usageLines([machine()], NOW, 'claudeAgent')
-    expect(lines[0].text).toMatch(/Claude\s+1 of 4 free/)
-    const accounts = lines.filter(l => l.select)
-    expect(accounts.map(l => l.select)).toEqual(['acct:s/drew', 'acct:s/casey', 'acct:s/alex', 'acct:s/blake'])
-    expect(accounts[0].text).toMatch(/^○ drew\s+S 20% 3h 20m\s+W 20%/)
-    expect(accounts[1].text).toMatch(/^■ casey\s+S 100% 59m\s+W 29% 5d 13h/)
-    expect(accounts[2].text).toMatch(/^■ alex\s+S 0%\s+W 100% 5h 0m/)
+  it("lists a provider's accounts with free ones first and when each used up one comes back", () => {
+    const accounts = usageItems([machine()], NOW, 'claudeAgent')
+    expect(accounts.map(i => i.key)).toEqual(['s/drew', 's/casey', 's/alex', 's/blake'].map(accountKey))
+    expect(accounts.map(i => [i.mark, i.title, i.side, i.row])).toEqual([
+      [null, 'drew', 'free', '80% left'], ['fail', 'casey', 'used up', 'free in 59m'],
+      ['fail', 'alex', 'used up', 'free in 5h 0m'], ['fail', 'blake', 'used up', 'free in 3d 11h'],
+    ])
+    expect(accounts[0].detail.map(l => l.replace(/\s+/g, ' '))).toEqual(['Session ━━━━─ 80% left resets in 3h 20m', 'Weekly ━━━━─ 80% left resets in 4d 20h'])
+    expect(usageItems([machine()], NOW, 'nobody')).toEqual([])
   })
   it('shows spend, and says what is missing instead of failing', () => {
-    expect(text.join('\n')).toMatch(/Today.*\$42\.18.*18\.4M tokens.*94% cached/)
-    expect(text.join('\n')).toMatch(/opus-5-5 \$468/)
-    const missing = usageLines([machine({ insights: insights({ usage: { missing: 'needs diagnostics:read' }, limits: null }) })], NOW).map(l => l.text)
-    expect(missing).toEqual(['Limits: loading…', 'Spend: needs diagnostics:read'])
+    const spent = of(spendKey('m'))
+    expect([spent.title, spent.side, spent.row]).toEqual(['Spent', '$42.18 today', '$42.18 today'])
+    expect(spent.detail.map(l => l.replace(/\s+/g, ' '))).toEqual(['Today $42.18 18.4M tokens 94% cached', '7 days $512 241M tokens 96% cached', 'Most opus-5-5 $468'])
+    const missing = usageItems([machine({ insights: insights({ usage: { missing: 'needs diagnostics:read' }, limits: null }) })], NOW)
+    expect(missing.map(i => [i.title, i.row, ...i.detail])).toEqual([['Limits', 'loading…'], ['Spent', 'not available', 'needs diagnostics:read']])
+    const denied = usageItems([machine({ insights: insights({ usage: null, limits: { missing: 'denied' } }) })], NOW)
+    expect(denied.map(i => [i.title, i.row, ...i.detail])).toEqual([['Limits', 'not available', 'denied'], ['Spent', 'loading…']])
+    expect(usageItems([machine({ insights: insights({ limits: [] }) })], NOW)[0].detail).toEqual(['No provider reports a limit.'])
   })
-  it('counts an account once when two machines report it', () => {
-    const two = usageLines([machine(), machine({ id: 'n', label: 'imaimain' })], NOW)
-    expect(two.filter(l => l.select).map(l => l.select)).toEqual(['fam:claudeAgent', 'fam:codex'])
-    expect(two.find(l => l.text.startsWith('Claude'))!.text).toMatch(/1 of 4 free/)
+  it('counts an account once when two machines report it, and tells their spend apart', () => {
+    const two = usageItems([machine(), machine({ id: 'n', label: 'imaimain' })], NOW)
+    expect(two.map(i => i.key)).toEqual([familyKey('claudeAgent'), familyKey('codex'), familyKey('cursor'), spendKey('m'), spendKey('n')])
+    expect(two.map(i => i.title).slice(-2)).toEqual(['Spent on MacBook Pro', 'Spent on imaimain'])
+    expect(two[0].side).toBe('1 of 4 free')
   })
-  it('keeps every line within the screen', () => {
-    for (const l of [...overview, ...usageLines([machine()], NOW, 'claudeAgent')]) expect(textWidth(l.text)).toBeLessThan(576)
+  it('keeps every line within the card', () => {
+    for (const i of [...items, ...usageItems([machine()], NOW, 'claudeAgent')]) for (const line of i.detail) expect(textWidth(line)).toBeLessThanOrEqual(detailWidth() - SAFETY_PX)
   })
 })
 
@@ -136,18 +143,25 @@ describe('dashboard actions', () => {
 describe('scheduled tasks page', () => {
   const tasks = [
     { id: 'a', title: 'Nightly bump', enabled: true, nextRunAt: '2026-10-27T12:20:00Z', lastRunAt: null, lastRunStatus: 'succeeded' },
-    { id: 'b', title: 'Cost report', enabled: true, nextRunAt: '2026-10-30T10:00:00Z', lastRunAt: null, lastRunStatus: 'failed' },
+    { id: 'b', title: 'Cost report', enabled: true, nextRunAt: '2026-10-30T10:00:00Z', lastRunAt: '2026-10-27T07:00:00Z', lastRunStatus: 'failed' },
     { id: 'c', title: 'Paused thing', enabled: false, nextRunAt: null, lastRunAt: null, lastRunStatus: null },
   ]
-  const lines = taskLines([machine({ insights: insights({ scheduled: tasks }) })], NOW)
+  const items = taskItems([machine({ insights: insights({ scheduled: tasks }) })], NOW)
   it('lists each task with when it runs, marking failed and paused ones', () => {
-    expect(lines.map(l => l.select)).toEqual([taskKey('m', 'a'), taskKey('m', 'b'), taskKey('m', 'c')])
-    expect(lines[0].text).toMatch(/^○ Nightly bump\s+in 2h 20m$/)
-    expect(lines[1].text).toMatch(/^■ Cost report\s+in 3d 0h$/)
-    expect(lines[2].text).toMatch(/^□ Paused thing\s+paused$/)
+    expect(items.map(i => [i.key, i.mark, i.title, i.row])).toEqual([
+      [taskKey('m', 'a'), null, 'Nightly bump', 'in 2h 20m'], [taskKey('m', 'b'), 'fail', 'Cost report', 'in 3d 0h'], [taskKey('m', 'c'), 'stop', 'Paused thing', 'paused'],
+    ])
+    expect(items.map(i => i.detail)).toEqual([['Runs in 2h 20m', 'Has not run yet'], ['Runs in 3d 0h', 'Last run 3h ago: failed'], ['Paused', 'Has not run yet']])
+  })
+  it('names the machine only when there are several', () => {
+    expect(items[0].side).toBe('')
+    const two = taskItems([machine({ insights: insights({ scheduled: tasks }) }), machine({ id: 'n', label: 'studio', insights: insights({ scheduled: [] }) })], NOW)
+    // One without tasks takes no room.
+    expect(two.map(i => i.side)).toEqual(['MacBook Pro', 'MacBook Pro', 'MacBook Pro'])
   })
   it('explains an empty or unreadable list', () => {
-    expect(taskLines([machine({ insights: insights({ scheduled: [] }) })], NOW)[0].text).toMatch(/No scheduled tasks/)
-    expect(taskLines([machine({ insights: insights({ scheduled: { missing: 'denied' } }) })], NOW)[0].text).toBe('Scheduled tasks: denied')
+    expect(taskItems([machine({ insights: insights({ scheduled: [] }) })], NOW)[0].detail[0]).toMatch(/None yet/)
+    expect(taskItems([machine({ insights: insights({ scheduled: null }) })], NOW)[0].detail).toEqual(['Loading…'])
+    expect(taskItems([machine({ insights: insights({ scheduled: { missing: 'denied' } }) })], NOW)[0]).toMatchObject({ title: 'Scheduled tasks', detail: ['denied'], row: 'not available' })
   })
 })

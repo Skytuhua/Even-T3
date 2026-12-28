@@ -58,7 +58,11 @@ export interface Glance {
 }
 
 /** What the list wants to know about each visible thread. */
-export interface GlanceWants { activity: boolean; reply: boolean }
+export interface GlanceWants {
+  activity: boolean
+  /** The thread whose latest reply is wanted. */
+  replyFor: string | null
+}
 
 interface Watched {
   live: ThreadLive | null
@@ -265,9 +269,10 @@ export class Machine {
   }
 
   /**
-   * Keeps a light view of the threads the list is showing. A running thread is followed live (for its
-   * current step); others are fetched once per change, and only when replies are wanted. Threads that
-   * scroll out of view are dropped. Cheap to call on every redraw.
+   * Keeps a light view of the threads the list is showing. One that waits on you is followed live, to know
+   * what it asks; so is a working one, for its current step. Of the others only the one whose reply is
+   * wanted is fetched, once per change. Threads that scroll out of view are dropped. Cheap to call on every
+   * redraw.
    */
   watch(visible: PinnedThread[], wants: GlanceWants) {
     const ids = new Set(visible.map(t => t.id))
@@ -280,13 +285,12 @@ export class Machine {
       let w = this.watched.get(t.id)
       if (!w) this.watched.set(t.id, w = { live: null, fetchedFor: '', stream: null })
       const entry = w
-      // Working or waiting on you: follow it live, so the step and the open request stay current.
-      if (wants.activity && (isBusy(t.status) || t.needsInput)) {
+      if (t.needsInput || (wants.activity && isBusy(t.status))) {
         entry.stream ??= this.openThread(t.id, live => { entry.live = live; this.onChange() })
       } else {
         entry.stream?.close()
         entry.stream = null
-        if (wants.reply && entry.fetchedFor !== t.updatedAt) {
+        if (wants.replyFor === t.id && entry.fetchedFor !== t.updatedAt) {
           entry.fetchedFor = t.updatedAt
           void fetchThread(this.net, this.session, t.id)
             .then(snapshot => { entry.live = liveFromSnapshot(snapshot as never); this.onChange() })

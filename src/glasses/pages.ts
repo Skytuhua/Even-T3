@@ -1,15 +1,27 @@
 import type { PendingRequest } from '../t3/activity'
 import { decide } from './decisions'
 import { isMissing, type Insights, type ScheduledTask } from '../t3/insights'
-import { accountOrder, dedupeAccounts, families, isFree, orderedWindows, shortNames, spanText, windowTag, type LimitAccount } from '../t3/limits'
+import { accountOrder, dedupeAccounts, families, freeAt, isFree, orderedWindows, shortNames, spanText, type LimitAccount } from '../t3/limits'
 import { charWidth, fitWidth, SAFETY_PX, textWidth } from './font'
-import { MARK } from './screens'
+import { age, type Mark } from './screens'
 
-/** One line of the dashboard or usage page. `select` makes it a choice (the key of what it picks). */
+/** One line of a page a thread wrote. */
 export interface PageLine {
   text: string
-  select?: string
+  /** Being read aloud: lit, and kept on screen. */
+  lit?: boolean
   dim?: boolean
+}
+
+/** One thing on the Usage or Scheduled tasks page: on the card it shows `detail`, as a row under it `row`. */
+export interface Item {
+  /** What a tap acts on. */
+  key: string
+  mark?: Mark | null
+  title: string
+  side?: string
+  detail: string[]
+  row: string
 }
 
 export function money(usd: number): string {
@@ -34,10 +46,10 @@ export function until(iso: string, now: number): string {
   return `${Math.floor(hours / 24)}d ${hours % 24}h`
 }
 
-/** A meter of `cells` thick (used) and thin (left) dashes. */
+/** A meter of `cells` dashes: thick for `percent` of them, thin for the rest. */
 export function meter(percent: number, cells = 8): string {
-  const used = Math.max(0, Math.min(cells, Math.round((percent / 100) * cells)))
-  return '━'.repeat(used) + '─'.repeat(cells - used)
+  const thick = Math.max(0, Math.min(cells, Math.round((percent / 100) * cells)))
+  return '━'.repeat(thick) + '─'.repeat(cells - thick)
 }
 
 /** Pads with spaces to roughly `px` wide, so columns line up in the proportional font. */
@@ -63,88 +75,94 @@ export function usageAccounts(machines: PageMachine[]): LimitAccount[] {
   return dedupeAccounts(machines.map(m => (m.insights.limits && !isMissing(m.insights.limits) ? m.insights.limits : [])), machines.length > 1 ? machines.map(m => m.label) : [])
 }
 
-/** The key of a choosable provider line on the overview. */
+/** Opens a provider's accounts. */
 export const familyKey = (driver: string) => `fam:${driver}`
-/** The key of a choosable account line. */
+/** Asks to use a reset credit on an account. */
 export const accountKey = (key: string) => `acct:${key}`
+/** Asks for new numbers. */
+export const spendKey = (machineId: string) => `spend:${machineId}`
 
-function overviewLines(accounts: LimitAccount[], now: number): PageLine[] {
-  const lines: PageLine[] = []
-  const names = shortNames(accounts)
-  for (const f of families(accounts).filter(f => f.counted > 0)) {
-    const only = f.accounts.find(a => a.windows.length)!
-    const credits = f.credits ? `   ○ ${plural(f.credits, 'reset credit')}` : ''
-    const head = f.counted > 1
-      ? `${padTo(f.provider, 80)}${f.free} of ${f.counted} free${f.free === 0 && f.nextFree ? `   next free ${spanText(f.nextFree.at - now)} (${f.nextFree.name})` : f.nextReset ? `   next reset ${spanText(f.nextReset.at - now)} (${f.nextReset.name})` : ''}${credits}`
-      : `${padTo(f.provider, 80)}${only.machines ? names.get(only.key) : only.plan ?? only.name}${credits}`
-    lines.push({ text: head, select: familyKey(f.driver) })
-    for (const w of f.windows) {
-      const left = Math.round(100 - w.usedPercent)
-      const room = f.counted > 1 ? `${w.withRoom}/${w.accounts} free` : ''
-      const reset = w.firstReset ? spanText(w.firstReset.at - now) : ''
-      lines.push({ text: `${padTo('', 24)}${padTo(w.label, 128)}${meter(w.usedPercent, 5)} ${padTo(`${left}% left`, 88)}${[room, reset].filter(Boolean).join(' · ')}`, dim: true })
-    }
-  }
-  const reporting = new Set(accounts.filter(a => a.windows.length).map(a => a.driver))
-  const quiet = [...new Set(accounts.filter(a => !a.windows.length && !reporting.has(a.driver)).map(a => a.provider))]
-  if (quiet.length) lines.push({ text: `${quiet.join(', ')}: no limits reported`, dim: true })
-  return lines
+const leftOf = (w: { usedPercent: number }) => Math.round(100 - w.usedPercent)
+
+/** "Weekly  ━━━━──  35% left   resets in 3h 12m", in columns. The thick part is what is left. */
+function limitLine(label: string, w: { usedPercent: number }, resetsIn: string): string {
+  return `${padTo(label, 140)}${meter(leftOf(w), 5)}  ${padTo(`${leftOf(w)}% left`, 92)}${resetsIn ? `resets in ${resetsIn}` : ''}`.trimEnd()
 }
 
-/** One line per account of a provider: which windows are used up and when they come back. */
-function accountLines(accounts: LimitAccount[], driver: string, now: number): PageLine[] {
+function providerItems(accounts: LimitAccount[], now: number): Item[] {
+  const names = shortNames(accounts)
+  const all = families(accounts)
+  const items = all.filter(f => f.counted > 0).map((f): Item => {
+    const only = f.accounts.find(a => a.windows.length)!
+    const several = f.counted > 1
+    const tight = [...f.windows].sort((a, b) => b.usedPercent - a.usedPercent)[0]
+    return {
+      key: familyKey(f.driver), title: f.provider,
+      side: several ? `${f.free} of ${f.counted} free` : only.machines ? names.get(only.key) : only.plan ?? only.name,
+      detail: [
+        ...f.windows.map(w => limitLine(w.label, w, w.firstReset ? spanText(w.firstReset.at - now) : '')),
+        ...(several && f.free === 0 && f.nextFree ? [`Next one free in ${spanText(f.nextFree.at - now)}: ${f.nextFree.name}`] : []),
+        ...(f.credits ? [plural(f.credits, 'reset credit')] : []),
+      ],
+      row: `${leftOf(tight)}% left`,
+    }
+  })
+  const reporting = new Set(accounts.filter(a => a.windows.length).map(a => a.driver))
+  const quiet = all.filter(f => !reporting.has(f.driver)).map((f): Item => ({ key: familyKey(f.driver), title: f.provider, side: '', detail: ['It does not report how much you have used.'], row: 'no limits' }))
+  return [...items, ...quiet]
+}
+
+/** One item per account of a provider: what is left in each window, and when it comes back. */
+function accountItems(accounts: LimitAccount[], driver: string, now: number): Item[] {
   const family = families(accounts).find(f => f.driver === driver)
-  if (!family) return [{ text: 'No accounts for this provider.', dim: true }]
+  if (!family) return []
   const names = shortNames(family.accounts)
-  const lines: PageLine[] = [{ text: `${family.provider}   ${family.free} of ${family.counted} free · swipe to browse · double tap: back`, dim: true }]
-  for (const a of accountOrder(family.accounts.filter(a => a.windows.length))) {
-    const parts = orderedWindows(a).slice(0, 3).map(w => {
-      const reset = w.resetsAt && w.usedPercent > 0 ? ` ${spanText(Date.parse(w.resetsAt) - now)}` : ''
-      return `${windowTag(w)} ${Math.round(w.usedPercent)}%${reset}`
-    })
-    const mark = isFree(a) ? MARK.done : MARK.fail
-    const credit = a.credits ? `  ○ ${a.credits}` : ''
-    lines.push({ text: `${mark} ${padTo(names.get(a.key) ?? a.name, 110)}${parts.join('   ')}${credit}`, select: accountKey(a.key) })
-  }
-  return lines
+  return accountOrder(family.accounts.filter(a => a.windows.length)).map((a): Item => {
+    const windows = orderedWindows(a)
+    const free = isFree(a)
+    const back = freeAt(a)
+    return {
+      key: accountKey(a.key), mark: free ? null : 'fail', title: names.get(a.key) ?? a.name,
+      side: free ? 'free' : 'used up',
+      detail: [
+        ...windows.slice(0, 3).map(w => limitLine(w.label, w, w.resetsAt && w.usedPercent > 0 ? spanText(Date.parse(w.resetsAt) - now) : '')),
+        ...(a.credits ? [plural(a.credits, 'reset credit')] : []),
+      ],
+      row: free ? `${Math.min(...windows.map(leftOf))}% left` : back === null ? 'used up' : `free in ${spanText(back - now)}`,
+    }
+  })
+}
+
+/** What each machine spent. */
+function spendItems(machines: PageMachine[]): Item[] {
+  return machines.map((m): Item => {
+    const { usage } = m.insights
+    const base = { key: spendKey(m.id), title: machines.length > 1 ? `Spent on ${m.label}` : 'Spent' }
+    if (!usage) return { ...base, side: 'loading…', detail: [], row: 'loading…' }
+    if (isMissing(usage)) return { ...base, side: '', detail: [usage.missing], row: 'not available' }
+    const { today, week } = usage
+    const span = (label: string, x: typeof today) => `${padTo(label, 90)}${padTo(money(x.costUsd), 90)}${padTo(`${tokens(x.tokens)} tokens`, 140)}${Math.round(x.cachedShare * 100)}% cached`
+    return {
+      ...base, side: `${money(today.costUsd)} today`, row: `${money(today.costUsd)} today`,
+      detail: [span('Today', today), span('7 days', week), ...(usage.models.length ? [`${padTo('Most', 90)}${usage.models.slice(0, 3).map(x => `${shortModel(x.model)} ${money(x.costUsd)}`).join(' · ')}`] : [])],
+    }
+  })
 }
 
 /**
- * The Usage page. With no provider chosen it is the overview: each provider's accounts pooled (how many
- * are free, how much is left, which resets first), then spend. With one chosen it lists that provider's
- * accounts.
+ * The Usage page. With no provider chosen: each provider with its accounts pooled (how many are free, how
+ * much is left, which resets first), then spend. With one chosen, that provider's accounts.
  */
-export function usageLines(machines: PageMachine[], now: number, driver: string | null = null): PageLine[] {
+export function usageItems(machines: PageMachine[], now: number, driver: string | null = null): Item[] {
   const accounts = usageAccounts(machines)
-  const lines: PageLine[] = []
-  if (driver) return accountLines(accounts, driver, now)
-
+  if (driver) return accountItems(accounts, driver, now)
   const states = machines.map(m => m.insights.limits)
-  if (accounts.length) lines.push(...overviewLines(accounts, now))
-  else if (states.every(l => !l)) lines.push({ text: 'Limits: loading…', dim: true })
-  else {
-    const reason = states.find(isMissing)
-    lines.push({ text: reason && isMissing(reason) ? `Limits: ${reason.missing}` : 'No usage limits reported.', dim: true })
-  }
-
-  const several = machines.length > 1
-  for (const m of machines) {
-    const usage = m.insights.usage
-    const prefix = several ? `${m.label}  ` : ''
-    if (!usage) lines.push({ text: `${prefix}Spend: loading…`, dim: true })
-    else if (isMissing(usage)) lines.push({ text: `${prefix}Spend: ${usage.missing}`, dim: true })
-    else {
-      const t = usage.today, w = usage.week
-      const cached = (x: typeof t) => `${padTo(money(x.costUsd), 80)}${padTo(`${tokens(x.tokens)} tokens`, 130)}${Math.round(x.cachedShare * 100)}% cached`
-      // With several machines, the machine's name leads and the period follows it.
-      lines.push({ text: `${several ? `${padTo(m.label, 130)}${padTo('today', 60)}` : padTo('Today', 80)}${cached(t)}` })
-      lines.push({ text: `${several ? `${padTo('', 130)}${padTo('7 days', 60)}` : padTo('7 days', 80)}${cached(w)}` })
-      if (usage.models.length && !several) {
-        lines.push({ text: `${padTo('Top', 80)}${usage.models.slice(0, 3).map(x => `${shortModel(x.model)} ${money(x.costUsd)}`).join(' · ')}`, dim: true })
-      }
-    }
-  }
-  return lines
+  const reason = states.find(isMissing)
+  const none = (row: string, detail: string[] = []): Item[] => [{ key: 'limits', title: 'Limits', side: detail.length ? '' : row, detail, row }]
+  const limits = accounts.length ? providerItems(accounts, now)
+    : states.every(l => !l) ? none('loading…')
+    : none('not available', [reason && isMissing(reason) ? reason.missing : 'No provider reports a limit.'])
+  return [...limits, ...spendItems(machines)]
 }
 
 // --- dashboard ------------------------------------------------------------------------------
@@ -187,39 +205,36 @@ export function todaySpend(machines: Array<{ insights: Insights }>): number | nu
 
 // --- scheduled tasks ----------------------------------------------------------------------------
 
-/** The key of a choosable task line: machine id, then task id. */
+/** Runs a task: its machine, then the task. */
 export const taskKey = (machineId: string, taskId: string) => `task:${machineId}:${taskId}`
 
-export function taskLines(machines: PageMachine[], now: number): PageLine[] {
+export function taskItems(machines: PageMachine[], now: number): Item[] {
   const several = machines.length > 1
-  const lines: PageLine[] = []
-  for (const m of machines) {
-    if (several) lines.push({ text: `${m.online ? MARK.new : MARK.done} ${m.label}` })
+  return machines.flatMap((m): Item[] => {
     const tasks = m.insights.scheduled
-    if (!tasks) { lines.push({ text: 'Scheduled tasks: loading…', dim: true }); continue }
-    if (isMissing(tasks)) { lines.push({ text: `Scheduled tasks: ${tasks.missing}`, dim: true }); continue }
-    if (!tasks.length) { lines.push({ text: 'No scheduled tasks. Ask a thread to schedule one.', dim: true }); continue }
-    for (const t of tasks) {
+    // With several machines, one without tasks is not worth a row: the page is about the tasks.
+    const none = (detail: string, row: string): Item[] => [{ key: `none:${m.id}`, title: several ? m.label : 'Scheduled tasks', detail: [detail], row }]
+    if (!tasks) return none('Loading…', 'loading…')
+    if (isMissing(tasks)) return none(tasks.missing, 'not available')
+    if (!tasks.length) return several ? [] : none('None yet. Ask a thread to schedule one.', '')
+    return tasks.map((t): Item => {
       const failed = /fail|error/i.test(t.lastRunStatus ?? '')
-      const mark = !t.enabled ? MARK.stop : failed ? MARK.fail : MARK.done
-      const when = !t.enabled ? 'paused' : t.nextRunAt ? `in ${until(t.nextRunAt, now)}` : 'done'
-      lines.push({ text: `${mark} ${padTo(t.title, 330)}${when}`, select: taskKey(m.id, t.id) })
-    }
-  }
-  return lines
+      const when = !t.enabled ? 'paused' : t.nextRunAt ? `in ${until(t.nextRunAt, now)}` : 'finished'
+      const last = t.lastRunAt ? `Last run ${age(t.lastRunAt, now) === 'now' ? 'just now' : `${age(t.lastRunAt, now)} ago`}${t.lastRunStatus ? `: ${t.lastRunStatus}` : ''}` : 'Has not run yet'
+      return {
+        key: taskKey(m.id, t.id), mark: !t.enabled ? 'stop' : failed ? 'fail' : null, title: t.title, side: several ? m.label : '',
+        detail: [!t.enabled ? 'Paused' : t.nextRunAt ? `Runs ${when}` : 'Finished', last], row: when,
+      }
+    })
+  })
 }
 
-/** The visible slice of page lines, keeping the cursor's line (if any) in view. */
-export function pageWindow(lines: PageLine[], top: number, rows: number, cursorLine: number): number {
+/** The first line to show so that line `lit` (if any) is on screen, moving as little as possible. */
+export function pageWindow(lines: PageLine[], top: number, rows: number, lit: number): number {
   let start = Math.max(0, Math.min(top, Math.max(0, lines.length - rows)))
-  if (cursorLine >= 0) {
-    if (cursorLine < start) start = cursorLine
-    else if (cursorLine >= start + rows) start = cursorLine - rows + 1
+  if (lit >= 0) {
+    if (lit < start) start = lit
+    else if (lit >= start + rows) start = lit - rows + 1
   }
   return start
-}
-
-/** Which page this is, as a strip of dots with the current one filled: "○○●○". The page names itself on the left. */
-export function pageDots(pages: readonly string[], current: string): string {
-  return pages.map(p => (p === current ? MARK.new : MARK.done)).join('')
 }

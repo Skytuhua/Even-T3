@@ -36,13 +36,17 @@ async function checkScreen(name) {
 
 try {
   await checkScreen('list')
+  await sim.gesture('up')
   await sim.gesture('click')
   await checkScreen('compose')
   await sim.gesture('double_click')
+  await sim.gesture('down')
   await checkScreen('list')
-  await sim.gesture('down')
-  await sim.gesture('down')
   await sim.gesture('click')
+  await checkScreen('approval')
+  await sim.gesture('double_click')
+  await sim.gesture('double_click')
+  await sim.gesture('down')
   await sim.gesture('click')
   await checkScreen('question')
 } finally {

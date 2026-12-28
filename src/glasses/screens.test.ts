@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { SAFETY_PX, textWidth } from './font'
-import {
-  alignRight, attentionFirst, SEP_KEY, CLOCK_W, listDetail, titleWithDetail, formatClock, chatBar, chatLines, clock, listLayers, listHeader, listStart, listSpan, markFor, rowText, spell,
-  MAX_MESSAGES, NEW_ROW, rowY, scrollbar, spinner, levelGlyph, TEXT_W, threadRow, titleBadge,
-} from './screens'
+import { DEFAULT_VOICE_PROMPT } from '../config'
+import { DEFAULT_VOICE_NOTE, fitNote, spokenText, voiceText } from '../settings'
 import type { PendingRequest } from '../t3/activity'
 import type { PinnedThread, ThreadMessage } from '../t3/types'
+import { SAFETY_PX, textWidth } from './font'
+import { headingText } from './heading'
+import { detailWidth, rowsUnder } from './layout'
+import {
+  alignRight, answerShape, approvalView, attentionFirst, buildRows, chatBar, chatLines, clock, DONE_KEY, formatClock, groupCard, levelGlyph, listHeading, markFor, MAX_MESSAGES,
+  orderThreads, questionView, rowY, scrollbar, spell, spinner, standing, TEXT_W, threadCard, threadRow, type GroupEntry,
+} from './screens'
 
 const thread = (over: Partial<PinnedThread> = {}): PinnedThread => ({
   machineId: 'm', machineLabel: 'Mac', id: 'a', title: 'Fix login', project: 'app', status: 'completed',
@@ -31,92 +35,93 @@ describe('marks', () => {
   })
 })
 
-describe('list', () => {
+describe('a thread in the list', () => {
   const doing = (over: Partial<PinnedThread> = {}) => thread({ title: 'Fix flaky test', status: 'running', runStartedAt: '2026-01-01T00:56:55Z', machineLabel: 'desk', ...over })
-  const glance = (step: string | null, request: PendingRequest | null = null) => ({ step, reply: null, request })
-  const say = (t: PinnedThread, g: ReturnType<typeof glance> | undefined, over = {}) => threadRow(t, false, NOW, rowText(['activity', 'machine'], t, g, NOW, { several: true, oneLine: false, ...over }))
-  const rows = [NEW_ROW, say(doing(), glance('Running pnpm test')), threadRow(thread({ title: 'x'.repeat(200), status: 'completed' }), false, NOW)]
-  const lines = (text: string) => text.split('\n')
+  const glance = (step: string | null, request: PendingRequest | null = null, reply: string | null = null) => ({ step, reply, request })
+  const approval: PendingRequest = { kind: 'approval', requestId: 'r', itemId: 'i', what: 'Run a command?', detail: 'pnpm\n migrate', options: [] }
+  const all = ['activity', 'reply', 'project', 'machine'] as const
+  const card = (t: PinnedThread, g?: ReturnType<typeof glance>, over = {}) => threadCard(t, false, g, NOW, { fields: all, several: true, width: detailWidth(), ...over })
 
-  it('says in full, under its title, what a working thread is doing, for how long and where', () => {
-    expect(rows[1]).toMatchObject({ mark: 'run', title: 'Fix flaky test', note: 'Working 3 min · Running pnpm test', side: 'desk', detail: '' })
-    expect(say(doing({ runStartedAt: null }), undefined).note).toBe('Working')
-    expect(say(doing(), glance(null), { several: false })).toMatchObject({ note: 'Working 3 min', side: '' })
-  })
-  it('says what a waiting thread asks', () => {
-    const t = doing({ status: 'waiting', needsInput: true })
-    const approval: PendingRequest = { kind: 'approval', requestId: 'r', itemId: 'i', what: 'Run a command?', detail: 'pnpm\n migrate', options: [] }
-    expect(say(t, glance('Waiting for your OK', approval)).note).toBe('Needs you: Run a command? pnpm migrate')
-    expect(say(t, undefined).note).toBe('Needs you: tap to see what')
-  })
-  it('says how a quiet thread ended and when, on one line', () => {
+  it('says how it stands in words, beside its name', () => {
     const side = (over: Partial<PinnedThread>, unread = false) => threadRow(thread(over), unread, NOW).side
+    expect(side({ needsInput: true })).toBe('needs you')
+    expect(side({ status: 'running', runStartedAt: '2026-01-01T00:56:55Z' })).toBe('working 3m')
+    expect(side({ status: 'running' })).toBe('working')
     expect(side({ status: 'completed' })).toBe('done 1h')
     expect(side({ status: 'completed' }, true)).toBe('new reply 1h')
     expect(side({ status: 'failed' })).toBe('failed 1h')
     expect(side({ status: 'cancelled' })).toBe('stopped 1h')
-    expect(rows[2].note).toBeUndefined()
   })
-  it('keeps every thread to one line when compact', () => {
-    const row = say(doing(), glance('Running pnpm test'), { oneLine: true })
-    expect(row).toMatchObject({ detail: 'Running pnpm test · desk', side: 'working 3 min' })
-    expect(row.note).toBeUndefined()
+  it('gives a sign only to threads with news', () => {
+    const mark = (over: Partial<PinnedThread>, unread = false) => threadRow(thread(over), unread, NOW).mark
+    expect([mark({ needsInput: true }), mark({ status: 'running' }), mark({}, true), mark({ status: 'failed' }), mark({}), mark({ status: 'idle' as never })]).toEqual(['ask', 'run', 'new', 'fail', null, null])
+  })
+  it('on the card says what it is doing, for how long, where, and its latest reply', () => {
+    expect(card(doing(), glance('Running pnpm test', null, '## Halfway\n\nTwo of **four** done.'))).toEqual({
+      mark: 'run', title: 'Fix flaky test', side: 'desk', detail: ['Working 3 min · Running pnpm test · app', 'Halfway Two of four done.'],
+    })
+    expect(card(doing({ runStartedAt: null, project: '' }))).toMatchObject({ detail: ['Working'] })
+    expect(card(thread({ status: 'failed' }), glance(null, null, 'Out of memory.')).detail).toEqual(['Failed 1h ago · app', 'Out of memory.'])
+  })
+  it('on the card says what a waiting thread asks, on both lines if it is long', () => {
+    const t = doing({ status: 'waiting', needsInput: true })
+    expect(card(t, glance('Waiting for your OK', approval, 'Ready.')).detail).toEqual(['Needs you: Run a command? pnpm migrate', 'app · Ready.'])
+    expect(card(t).detail[0]).toBe('Needs you: open it to see what')
+    const long = card(t, glance(null, { ...approval, detail: 'word '.repeat(60) }, 'Ready.')).detail
+    expect(long).toHaveLength(2)
+    expect(long.join(' ')).not.toContain('Ready.')
+  })
+  it('shows only what is chosen in the settings', () => {
+    const g = glance('Running pnpm test', null, 'On it.')
+    const detail = (fields: Array<(typeof all)[number]>) => { const c = card(doing(), g, { fields }); return [c.side, ...c.detail] }
+    expect(detail([])).toEqual(['', 'Working 3 min'])
+    expect(detail(['activity'])).toEqual(['', 'Working 3 min · Running pnpm test'])
+    expect(detail(['machine', 'project'])).toEqual(['desk', 'Working 3 min · app'])
+    expect(detail(['reply'])).toEqual(['', 'Working 3 min', 'On it.'])
+  })
+  it('names the machine only when there are several', () => {
+    expect(card(doing(), undefined, { several: false }).side).toBe('')
+  })
+  it('keeps the card to the lines it has', () => {
+    expect(card(doing(), glance('Testing', null, 'On it.'), { rows: 1 }).detail).toHaveLength(1)
+    expect(card(doing({ needsInput: true }), glance(null, { ...approval, detail: 'word '.repeat(60) }), { rows: 1 }).detail).toHaveLength(1)
   })
   it('changes its time once a minute, in words', () => {
     expect([5_000, 60_000, 3_599_000, 3_600_000, 4_320_000, 90_000_000, 172_800_000].map(spell)).toEqual(['under 1 min', '1 min', '59 min', '1 h', '1 h 12 min', '1 d 1 h', '2 d'])
   })
-  it('puts quiet, active and selected rows on their own layers, at the same line positions', () => {
-    const { quiet, active, bright } = listLayers(rows, 0, 0, 556)
-    for (const layer of [quiet, active, bright]) expect(lines(layer)).toHaveLength(4)
-    expect(lines(bright)).toEqual([expect.stringMatching(/^\+ New thread/), '', '', ''])
-    expect(lines(active)).toEqual(['', expect.stringMatching(/^▶ Fix flaky test.*desk$/), '     Working 3 min · Running pnpm test', ''])
-    expect(lines(quiet).slice(0, 3)).toEqual(['', '', ''])
-    expect(lines(quiet)[3]).toMatch(/^○ x+… .*done 1h$/)
-    // Selected, both lines light up.
-    expect(lines(listLayers(rows, 1, 0, 556).bright).slice(1, 3)).toEqual(lines(active).slice(1, 3))
+  it('says when a quiet thread ended', () => {
+    expect(standing(thread(), NOW)).toBe('done 1h ago')
+    expect(standing(thread({ updatedAt: new Date(NOW).toISOString() }), NOW)).toBe('done just now')
+    expect(standing(thread({ status: 'idle' as never }), NOW)).toBe('1h ago')
   })
-  it('never lets a line spill, or the list past the screen', () => {
-    const long = Array.from({ length: 8 }, (_, i) => say(doing({ id: `${i}`, title: 'long '.repeat(40), machineLabel: 'the office computer' }), glance('Running '.repeat(40))))
-    const { active, bright } = listLayers(long, 0, 0, 556)
-    expect(lines(active)).toHaveLength(9)
-    for (const line of [...lines(active), ...lines(bright)]) expect(textWidth(line)).toBeLessThanOrEqual(556 - SAFETY_PX + 4)
-    expect(lines(bright)[0].endsWith('the office computer')).toBe(true)
-  })
-  it('right-aligns the side column', () => {
+  it('right-aligns a text', () => {
     const padded = alignRight('12h', 80)
     expect(padded.trimStart()).toBe('12h')
     expect(textWidth(padded)).toBeLessThanOrEqual(80 - SAFETY_PX)
     expect(textWidth(padded)).toBeGreaterThan(80 - SAFETY_PX - 6)
   })
-  it('scrolls the window minimally to keep all of the chosen row visible', () => {
-    const one = Array.from({ length: 20 }, () => NEW_ROW)
-    expect(listStart(one, 0, 0, 9)).toBe(0)
-    expect(listStart(one, 12, 0, 9)).toBe(4)
-    expect(listStart(one, 5, 4, 9)).toBe(4)
-    expect(listStart(one, 2, 4, 9)).toBe(2)
-    expect(listStart(one, 19, 15, 9)).toBe(11) // no gap at the end
-    const two = one.map((row, i) => (i % 2 ? { ...row, note: 'x' } : row)) // 1, 2, 1, 2 … lines
-    expect(listStart(two, 5, 0, 9)).toBe(0)
-    expect(listStart(two, 7, 0, 9)).toBe(2)
-    expect(listSpan(two, 3, 5)).toEqual({ total: 35, start: 4 })
+})
+
+describe('the heading over the threads', () => {
+  const mac = [{ label: 'MacBook Pro', connected: true }]
+  const say = (...args: Parameters<typeof listHeading>) => headingText(listHeading(...args)).left
+  it('reads what needs you first, then what is working, and says so when it is quiet', () => {
+    expect(say([thread({ needsInput: true }), thread({ needsInput: true })], mac)).toContain('2 need you')
+    expect(say([thread()], mac)).toBe('All quiet')
+    expect(say([], mac)).toBe('No open threads')
+    const both = listHeading([thread({ status: 'running' }), thread({ needsInput: true }), thread()], mac)
+    expect(both.left).toEqual([{ text: '1 needs you', look: 'lamp' }, { text: '1 working', look: 'note', icon: 'run' }])
   })
-  it('reads what needs you first, then what is running, and says so when it is quiet', () => {
-    const mac = [{ label: 'MacBook Pro', connected: true }]
-    expect(listHeader([thread({ needsInput: true }), thread({ needsInput: true })], mac).left).toBe('★ 2 need you')
-    expect(listHeader([thread()], mac).left).toBe('All quiet')
-    expect(listHeader([], mac).left).toBe('No open threads')
+  it('names a machine only while it is out of reach', () => {
+    expect(say([], mac)).not.toContain('MacBook')
+    expect(say([], [{ label: 'MacBook Pro', connected: false }])).toContain('MacBook Pro offline')
+    expect(say([], [...mac, { label: 'a', connected: false }, { label: 'b', connected: false }])).toContain('2 offline')
   })
-  it('names the machine on the right, and says when some are offline', () => {
-    expect(listHeader([], [{ label: 'MacBook Pro', connected: true }]).right).toBe('● MacBook Pro')
-    expect(listHeader([], [{ label: 'MacBook Pro', connected: false }]).right).toBe('○ MacBook Pro')
-    const two = [{ label: 'a', connected: true }, { label: 'b', connected: true }]
-    expect(listHeader([], two).right).toBe('● 2 machines')
-    expect(listHeader([], [two[0], { label: 'b', connected: false }]).right).toBe('○ 1 of 2 online')
-    expect(listHeader([], []).right).toBe('')
-  })
-  it('summarises with symbols', () => {
-    const mac = [{ label: 'MacBook Pro', connected: true }]
-    expect(listHeader([thread({ status: 'running' }), thread({ needsInput: true }), thread()], mac).left).toBe('★ 1 needs you   ▶ 1 working')
+  it('over another page has its title, what needs you and the time, and leaves out the rest', () => {
+    const heading = listHeading([thread({ status: 'running' }), thread({ needsInput: true })], mac, { title: 'Usage', extra: ['$4 today'], time: '9:41' })
+    expect(heading.left.map(p => p.text)).toEqual(['Usage', '1 needs you', '$4 today'])
+    expect(heading.right).toEqual([{ text: '9:41', look: 'quiet' }])
+    expect(listHeading([thread()], mac, { title: 'Usage' }).left.map(p => p.text)).toEqual(['Usage'])
   })
 })
 
@@ -153,7 +158,7 @@ describe('chat lines', () => {
   it('uses the full width but never exceeds it', () => {
     const lines = chatLines([msg('assistant', 'word '.repeat(200))])
     for (const line of lines) expect(textWidth(line)).toBeLessThanOrEqual(TEXT_W)
-    expect(textWidth(lines[0])).toBeGreaterThan(TEXT_W - 60)
+    expect(textWidth(lines[0])).toBeGreaterThan(TEXT_W - 72)
   })
   it('only keeps the last few messages', () => {
     const many = Array.from({ length: 40 }, (_, i) => msg('assistant', `m${i}`))
@@ -186,114 +191,65 @@ describe('live indicators', () => {
     expect(levelGlyph(32767)).toBe('█')
     expect(['▄', '▅', '▆']).toContain(levelGlyph(2500))
   })
-  it('badges the title', () => {
-    expect(titleBadge('run')).toBe('▶')
-    expect(titleBadge('ask')).toBe('★ needs you')
-    expect(clock(3_725_000)).toBe('1:02:05')
+  it('times a recording', () => {
+    expect([clock(5_000), clock(65_000), clock(3_725_000)]).toEqual(['0:05', '1:05', '1:02:05'])
   })
 })
 
-import { DEFAULT_VOICE_PROMPT } from '../config'
-import { DEFAULT_VOICE_NOTE, fitNote, spokenText, voiceText } from '../settings'
-import { approvalView, buildRows, orderThreads, choiceLayers, choiceStart, DONE_KEY, loadedFor, PAGE_SIZE, questionView } from './screens'
-
 describe('answer screens', () => {
   const q = { header: 'Library', question: 'Which charting library should we use?', options: [{ label: 'Recharts', description: '98 kB' }, { label: 'Visx' }] }
-  it('shows a single-choice question with radio marks and the header on the side', () => {
+  it('shows a question with its options, the one chosen before marked, and which question it is', () => {
     const v = questionView(q, 0, 2, ['Visx'], false)
-    expect(v.head).toBe('★ Question 1 of 2')
-    expect(v.side).toBe('Library')
+    expect(v.side).toBe('question 1 of 2')
     expect(v.prompt).toEqual(['Which charting library should we use?'])
-    expect(v.rows.map(r => `${r.mark} ${r.label}`)).toEqual(['○ Recharts', '● Visx'])
+    expect(v.rows.map(r => [r.mark, r.label, r.detail])).toEqual([[null, 'Recharts', '98 kB'], ['●', 'Visx', undefined]])
   })
   it('adds checkboxes and a Done row for multi-select', () => {
     const v = questionView({ ...q, multiSelect: true }, 1, 2, ['Recharts'], false)
-    expect(v.rows.map(r => r.mark)).toEqual(['■', '□', '▶'])
-    expect(v.rows.at(-1)).toMatchObject({ key: DONE_KEY, label: 'Done (1)' })
+    expect(v.rows.map(r => r.mark)).toEqual(['■', '□', null])
+    expect(v.rows.at(-1)).toMatchObject({ key: DONE_KEY, label: 'Done, 1 picked' })
+    expect(questionView({ ...q, multiSelect: true }, 0, 1, [], false).rows.at(-1)!.label).toBe('Done')
   })
   it('says when the answer was given by voice', () => {
-    expect(questionView(q, 0, 1, [], true).side).toBe('● answered by voice')
-    expect(questionView(q, 0, 1, [], false).head).toBe('★ Question')
+    expect(questionView(q, 0, 1, [], true).side).toBe('answered by voice')
+    expect(questionView(q, 1, 2, [], true).side).toBe('answered by voice, question 2 of 2')
+    expect(questionView(q, 0, 1, [], false).side).toBe('')
   })
-  it('shows approvals with their options and a muted deny', () => {
+  it('shows an approval as what it wants to do, then its options', () => {
     const v = approvalView('Run a command?', 'pnpm db:migrate', [{ decision: 'accept', label: 'Allow' }, { decision: 'decline', label: 'Deny' }])
-    expect(v.head).toBe('★ Run a command?')
-    expect(v.rows.map(r => `${r.mark} ${r.label}`)).toEqual(['▶ Allow', '□ Deny'])
+    expect(v.prompt).toEqual(['Run a command?', 'pnpm db:migrate'])
+    expect(v.rows).toEqual([{ key: 'accept', label: 'Allow', mark: null }, { key: 'decline', label: 'Deny', mark: null }])
+    expect(approvalView('Run a command?', '', []).prompt).toEqual(['Run a command?'])
   })
-  it('mutes reject and cancel too, and leaves a session-wide allow marked as an allow', () => {
-    const v = approvalView('Run a command?', '', [
-      { decision: 'reject', label: 'No' },
-      { decision: 'cancel', label: 'Cancel' },
-      { decision: 'acceptForSession', label: 'Allow for session' },
-    ])
-    expect(v.rows.map(r => `${r.mark} ${r.label}`)).toEqual(['□ No', '□ Cancel', '▶ Allow for session'])
+
+  const long = 'Reads the whole repository first, then proposes a plan, waits for your sign-off, and only then edits files, running the tests after every change so a regression is caught early.'
+  const options = (n: number, description?: string) => Array.from({ length: n }, (_, i) => ({ label: `Option ${i}`, description }))
+  it('always leaves two other choices in sight, however long the question or its options', () => {
+    for (const question of ['Which?', long, long.repeat(6)]) for (const description of [undefined, 'Short.', long]) for (const n of [1, 2, 3, 8]) {
+      const view = questionView({ header: '', question, options: options(n, description) }, 0, 1, [], false)
+      const { prompt, cut, cardRows, detail } = answerShape(view)
+      expect(rowsUnder(cardRows, prompt.length)).toBeGreaterThanOrEqual(Math.min(2, n - 1))
+      expect(cut).toBe(prompt.length < view.prompt.length)
+      expect(prompt.at(-1)!.endsWith('…')).toBe(cut)
+      for (const row of view.rows) {
+        expect(detail(row).length).toBeLessThanOrEqual(cardRows - 1)
+        for (const line of detail(row)) expect(textWidth(line)).toBeLessThanOrEqual(detailWidth() - SAFETY_PX)
+      }
+    }
   })
-  it('lays each option out as its label with the description under it, cursor option bright', () => {
-    const v = questionView(q, 0, 1, [], false)
-    const { dim, bright } = choiceLayers(v.rows, 1, 0, 6)
-    expect(dim.split('\n')).toEqual(['○ Recharts', '     98 kB', ''])
-    expect(bright.split('\n')).toEqual(['', '', '○ Visx'])
-  })
-  it('wraps a long description instead of cutting it, more for the chosen option', () => {
-    const long = 'Reads the whole repository first, then proposes a plan, waits for your sign-off, and only then edits files, running the tests after every change so a regression is caught early.'
-    const rows = [{ key: 'a', label: 'Careful', detail: long, mark: '○' }, { key: 'b', label: 'Fast', detail: long, mark: '○' }]
-    const lines = (cursor: number) => choiceLayers(rows, cursor, 0, 10)
-    const first = lines(0)
-    expect(first.bright.split('\n').filter(Boolean).length).toBeGreaterThan(3)
-    expect(first.dim.split('\n').filter(Boolean)).toHaveLength(3) // label + 2 lines, the second ending in an ellipsis
-    expect(first.dim).toMatch(/…/)
-    for (const line of [...first.bright.split('\n'), ...first.dim.split('\n')]) expect(textWidth(line)).toBeLessThan(576)
-  })
-  it('scrolls by option so the chosen one is always fully shown', () => {
-    const rows = Array.from({ length: 6 }, (_, i) => ({ key: `k${i}`, label: `Option ${i}`, detail: 'A short note about it', mark: '○' }))
-    expect(choiceStart(rows, 1, 0, 6)).toBe(0)
-    expect(choiceStart(rows, 3, 0, 6)).toBeGreaterThan(0)
-    const start = choiceStart(rows, 5, 0, 6)
-    expect(choiceLayers(rows, 5, start, 6).bright.split('\n').some(l => l.includes('Option 5'))).toBe(true)
-    expect(choiceStart(rows, 0, 4, 6)).toBe(0)
+  it('makes the card as tall as the longest description, so it keeps its size', () => {
+    const view = questionView({ header: '', question: 'Which?', options: [...options(1), ...options(1, 'Short.'), ...options(1, long)] }, 0, 1, [], false)
+    const { cardRows, detail } = answerShape(view)
+    expect(cardRows).toBe(4)
+    expect(view.rows.map(r => detail(r).length)).toEqual([0, 1, 3])
   })
 })
 
 describe('buildRows', () => {
-  const many = Array.from({ length: 25 }, (_, i) => thread({ id: `t${i}`, title: `Thread ${i}` }))
-  const none = () => false
-  it('starts with + New thread and the first ten threads', () => {
-    const rows = buildRows(many, none, NOW)
-    expect(rows).toHaveLength(1 + PAGE_SIZE)
-    expect(rows[0].key).toBe('new')
-    expect(rows.at(-1)?.key).toBe('m:t9')
-  })
-  it('shows everything when there are fewer than a page', () => {
-    expect(buildRows(many.slice(0, 4), none, NOW)).toHaveLength(5)
-  })
-  it('has no show more row: more threads just load as you scroll', () => {
-    expect(buildRows(many, none, NOW).some(r => /more|less/i.test(r.title))).toBe(false)
-    expect(buildRows(many, none, NOW, undefined, 20)).toHaveLength(21)
-  })
-})
-
-describe('loadedFor', () => {
-  it('loads the next ten when the cursor reaches the last loaded thread', () => {
-    expect(loadedFor(10, 10, 25)).toBe(20)
-    expect(loadedFor(20, 20, 25)).toBe(25)
-  })
-  it('does nothing while the cursor is earlier in the list', () => {
-    expect(loadedFor(10, 5, 25)).toBe(10)
-    expect(loadedFor(10, 9, 25)).toBe(10)
-  })
-  it('never loads past the total and keeps what is loaded', () => {
-    expect(loadedFor(25, 25, 25)).toBe(25)
-    expect(loadedFor(20, 3, 25)).toBe(20)
-  })
-})
-
-describe('a ticking timer never wraps the row', () => {
-  it('keeps the whole line inside the width for every second of a timer', () => {
-    for (let seconds = 0; seconds < 3600; seconds += 7) {
-      const row = threadRow(thread({ status: 'running', runStartedAt: new Date(NOW - seconds * 1000).toISOString() }), false, NOW)
-      const { bright } = listLayers([row], 0, 0, 576)
-      expect(textWidth(bright)).toBeLessThanOrEqual(576 - SAFETY_PX)
-    }
+  it('starts with New thread, then has every thread', () => {
+    const many = Array.from({ length: 25 }, (_, i) => thread({ id: `t${i}`, title: `Thread ${i}` }))
+    const rows = buildRows(many, () => false, NOW)
+    expect(rows.map(r => r.key)).toEqual(['new', ...many.map(t => `m:${t.id}`)])
   })
 })
 
@@ -329,50 +285,9 @@ describe('formatClock', () => {
     expect(formatClock(at(0, 7), '24h')).toBe('00:07')
     expect(formatClock(at(15, 5), 'off')).toBe('')
   })
-  it('always fits the room reserved for it', () => {
-    for (let h = 0; h < 24; h++) for (const m of [0, 8, 41, 59]) {
-      const text = formatClock(at(h, m), '12h')
-      expect(textWidth(text) + SAFETY_PX).toBeLessThanOrEqual(CLOCK_W)
-    }
-  })
 })
 
-describe('list details', () => {
-  const t = (over: Partial<PinnedThread> = {}) => thread({ title: 'Fix login', project: 'storefront', machineLabel: 'imaimain', status: 'running', ...over })
-  const glance = { step: '$ pnpm test', reply: '## Done\n\nAll **green**.', request: null }
-  it('shows only what is chosen, in a fixed order', () => {
-    expect(listDetail(['activity'], t(), glance, true)).toBe('$ pnpm test')
-    expect(listDetail(['machine', 'project', 'activity'], t(), glance, true)).toBe('$ pnpm test · storefront · imaimain')
-    expect(listDetail([], t(), glance, true)).toBe('')
-  })
-  it('shows what a thread is doing only while it is running', () => {
-    expect(listDetail(['activity', 'project'], t({ status: 'completed' }), glance, false)).toBe('storefront')
-    expect(listDetail(['activity'], t(), undefined, false)).toBe('')
-  })
-  it('flattens the latest reply to one plain line', () => {
-    expect(listDetail(['reply'], t(), glance, false)).toBe('Done All green.')
-  })
-  it('names the machine only when there are several', () => {
-    expect(listDetail(['machine'], t(), glance, false)).toBe('')
-  })
-  it('fits the detail beside the title without overflowing', () => {
-    const room = 400
-    for (const title of ['Hi', 'Fix flaky checkout e2e test', 'x'.repeat(120)]) {
-      const line = titleWithDetail(title, '$ pnpm test:e2e checkout --repeat 50', room)
-      expect(textWidth(line)).toBeLessThanOrEqual(room)
-    }
-    expect(titleWithDetail('Fix flaky checkout e2e test', '$ pnpm test', room)).toContain(' · $ pnpm test')
-  })
-  it('keeps the title when there is no room to say anything useful', () => {
-    expect(titleWithDetail('Fix flaky checkout e2e test', 'detail', 120)).not.toContain('·')
-  })
-  it('lets a long title keep most of the line', () => {
-    const line = titleWithDetail('x'.repeat(120), 'detail text here', 400)
-    expect(textWidth(line.split(' · ')[0])).toBeGreaterThanOrEqual(400 * 0.5)
-  })
-})
-
-describe('ordering and the other-chats section', () => {
+describe('the order of the list', () => {
   const named = (id: string, over: Partial<PinnedThread> = {}) => thread({ id, title: id, status: 'completed', ...over })
   it('puts threads that need you first, then working ones, then new replies, then the rest, keeping order within each', () => {
     const list = [named('a'), named('b'), named('c', { needsInput: true }), named('d'), named('e', { status: 'running' })]
@@ -385,16 +300,14 @@ describe('ordering and the other-chats section', () => {
     for (const projects of [false, true]) {
       const { threads, headings } = orderThreads(pinned, others, () => false, { projects, openGroups: null })
       expect(threads.map(t => t.id)).toEqual(['oa', 'pr', 'or', 'p', 'o'])
-      expect([...headings.keys()]).toEqual([4])
+      expect([...headings.values()]).toEqual(projects ? ['app'] : [])
     }
   })
-  it('puts a divider before the threads that are not pinned, once they are loaded', () => {
+  it('has a heading only over groups and projects', () => {
     const list = ['a', 'b', 'c', 'd'].map(id => named(id))
-    const keys = (loaded: number) => buildRows(list, () => false, NOW, undefined, loaded, new Map([[2, 'Other threads']])).map(r => r.key.split(':').pop())
-    expect(keys(10)).toEqual(['new', 'a', 'b', SEP_KEY, 'c', 'd'])
-    expect(keys(2)).toEqual(['new', 'a', 'b']) // not reached yet
-    expect(orderThreads([], list, () => false, { projects: false, openGroups: null }).headings.size).toBe(0) // nothing pinned: no divider
-    expect(orderThreads(list.slice(0, 2), list.slice(2), () => false, { projects: false, openGroups: null }).headings).toEqual(new Map([[2, 'Other threads']]))
+    expect(orderThreads(list.slice(0, 2), list.slice(2), () => false, { projects: false, openGroups: null }).headings.size).toBe(0)
+    const rows = buildRows(list, () => false, NOW, new Map([[2, 'web']]))
+    expect(rows.map(r => [r.title, Boolean(r.heading)])).toEqual([['New thread', false], ['a', false], ['b', false], ['── web', true], ['c', false], ['d', false]])
   })
   it('groups the rest by project when asked: what needs you, then pinned, then each project', () => {
     const others = [named('w1', { project: 'web' }), named('n', { project: '' }), named('a1', { project: 'api' }), named('w2', { project: 'web' }), named('ask', { project: 'api', needsInput: true })]
@@ -409,14 +322,19 @@ describe('ordering and the other-chats section', () => {
     const closed = orderThreads([], others, () => false, { projects: false, openGroups: new Set() })
     const rows = buildRows(closed.entries, () => false, NOW)
     expect(rows.map(r => r.title)).toEqual(['New thread', 'Faster builds', 'x', 'y', 'alone'])
-    expect(rows[1]).toMatchObject({ mark: 'ask', side: '3 threads', detail: '', note: '1 needs you · 1 working: g2, g3' })
-    expect(buildRows(closed.entries, () => false, NOW, undefined, 10, undefined, true)[1]).toMatchObject({ detail: '1 needs you · 1 working', side: '3 threads' })
+    expect(rows[1]).toMatchObject({ mark: 'ask', side: '1 needs you' })
+    const card = (entry: unknown) => groupCard(entry as GroupEntry, () => false)
+    expect(card(closed.entries[0])).toEqual({ mark: 'ask', title: 'Faster builds', side: '3 threads', detail: ['1 needs you · 1 working', 'g2, g3'] })
     expect(closed.threads).toHaveLength(6)
-    const open = buildRows(orderThreads([], others, () => false, { projects: false, openGroups: new Set(['g']) }).entries, () => false, NOW)
+    const { entries } = orderThreads([], others, () => false, { projects: false, openGroups: new Set(['g']) })
+    const open = buildRows(entries, () => false, NOW)
     expect(open.map(r => r.title)).toEqual(['New thread', 'Faster builds', 'g2', 'g3', 'g1', 'x', 'y', 'alone'])
-    const { quiet, active } = listLayers(open, 0, 0, 556)
-    expect(active.split('\n')[2]).toMatch(/^ {4}★ g2/)
-    expect(quiet.split('\n')[5]).toMatch(/^○ x/)
+    expect(open.map(r => Boolean(r.indent))).toEqual([false, false, true, true, true, false, false, false])
+    // Open, its threads say it themselves.
+    expect(open[1].side).toBe('3 threads')
+    expect(card(entries[0]).detail).toEqual(['1 needs you · 1 working'])
+    const quiet = orderThreads([], ['q1', 'q2'].map(id => named(id, { group })), () => false, { projects: false, openGroups: new Set() })
+    expect(card(quiet.entries[0])).toMatchObject({ mark: null, detail: ['Nothing working', 'q1, q2'] })
   })
   it('puts the thread that runs a group first in it, before the ones that need you', () => {
     const group = { id: 'g', name: 'Faster builds' }
@@ -430,36 +348,26 @@ describe('ordering and the other-chats section', () => {
     ]
     const titles = (list: PinnedThread[], pinned: PinnedThread[] = []) => {
       const rows = buildRows(orderThreads(pinned, list, () => false, { projects: false, openGroups: new Set(['g']) }).entries, () => false, NOW)
-      return rows.slice(2).map(r => [r.title, r.detail])
+      return rows.slice(2).map(r => (r.lead ? `${r.title}, coordinator` : r.title))
     }
-    expect(titles(others)).toEqual([['lead', 'coordinator'], ['w2', ''], ['w1', ''], ['sys', ''], ['added later', '']])
+    expect(titles(others)).toEqual(['lead, coordinator', 'w2', 'w1', 'sys', 'added later'])
     // Nothing tells which one runs a group of only your own threads.
-    expect(titles(others.map(t => ({ ...t, createdBy: 'user' }))).map(([title]) => title)).toEqual(['w2', 'w1', 'sys', 'added later', 'lead'])
+    expect(titles(others.map(t => ({ ...t, createdBy: 'user' })))).toEqual(['w2', 'w1', 'sys', 'added later', 'lead'])
     // If the coordinator is pinned, a second user thread does not inherit the label.
     const [lead] = others.filter(t => t.id === 'lead')
-    expect(titles(others.filter(t => t !== lead), [lead])).toEqual([['w2', ''], ['w1', ''], ['sys', ''], ['added later', ''], ['lead', '']])
+    expect(titles(others.filter(t => t !== lead), [lead])).toEqual(['w2', 'w1', 'sys', 'added later', 'lead'])
   })
   it('keeps pinned threads out of their group, so they stay on top', () => {
     const group = { id: 'g', name: 'Faster builds' }
     const { entries, headings } = orderThreads([named('p', { group })], [named('a', { group }), named('b', { group })], () => false, { projects: false, openGroups: new Set() })
-    expect(buildRows(entries, () => false, NOW, undefined, 10, headings).map(r => r.title)).toEqual(['New thread', 'p', '── Other threads ──', 'Faster builds'])
+    expect(buildRows(entries, () => false, NOW, headings).map(r => r.title)).toEqual(['New thread', 'p', 'Faster builds'])
   })
   it('lists quiet groups before the projects, as they can span several', () => {
     const quiet = { id: 'q', name: 'Quiet' }
     const asking = { id: 'k', name: 'Asking' }
     const others = [named('w', { project: 'web' }), named('q1', { group: quiet, project: 'web' }), named('q2', { group: quiet, project: 'api' }), named('k1', { group: asking }), named('k2', { group: asking, needsInput: true })]
     const { entries, headings, projectsFrom } = orderThreads([named('p')], others, () => false, { projects: true, openGroups: new Set() })
-    expect(buildRows(entries, () => false, NOW, undefined, 10, headings).map(r => r.title)).toEqual(['New thread', 'Asking', 'p', '── Groups ──', 'Quiet', '── web ──', 'w'])
+    expect(buildRows(entries, () => false, NOW, headings).map(r => r.title)).toEqual(['New thread', 'Asking', 'p', '── Groups', 'Quiet', '── web', 'w'])
     expect(projectsFrom).toBe(3)
-  })
-  it('keeps a long project name on one line, both ends of the heading showing', () => {
-    const rows = buildRows([named('a')], () => false, NOW, undefined, 10, new Map([[0, 'long name '.repeat(20)]]))
-    const line = listLayers(rows, 0, 0, 500).quiet.split('\n')[1]
-    expect(line).toMatch(/^── .*… ──$/)
-  })
-  it('draws the divider as a label with no mark', () => {
-    const rows = buildRows(['a', 'b'].map(id => named(id)), () => false, NOW, undefined, 10, new Map([[1, 'Other threads']]))
-    const { quiet } = listLayers(rows, 0, 0, 500)
-    expect(quiet.split('\n')[2]).toBe('── Other threads ──')
   })
 })

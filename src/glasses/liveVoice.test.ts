@@ -35,17 +35,22 @@ async function glasses(settings: Partial<typeof DEFAULT_SETTINGS> = {}, key = 'g
   await new GlassesController(sdk, bridge as never, fleet, store).start()
   const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
   const send = async (event: unknown, ms = 400) => { handler(event as EvenHubEvent); await wait(ms) }
+  // The demo never listens in, so here it stands in for a computer of your own.
+  vi.spyOn(fleet, 'demoActive', 'get').mockReturnValue(false)
   const demo = fleet.machine('demo')!
   const g = {
     ...deepgram, fleet, wait, audioControl,
     reply: vi.spyOn(demo, 'sendText').mockResolvedValue(undefined as never),
     server: vi.spyOn(demo, 'transcribe').mockResolvedValue('words from T3'),
     text: (name: string) => boxes.get(name) ?? '',
+    /** What you say, lit under the chat: every row down to the last one with words. */
+    said: () => g.text('selected').trimEnd().split('\n'),
     screen: () => [...boxes.values()].join('\n'),
     tap: () => send({ textEvent: {} }),
     down: () => send({ textEvent: { eventType: T.SCROLL_BOTTOM_EVENT } }),
     doubleTap: () => send({ sysEvent: { eventType: T.DOUBLE_CLICK_EVENT } }),
-    hold: () => send({ sysEvent: { eventType: T.LONG_PRESS_EVENT } }),
+    /** A hold right after a tap opens the menu, so this waits first. */
+    async hold() { await wait(400); await send({ sysEvent: { eventType: T.LONG_PRESS_EVENT } }) },
     letGo: () => send({ sysEvent: { eventType: T.LONG_PRESS_RELEASE_EVENT } }, 1500),
     speak: () => send({ audioEvent: { audioPcm: speech() } }),
     sent: () => g.reply.mock.calls.map(c => c[1]),
@@ -67,17 +72,17 @@ describe('live words on the glasses', () => {
     g.say('make the button', 'green please')
     await g.hold()
     await g.speak()
-    expect(g.text('body').trimEnd().split('\n').at(-1)).toBe('You: make the button')
-    expect(g.text('body').split('\n')).toHaveLength(8)
+    expect(g.said().at(-1)).toBe('You: make the button')
+    expect(g.said()).toHaveLength(8)
     await g.speak()
-    expect(g.text('body').trimEnd().split('\n').at(-1)).toBe('You: make the button green please')
+    expect(g.said().at(-1)).toBe('You: make the button green please')
     expect(g.text('status')).toContain('● REC')
     await g.letGo()
     expect(g.sent()).toHaveLength(1)
     expect(g.sent()[0]).toContain('make the button green please')
     expect(g.server).not.toHaveBeenCalled()
     expect(g.fetch).not.toHaveBeenCalled()
-    expect(g.text('body').trimEnd().split('\n').at(-1)).not.toContain('green please')
+    expect(g.text('selected')).toBe('')
   })
 
   it('keeps the words up for review, where they can be added to or thrown away', async () => {
@@ -85,11 +90,11 @@ describe('live words on the glasses', () => {
     await g.open('Tidy the product page')
     g.say('rename it', 'to basket')
     await g.hold(); await g.speak(); await g.letGo()
-    expect(g.text('status')).toContain('review')
-    expect(g.text('body')).toContain('rename it')
+    expect(g.text('status')).toContain('tap: send')
+    expect(g.text('selected')).toContain('rename it')
     expect(g.sent()).toHaveLength(0)
     await g.hold(); await g.speak(); await g.letGo()
-    expect(g.text('body')).toContain('rename it to basket')
+    expect(g.text('selected')).toContain('rename it to basket')
     await g.tap()
     await g.wait(1500)
     expect(g.sent()[0]).toContain('rename it to basket')
@@ -97,7 +102,7 @@ describe('live words on the glasses', () => {
     g.say('never mind')
     await g.hold(); await g.speak(); await g.letGo()
     await g.doubleTap()
-    expect(g.text('body')).not.toContain('never mind')
+    expect(g.screen()).not.toContain('never mind')
     await g.wait(5000)
     expect(g.sent()).toHaveLength(1)
     expect(g.sockets.every(s => s.readyState === 3)).toBe(true)
@@ -119,7 +124,9 @@ describe('live words on the glasses', () => {
     await g.hold(); await g.speak(); await g.letGo()
     expect(g.sent()[0]).toContain('words from T3')
     expect(g.server).toHaveBeenCalledWith(expect.anything(), 'es')
-    expect(g.text('head')).toContain('Deepgram: check key')
+    expect(g.text('status')).toBe('Sent: words from T3')
+    await g.wait(5000)
+    expect(g.text('status')).toContain('Deepgram: check key')
     const tries = g.sockets.length
     await g.hold(); await g.speak(); await g.letGo()
     expect(g.sent()).toHaveLength(2)
@@ -153,7 +160,7 @@ describe('live words on the glasses', () => {
     await g.open('Tidy the product page')
     g.say(Array.from({ length: 80 }, (_, i) => `word${i}`).join(' '))
     await g.hold(); await g.speak()
-    const rows = g.text('body').split('\n')
+    const rows = g.said()
     expect(rows).toHaveLength(8)
     expect(rows.at(-1)).toContain('word79')
     expect(rows.at(-4)).toMatch(/^…/)
@@ -169,12 +176,22 @@ describe('live words on the glasses', () => {
 
   it('shows them on the new thread screen too', async () => {
     const g = await glasses()
-    for (let i = 0; i < 25 && !g.text('selected').includes('+ '); i++) await g.down()
+    for (let i = 0; i < 25 && !g.text('selected').includes('New thread'); i++) await g.down()
     await g.tap()
     expect(g.text('head')).toContain('New thread')
     g.say('write a script')
     await g.hold(); await g.speak()
-    expect(g.text('body')).toContain('write a script')
-    expect(g.text('body')).not.toContain('Hold the touchpad')
+    expect(g.text('rows')).toBe('You: write a script')
+  })
+  it('leaves Deepgram out of the demo: nothing you say there leaves the phone', async () => {
+    const g = await glasses()
+    vi.restoreAllMocks()
+    expect(g.fleet.demoActive).toBe(true)
+    const heard = vi.spyOn(g.fleet.machine('demo')!, 'sendVoice')
+    await g.open('Tidy the product page')
+    await g.hold(); await g.speak(); await g.letGo()
+    expect(g.sockets).toHaveLength(0)
+    expect(g.fetch).not.toHaveBeenCalled()
+    expect(heard).toHaveBeenCalledOnce()
   })
 })

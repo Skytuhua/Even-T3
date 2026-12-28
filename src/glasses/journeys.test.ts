@@ -2,12 +2,9 @@ import * as sdk from '@evenrealities/even_hub_sdk'
 import type { EvenHubEvent } from '@evenrealities/even_hub_sdk'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FakeAudio } from '../../test/fakeAudio'
-import { speech } from '../../test/t3Server'
+import { glasses } from '../../test/glasses'
 import { speaker } from '../audio/speaker'
-import { Fleet } from '../fleet'
-import type { Net } from '../net'
 import { DEFAULT_SETTINGS, newThreadFor, readAloudFor, type NewThreadSettings, type ReadAloudSettings } from '../settings'
-import { GlassesController } from './controller'
 
 /**
  * Whole journeys on the glasses against the demo machine. They read what the display shows and pick menu
@@ -15,84 +12,6 @@ import { GlassesController } from './controller'
  */
 
 const T = sdk.OsEventTypeList
-interface TextBox { containerName?: string; content?: string }
-interface PageDraw { textObject?: TextBox[]; menuObject?: { menuItems?: Array<{ itemID?: number; itemName?: string }> } }
-
-async function glasses({ demo = true, settings = {} as Partial<NewThreadSettings> } = {}) {
-  const data = new Map<string, string>()
-  const store = { get: async (k: string) => data.get(k) ?? null, set: async (k: string, v: string) => void data.set(k, v), remove: async (k: string) => void data.delete(k) }
-  const fetch = vi.fn(async () => { throw new Error('The demo must not use the network') })
-  const fleet = new Fleet({ fetch, WebSocket, inEven: false } as unknown as Net, store, 'test')
-  await fleet.init()
-  if (demo) await fleet.startDemo()
-  await fleet.updateSettings(settings)
-
-  const boxes = new Map<string, string>()
-  let menu: Array<{ itemID?: number; itemName?: string }> = []
-  let handler: (event: EvenHubEvent) => void = () => {}
-  const show = (page: PageDraw) => {
-    boxes.clear()
-    for (const box of page.textObject ?? []) boxes.set(box.containerName!, box.content ?? '')
-    menu = page.menuObject?.menuItems ?? []
-  }
-  const bridge = {
-    onEvenHubEvent: (fn: typeof handler) => { handler = fn; return () => {} },
-    createStartUpPageContainer: async (page: PageDraw) => { show(page); return 0 },
-    rebuildPageContainer: async (page: PageDraw) => { show(page); return true },
-    textContainerUpgrade: async (box: TextBox) => { boxes.set(box.containerName!, box.content ?? ''); return true },
-    updateImageRawData: async () => 0,
-    shutDownPageContainer: vi.fn(async () => true),
-    audioControl: vi.fn(async () => true),
-  }
-  await new GlassesController(sdk, bridge as never, fleet, store).start()
-
-  const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
-  const send = async (event: unknown) => { handler(event as EvenHubEvent); await wait(400) }
-  const g = {
-    fleet, bridge, fetch, wait,
-    demo: () => fleet.machine('demo')!,
-    text: (box: string) => (boxes.get(box) ?? '').trim(),
-    screen: () => [...boxes.values()].join('\n'),
-    menu: () => menu.map(i => i.itemName),
-    async pick(name: string) {
-      const item = menu.find(i => i.itemName === name)
-      if (!item) throw new Error(`No "${name}" in the menu: ${g.menu().join(', ')}`)
-      await send({ menuItemClickEvent: { itemID: item.itemID } })
-    },
-    /** The menu item as it is now, to pick later: the menu stays open while things change underneath. */
-    menuItem(name: string) {
-      const itemID = menu.find(i => i.itemName === name)!.itemID
-      return () => send({ menuItemClickEvent: { itemID } })
-    },
-    tap: () => send({ textEvent: {} }),
-    doubleTap: () => send({ sysEvent: { eventType: T.DOUBLE_CLICK_EVENT } }),
-    event: send,
-    /** An event without the pause after it. */
-    now: (event: EvenHubEvent) => handler(event),
-    down: () => send({ textEvent: { eventType: T.SCROLL_BOTTOM_EVENT } }),
-    up: () => send({ textEvent: { eventType: T.SCROLL_TOP_EVENT } }),
-    /** One swipe reported several times, 60 ms apart. */
-    async burst(times: number, way: 'up' | 'down' = 'down') {
-      for (let i = 0; i < times; i++) { handler({ textEvent: { eventType: way === 'up' ? T.SCROLL_TOP_EVENT : T.SCROLL_BOTTOM_EVENT } } as EvenHubEvent); await wait(60) }
-      await wait(400)
-    },
-    /** Something else takes the glasses screen, or gives it back. */
-    system: (eventType: number) => send({ sysEvent: { eventType } }),
-    press: () => send({ sysEvent: { eventType: T.LONG_PRESS_EVENT } }),
-    release: () => send({ sysEvent: { eventType: T.LONG_PRESS_RELEASE_EVENT } }),
-    speak: () => send({ audioEvent: { audioPcm: speech() } }),
-    /** Swipes down until the highlighted line contains `text`. */
-    async choose(text: string) {
-      for (let i = 0; i < 25; i++) {
-        if (g.text('selected').includes(text)) return
-        await g.down()
-      }
-      throw new Error(`"${text}" cannot be highlighted:\n${g.screen()}`)
-    },
-    async open(title: string) { await g.choose(title); await g.tap() },
-  }
-  return g
-}
 
 beforeEach(() => { vi.useFakeTimers({ now: new Date('2026-12-22T10:00:00Z') }) })
 afterEach(() => { vi.clearAllTimers(); vi.useRealTimers() })
@@ -114,7 +33,7 @@ describe('getting around', () => {
     await g.up()
     await g.up()
     expect(g.text('body')).not.toBe(latest)
-    expect(g.text('status')).toContain('tap for latest')
+    expect(g.text('status')).toContain('tap: latest')
     await g.tap()
     expect(g.text('body')).toBe(latest)
     await g.doubleTap()
@@ -148,14 +67,31 @@ describe('getting around', () => {
     expect(g.bridge.shutDownPageContainer).toHaveBeenCalledExactlyOnceWith(1)
   })
 
-  it('lands on pinned threads, with every other thread below a divider', async () => {
+  it('starts on the thread that needs you most, with the next ones under it and the rest a swipe away', async () => {
     const g = await glasses()
-    expect(g.text('prompt')).toContain('Fix flaky checkout')
+    expect(g.text('selected')).toContain('Migrate billing')
+    expect(g.text('body')).toContain('Needs you: Run a command? pnpm db:migrate')
+    expect(g.text('rows').split('\n').map(l => l.replace(/^[^A-Z]+/, ''))).toEqual(['Pick a charting library', 'Fix flaky checkout e2e test', 'Release notes for 2.4', 'Why did CI get slow?'])
+    expect(g.text('sides').split('\n')).toEqual(['needs you', 'working 3m', 'done 25m', 'done 5h'])
+    // Threads that are not pinned are in the same list, not on another page.
     expect(g.menu().join()).not.toContain('Chats')
-    await g.choose('Spike: cache')
-    expect(g.text('body')).toContain('── Other threads ──')
-    await g.tap()
+    await g.open('Spike: cache')
     expect(g.text('head')).toContain('Spike: cache')
+  })
+
+  it('goes round: past the last thread comes New thread, then the first again, and up from the first is New thread', async () => {
+    const g = await glasses()
+    const all = g.fleet.state.threads.length + g.fleet.state.others.length
+    for (let i = 0; i < all - 1; i++) await g.down()
+    expect(g.text('status')).toContain(`${all} of ${all}`)
+    await g.down()
+    expect(g.text('selected')).toContain('New thread')
+    await g.down()
+    expect(g.text('selected')).toContain('Migrate billing')
+    await g.up()
+    expect(g.text('selected')).toContain('New thread')
+    await g.up()
+    expect(g.text('selected')).toContain('New thread')
   })
 
   it('lists the other threads under their projects when asked, and swipes past the headings', async () => {
@@ -167,10 +103,11 @@ describe('getting around', () => {
       expect(g.text('selected')).not.toContain('──')
       seen.add(g.text('selected'))
     }
-    expect(seen.size).toBe(g.fleet.state.threads.length + g.fleet.state.others.length)
-    expect(g.text('body')).not.toContain('Other threads')
-    expect(g.text('body')).toMatch(/── (storefront|billing-api) ──/)
-    // Going back up, the first thread of a project brings its heading along.
+    // Every thread, and New thread.
+    expect(seen.size).toBe(g.fleet.state.threads.length + g.fleet.state.others.length + 1)
+    await g.choose('Release notes')
+    for (let i = 0; i < 5; i++) await g.down()
+    expect(g.text('rows')).toMatch(/── (storefront|billing-api)/)
     for (let i = 0; i < 25; i++) await g.up()
     expect(g.text('selected')).toContain('New thread')
   })
@@ -185,12 +122,12 @@ describe('getting around', () => {
     await g.wait(1000)
     await g.choose('Platform work')
     await g.pick('Settle')
-    expect(g.screen()).toContain('Highlight a thread first')
+    expect(g.screen()).toContain('Swipe to a thread first.')
     await g.wait(4000)
     await g.tap()
     const redraw = vi.spyOn(g.bridge, 'rebuildPageContainer')
     await g.down()
-    expect(g.text('selected')).toContain('Bump Node to 24 · coordinator')
+    expect(g.text('selected')).toMatch(/^Bump Node to 24 +coordinator$/)
     await g.up()
     expect(g.text('selected')).toContain('Platform work')
     expect(redraw).not.toHaveBeenCalled()
@@ -204,10 +141,11 @@ describe('getting around', () => {
     await g.wait(1000)
     await g.choose('Platform work')
     expect(g.text('selected')).toContain('2 threads')
-    expect(g.screen()).not.toContain('Bump Node')
+    expect(g.text('body')).toContain('Nothing working')
+    expect(g.text('rows')).not.toContain('Bump Node')
     await g.tap()
     expect(g.text('selected')).toContain('Platform work')
-    expect(g.text('body')).toContain('Bump Node')
+    expect(g.text('rows')).toContain('Bump Node')
     await g.choose('Bump Node')
     await g.tap()
     expect(g.text('head')).toContain('Bump Node')
@@ -215,12 +153,12 @@ describe('getting around', () => {
     expect(g.text('selected')).toContain('Bump Node')
     await g.doubleTap()
     expect(g.text('selected')).toContain('Platform work')
-    expect(g.text('body')).not.toContain('Bump Node')
+    expect(g.text('rows')).not.toContain('Bump Node')
     expect(g.bridge.shutDownPageContainer).not.toHaveBeenCalled()
     // A tap closes it too, and a thread opened from the phone comes back to its group's row.
     await g.tap()
     await g.tap()
-    expect(g.text('body')).not.toContain('Bump Node')
+    expect(g.text('rows')).not.toContain('Bump Node')
     await g.fleet.openOnGlasses('demo', 'o2')
     await g.wait(400)
     await g.doubleTap()
@@ -230,12 +168,15 @@ describe('getting around', () => {
     expect(g.screen()).not.toContain('Platform work')
   })
 
-  it('jumps to the top of the list', async () => {
+  it('goes back to the top on a double tap from far down, before the next one leaves', async () => {
     const g = await glasses()
     await g.choose('Onboarding')
-    await g.press()
-    await g.release()
-    expect(g.text('selected')).toContain('New thread')
+    expect(g.text('status')).toContain('double tap: top')
+    await g.doubleTap()
+    expect(g.text('selected')).toContain('Migrate billing')
+    expect(g.bridge.shutDownPageContainer).not.toHaveBeenCalled()
+    await g.doubleTap()
+    expect(g.bridge.shutDownPageContainer).toHaveBeenCalledOnce()
   })
 })
 
@@ -243,7 +184,7 @@ describe('menus', () => {
   it('lead with what the screen is for, and leave out the page already showing', async () => {
     const g = await glasses()
     await g.choose('Release notes')
-    expect(g.menu()).toEqual(['Settle', 'Snooze until tomorrow', 'Unpin thread', 'Dashboard', 'Usage', 'Scheduled tasks', 'PRs & deploys', 'New page by voice'])
+    expect(g.menu()).toEqual(['Settle', 'Snooze until tomorrow', 'Pin or unpin', 'New thread', 'Dashboard', 'Usage', 'Scheduled tasks', 'PRs & deploys', 'New page by voice'])
     await g.pick('Dashboard')
     expect(g.menu().at(-1)).toBe('Refresh')
     expect(g.menu()).not.toContain('Dashboard')
@@ -336,24 +277,43 @@ describe('the menu remembers the last pick', () => {
 })
 
 describe('answering the agent', () => {
-  it('sends an approval with one tap on the chosen option', async () => {
+  it('goes from the list straight to what a thread asks: one tap to see it, one to answer', async () => {
     const g = await glasses()
     const respond = vi.spyOn(g.demo(), 'respond')
-    await g.open('Migrate billing')
-    expect(g.text('status')).toContain('tap to answer')
     await g.tap()
-    expect(g.screen()).toContain('pnpm db:migrate')
+    expect(g.text('head')).toContain('Migrate billing')
+    expect(g.text('prompt')).toContain('Run a command?\npnpm db:migrate --env staging')
+    expect(g.text('selected')).toBe('Allow')
     await g.choose('Deny')
     await g.tap()
     expect(respond).toHaveBeenCalledWith('d2', 'r-d2', { decision: 'decline' })
-    expect(g.text('status')).toContain('answer sent')
+    expect(g.text('status')).toContain('Answer sent.')
+  })
+
+  it('has the next one that needs you on the card when you come back from an answer', async () => {
+    const g = await glasses()
+    await g.tap()
+    await g.wait(400)
+    await g.tap()
+    await g.doubleTap()
+    expect(g.text('selected')).toContain('Pick a charting')
+  })
+
+  it('does not take a tap that bounced as an answer', async () => {
+    const g = await glasses()
+    const respond = vi.spyOn(g.demo(), 'respond')
+    g.now({ textEvent: {} } as EvenHubEvent)
+    await g.wait(150)
+    g.now({ textEvent: {} } as EvenHubEvent)
+    await g.wait(1000)
+    expect(g.text('selected')).toBe('Allow')
+    expect(respond).not.toHaveBeenCalled()
   })
 
   it('walks through a single choice and a multiple choice, then sends both', async () => {
     const g = await glasses()
     const respond = vi.spyOn(g.demo(), 'respond')
     await g.open('Pick a charting')
-    await g.tap()
     await g.choose('Visx')
     await g.tap()
     expect(g.screen()).toContain('Which charts are needed')
@@ -371,21 +331,59 @@ describe('answering the agent', () => {
     expect(respond).toHaveBeenCalledWith('d7', 'r-d7', { answers: { lib: 'Visx', charts: ['Heatmap'] } })
   })
 
-  it('backs out without answering', async () => {
+  it('goes back one question on a double tap, with your answer to it still chosen, then to the thread', async () => {
     const g = await glasses()
     const respond = vi.spyOn(g.demo(), 'respond')
     await g.open('Pick a charting')
+    expect(g.text('head')).toContain('question 1 of 2')
+    await g.choose('Visx')
+    await g.tap()
+    expect(g.text('head')).toContain('question 2 of 2')
+    expect(g.text('status')).toContain('double tap: back')
+    await g.doubleTap()
+    expect(g.text('head')).toContain('question 1 of 2')
+    expect(g.text('selected')).toMatch(/^●? *Visx/)
+    expect(g.text('status')).toContain('double tap: thread')
+    await g.doubleTap()
+    expect(g.text('status')).toContain('tap: answer')
+    expect(g.text('body')).not.toBe('')
+    // And a tap is back at the question.
+    await g.tap()
+    expect(g.text('prompt')).toContain('Which charting library')
+    expect(respond).not.toHaveBeenCalled()
+  })
+
+  it('shows all of a long question on a choice of its own, and goes back to the answers', async () => {
+    const g = await glasses()
+    const respond = vi.spyOn(g.demo(), 'respond')
+    const demo = g.demo() as unknown as { threads: Map<string, { requests: object[] }>; publish(): void; emit(id: string): void }
+    const words = Array.from({ length: 150 }, (_, i) => `word${i}`).join(' ')
+    demo.threads.get('d2')!.requests = [{ kind: 'approval', requestId: 'long', itemId: 'i', what: 'Run a command?', detail: words, options: [{ decision: 'accept', label: 'Allow' }, { decision: 'decline', label: 'Deny' }] }]
+    demo.publish()
+    demo.emit('d2')
+    await g.wait(2000)
+    await g.tap()
+    expect(g.text('prompt').endsWith('…')).toBe(true)
+    await g.choose('Read all of it')
+    await g.tap()
+    expect(g.text('body')).toContain('Run a command?')
+    for (let i = 0; i < 30; i++) await g.down()
+    expect(g.text('body')).toContain('word149')
+    await g.tap()
+    expect(g.text('prompt').endsWith('…')).toBe(true)
     await g.tap()
     await g.doubleTap()
-    expect(g.text('status')).toContain('tap to answer')
+    expect(g.text('prompt').endsWith('…')).toBe(true)
     expect(respond).not.toHaveBeenCalled()
+    await g.choose('Deny')
+    await g.tap()
+    expect(respond).toHaveBeenCalledExactlyOnceWith('d2', 'long', { decision: 'decline' })
   })
 
   it('keeps the question open when the server refuses the answer', async () => {
     const g = await glasses()
     vi.spyOn(g.demo(), 'respond').mockRejectedValue(new Error('Already answered'))
     await g.open('Migrate billing')
-    await g.tap()
     await g.tap()
     expect(g.screen()).toContain('Already answered')
     expect(g.screen()).toContain('pnpm db:migrate')
@@ -397,7 +395,7 @@ describe('dashboard', () => {
   async function choosing() {
     const g = await glasses()
     await g.pick('Dashboard')
-    expect(g.text('body')).not.toContain('MacBook Pro')
+    expect(g.text('selected')).toBe('Needs you')
     await g.tap()
     await g.choose('Migrate billing')
     return { g, respond: vi.spyOn(g.demo(), 'respond') }
@@ -406,7 +404,7 @@ describe('dashboard', () => {
   it('needs two taps to allow an approval, and a swipe takes back the first', async () => {
     const { g, respond } = await choosing()
     await g.tap()
-    expect(g.text('status')).toContain('tap again to allow')
+    expect(g.text('status')).toContain('tap again: allow')
     await g.up()
     expect(g.text('status')).toContain('tap twice')
     await g.tap()
@@ -439,7 +437,7 @@ describe('dashboard', () => {
     const { g, respond } = await choosing()
     await elsewhere(g, 'd1', { shell: { status: 'waiting', activityRunStatus: 'waiting', pendingRuntimeRequest: { kind: 'user_input' } } })
     expect(g.text('head')).toContain('3 need you')
-    expect(g.text('selected')).toContain('Migrate billing')
+    expect(g.lit()).toContain('Migrate billing')
     await g.pick('Allow')
     expect(respond).toHaveBeenCalledExactlyOnceWith('d2', 'r-d2', { decision: 'accept' })
   })
@@ -468,8 +466,8 @@ describe('dashboard', () => {
     const g = await glasses({ settings: { pages: ['dashboard'], startPage: 'dashboard' } })
     g.fleet.state = { ...g.fleet.state, machines: [...g.fleet.state.machines, { ...g.fleet.state.machines[0], id: 'desk', label: 'desk' }] }
     await g.down()
-    expect(g.text('body')).toContain('All machines')
-    expect(g.text('status')).toBe('swipe: next card')
+    expect(g.text('selected')).toBe('All machines')
+    expect(g.text('status')).toMatch(/^swipe: next card/)
   })
 
   it('moves on to the next thread after your own answer', async () => {
@@ -478,7 +476,7 @@ describe('dashboard', () => {
     await g.pick('Allow')
     await g.wait(1000)
     expect(respond).toHaveBeenCalledOnce()
-    expect(g.text('selected')).toContain('Pick a charting')
+    expect(g.lit()).toContain('Pick a charting')
   })
 
   it('denies from the menu, and opens a question to answer it', async () => {
@@ -505,40 +503,33 @@ describe('dashboard', () => {
     await g.doubleTap()
     expect(g.menu()).not.toContain('Allow')
     await g.down()
-    expect(g.text('body')).toMatch(/^Demo .*today/)
-    await g.down()
-    expect(g.text('body')).toMatch(/^Demo .*today/)
+    expect(g.text('selected')).toBe('Demo')
+    expect(g.text('body')).toContain('Migrate billing')
     await g.tap()
-    expect(g.text('selected')).toContain('New thread')
+    // The thread that needs you most is on the card, as in the whole list.
+    expect(g.text('selected')).toContain('Migrate billing')
     await g.open('Release notes')
     expect(g.text('head')).toContain('Release notes')
     await g.doubleTap()
     expect(g.text('selected')).toContain('Release notes')
-    await g.press()
-    expect(g.text('selected')).toContain('New thread')
-    await g.tap()
-    expect(g.text('head')).toContain('New thread')
     await g.doubleTap()
-    await g.doubleTap()
-    expect(g.text('body')).toMatch(/^Demo .*today/)
+    expect(g.text('selected')).toBe('Demo')
     await g.up()
-    expect(g.text('body')).toContain('Needs you')
+    expect(g.text('selected')).toBe('Needs you')
     await g.doubleTap()
-    expect(g.text('selected')).toContain('New thread')
+    expect(g.text('selected')).toContain('Migrate billing')
   })
 
-  it('repaints only the card and your place on a swipe, so cards change in one go', async () => {
+  it('says how much was spent today, and paints only texts on a swipe', async () => {
     const g = await glasses()
     await g.pick('Dashboard')
-    expect(g.text('head')).toMatch(/\d (AM|PM)\n\n★ 2 need you\n▶ \d working\n\$42\.18 today/)
-    const text = vi.spyOn(g.bridge, 'textContainerUpgrade')
-    const picture = vi.spyOn(g.bridge, 'updateImageRawData')
+    expect(g.text('head')).toMatch(/^★ 2 need you +▶ \d working +\$42\.18 today/)
     const rebuild = vi.spyOn(g.bridge, 'rebuildPageContainer')
+    const picture = vi.spyOn(g.bridge, 'updateImageRawData')
     await g.down()
-    expect(g.text('body')).toMatch(/^Demo .*today/)
-    expect(text.mock.calls.map(([box]) => box.containerName)).toEqual(['body'])
-    expect(picture).toHaveBeenCalledOnce()
+    expect(g.text('selected')).toBe('Demo')
     expect(rebuild).not.toHaveBeenCalled()
+    expect(picture).not.toHaveBeenCalled()
   })
 
   it('offers the Dashboard in the menu of a machine opened from its card', async () => {
@@ -547,31 +538,11 @@ describe('dashboard', () => {
     expect(g.menu()).not.toContain('Dashboard')
     await g.down()
     await g.tap()
-    expect(g.text('selected')).toContain('New thread')
+    expect(g.text('selected')).toContain('Migrate billing')
     expect(g.menu()).toContain('Dashboard')
     await g.pick('Dashboard')
-    expect(g.text('body')).toContain('Needs you')
+    expect(g.text('selected')).toBe('Needs you')
     expect(g.menu()).not.toContain('Dashboard')
-  })
-
-  it('skips the place picture of a card you have already swiped past', async () => {
-    const g = await glasses()
-    await g.pick('Dashboard')
-    const picture = vi.spyOn(g.bridge, 'updateImageRawData')
-    void g.down()
-    await g.up()
-    expect(g.text('body')).toContain('Needs you')
-    expect(picture).not.toHaveBeenCalled()
-  })
-
-  it('shows your place in text if the glasses refuse the picture', async () => {
-    const g = await glasses()
-    expect(g.text('side')).not.toContain('○')
-    vi.spyOn(g.bridge, 'updateImageRawData').mockResolvedValue('sendFailed' as never)
-    await g.pick('Dashboard')
-    expect(g.text('bar')).toContain('●')
-    await g.pick('Usage')
-    expect(g.text('side')).toContain('○○●')
   })
 })
 
@@ -586,7 +557,7 @@ describe('usage and tasks', () => {
     const reordered = { ...insights, scheduled: [{ ...task, id: 'new', title: 'Something sooner' }, ...insights.scheduled] }
     Object.defineProperty(g.demo(), 'insights', { get: () => reordered, set: () => {} })
     await g.wait(1000)
-    expect(g.text('body')).toContain('Something sooner')
+    expect(g.text('rows')).toContain('Something sooner')
     await g.pick('Run now')
     expect(run).toHaveBeenCalledExactlyOnceWith(task.id)
   })
@@ -600,7 +571,7 @@ describe('usage and tasks', () => {
     expect(g.text('head')).toContain('Codex accounts')
     await g.choose('alex')
     await g.tap()
-    expect(g.text('status')).toContain('tap again to spend a reset credit')
+    expect(g.text('status')).toMatch(/tap again: spend 1 of \d reset credits?/)
     expect(reset).not.toHaveBeenCalled()
     await g.tap()
     expect(reset).toHaveBeenCalledOnce()
@@ -637,15 +608,16 @@ describe('thread menu', () => {
     await g.open('Release notes')
     await g.pick('Ship it')
     expect(sendText).toHaveBeenCalledWith(expect.objectContaining({ id: 'd3' }), 'Ship it')
-    expect(g.text('status')).toContain('sent: Ship it')
-    expect(g.text('body')).toContain('Ship it')
+    expect(g.text('status')).toContain('Sent: Ship it')
+    expect(g.screen()).toContain('You: Ship it')
   })
 
   it('settles a thread and brings it back with undo', async () => {
     const g = await glasses()
     await g.open('Release notes')
     await g.pick('Settle')
-    expect(g.text('head')).toContain('settled')
+    expect(g.text('status')).toBe('Settled · menu: undo')
+    expect(g.screen()).not.toContain('Release notes')
     expect(g.fleet.state.threads.some(t => t.id === 'd3')).toBe(false)
     await g.pick('Undo settle')
     expect(g.fleet.state.threads.some(t => t.id === 'd3')).toBe(true)
@@ -660,10 +632,8 @@ describe('thread menu', () => {
     await g.pick('Unpin thread')
     expect(g.demo().isPinned('d1')).toBe(false)
     await g.doubleTap()
-    // The highlight followed the unpinned thread down to the others.
+    // It stays on the card, wherever it is in the list now.
     expect(g.text('selected')).toContain('Fix flaky checkout')
-    await g.press()
-    await g.release()
     await g.choose('Release notes')
     await g.pick('Snooze until tomorrow')
     expect(snooze).toHaveBeenCalledWith('d3', expect.any(String))
@@ -672,11 +642,13 @@ describe('thread menu', () => {
   it('pins and unpins from the list, without opening the thread', async () => {
     const g = await glasses()
     await g.choose('Release notes')
-    await g.pick('Unpin thread')
+    await g.pick('Pin or unpin')
     expect(g.demo().isPinned('d3')).toBe(false)
+    expect(g.text('status')).toBe('Unpinned.')
     expect(g.text('selected')).toContain('Release notes')
-    await g.pick('Pin thread')
+    await g.pick('Pin or unpin')
     expect(g.demo().isPinned('d3')).toBe(true)
+    expect(g.text('status')).toBe('Pinned.')
   })
 
   it('shows why an action failed', async () => {
@@ -693,10 +665,10 @@ describe('alerts', () => {
     const g = await glasses({ settings: { alerts: { needsYou: true, finished: true, failed: true, pageUpdated: true, limitPercent: 0 } as never } })
     await g.demo().sendText({ id: 'd3', status: 'completed' }, 'One more change')
     await g.wait(6_000)
-    expect(g.text('head')).toContain('Release notes')
+    expect(g.text('status')).toContain('Release notes')
     const open = g.menu().find(name => name?.startsWith('Open:'))
     await g.pick(open!)
-    expect(g.text('body')).toContain('One more change')
+    expect(g.screen()).toContain('You: One more change')
   })
 
   it('stays quiet when alerts are off', async () => {
@@ -730,7 +702,7 @@ describe('talking', () => {
     await g.speak()
     expect(g.text('status')).toContain('REC')
     await g.doubleTap()
-    expect(g.text('status')).toContain('paused')
+    expect(g.text('status')).toMatch(/^Paused/)
     await g.press()
     await g.speak()
     await g.release()
@@ -776,7 +748,7 @@ describe('talking', () => {
   it('starts a thread in the chosen project and opens it', async () => {
     const g = await glasses({ settings: { sendDelay: 0 } })
     const launch = vi.spyOn(g.demo(), 'launch')
-    await g.tap()
+    await g.pick('New thread')
     await g.down()
     const project = newThreadFor(g.fleet.state.settings, 'demo').projectId
     expect(project).not.toBe('scratch')
@@ -792,7 +764,7 @@ describe('talking', () => {
     const g = await glasses({ settings: { sendDelay: 0 } })
     const launch = vi.spyOn(g.demo(), 'launch')
     const heard = vi.spyOn(g.demo(), 'transcribe').mockResolvedValue('Find out why the nightly backup job\nkeeps failing on the storage server this week')
-    const say = async () => { await g.tap(); await g.press(); await g.speak(); await g.release(); await g.wait(3_000) }
+    const say = async () => { await g.pick('New thread'); await g.press(); await g.speak(); await g.release(); await g.wait(3_000) }
     await say()
     expect(launch.mock.calls[0][0]).toMatchObject({ autoTitle: true, title: 'Find out why the nightly backup job keeps failing on the…' })
     await g.doubleTap()
@@ -806,7 +778,6 @@ describe('talking', () => {
     vi.spyOn(g.demo(), 'transcribe').mockResolvedValue('Something lighter')
     const respond = vi.spyOn(g.demo(), 'respond')
     await g.open('Pick a charting')
-    await g.tap()
     await g.press()
     await g.speak()
     await g.release()
@@ -831,11 +802,11 @@ describe('review before sending', () => {
   it('waits for a tap after you let go', async () => {
     const { g, sent } = await reviewing()
     await g.press()
-    expect(g.text('status')).toContain('release to review')
+    expect(g.text('status')).toContain('let go to check it')
     await g.speak()
     await g.release()
     await g.wait(10_000)
-    expect(g.text('status')).toMatch(/review.*tap: send/)
+    expect(g.text('status')).toMatch(/^tap: send · double tap: discard · hold: add/)
     expect(sent).not.toHaveBeenCalled()
     await g.tap()
     expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), expect.stringContaining('Ship it on Friday'))
@@ -847,7 +818,7 @@ describe('review before sending', () => {
     await g.speak()
     await g.release()
     await g.up()
-    expect(g.text('status')).toMatch(/review.*2x: discard/)
+    expect(g.text('status')).toMatch(/^tap: send · double tap: discard/)
     await g.press()
     expect(g.text('status')).toContain('REC')
     await g.speak()
@@ -862,16 +833,16 @@ describe('review before sending', () => {
     await g.press()
     await g.speak()
     await g.doubleTap() // pauses mid-recording, e.g. dismissing a notification
-    expect(g.text('status')).toContain('paused')
+    expect(g.text('status')).toMatch(/^Paused/)
     await g.doubleTap()
-    expect(g.text('status')).toContain('paused')
+    expect(g.text('status')).toMatch(/^Paused/)
   })
 
   it('needs two taps hands-free, so a stray one sends nothing', async () => {
     const { g, sent } = await reviewing()
     await g.pick('Record hands-free')
     await g.speak()
-    expect(g.text('status')).toContain('tap: stop and review')
+    expect(g.text('status')).toContain('tap: stop and check')
     await g.tap()
     expect(sent).not.toHaveBeenCalled()
     await g.tap()
@@ -883,8 +854,8 @@ describe('review before sending', () => {
     await g.pick('Record hands-free')
     await g.speak()
     await g.wait(g.fleet.state.settings.maxRecordSeconds * 1000)
-    expect(g.text('status')).toMatch(/review.*tap: send/)
-    expect(g.text('status')).not.toContain('hold: continue')
+    expect(g.text('status')).toMatch(/^tap: send · double tap: discard/)
+    expect(g.text('status')).not.toContain('hold: add')
     const opens = g.bridge.audioControl.mock.calls.length
     await g.press()
     expect(g.bridge.audioControl).toHaveBeenCalledTimes(opens) // the mic stays off
@@ -897,7 +868,7 @@ describe('review before sending', () => {
     const { g } = await reviewing()
     await g.pick('Record hands-free')
     await g.tap()
-    expect(g.text('status')).not.toContain('review')
+    expect(g.text('status')).not.toContain('tap: send')
     expect(g.menu()).toContain('Record hands-free')
   })
 
@@ -907,7 +878,7 @@ describe('review before sending', () => {
     await g.press()
     await g.release()
     await g.wait(1000)
-    expect(g.text('status')).not.toMatch(/Mic unavailable|review|REC/)
+    expect(g.text('status')).not.toMatch(/Mic unavailable|tap: send|REC/)
     expect(g.menu()).toContain('Record hands-free')
   })
 })
@@ -963,7 +934,7 @@ describe('leaving while a recording waits', () => {
     await g.open('Release notes')
     const openOther = g.menuItem('Open: Migrate billing to v2 API')
     await record(g)
-    expect(g.text('status')).toContain('sending in')
+    expect(g.text('status')).toMatch(/^Sending in \d/)
     await openOther()
     expect(g.text('head')).toContain('Migrate billing')
     await g.wait(4000)
@@ -990,7 +961,7 @@ describe('the new thread screen', () => {
     let answer!: () => void
     const real = demo.config.bind(demo)
     vi.spyOn(demo, 'config').mockImplementation(() => new Promise(resolve => { answer = () => void real().then(c => resolve({ ...c, defaultModel: { instanceId: 'demo', model: 'stale-model' } })) }))
-    await g.tap() // + New thread
+    await g.pick('New thread')
     // Another machine is chosen while this one's setup is read.
     const other = vi.spyOn(g.fleet, 'defaultMachine', 'get').mockReturnValue({} as never)
     answer()
@@ -1013,11 +984,11 @@ describe('naming a project', () => {
   it('starts a new thread in the project named first, leaving the chosen project as it was', async () => {
     const g = await glasses({ settings: { sendDelay: 0, projectId: 'web' } })
     const launch = vi.spyOn(g.demo(), 'launch')
-    await g.tap()
+    await g.pick('New thread')
     await say(g, 'In billing API, add an invoice export')
     expect(launch.mock.calls[0][0]).toMatchObject({ settings: { projectId: 'api' }, title: 'add an invoice export' })
     expect(launch.mock.calls[0][0].text).not.toContain('In billing')
-    expect(g.text('status')).toContain('new thread in billing-api')
+    expect(g.text('status')).toContain('New thread in billing-api')
     expect(g.fleet.state.settings.projectId).toBe('web')
   })
 
@@ -1025,7 +996,7 @@ describe('naming a project', () => {
     const g = await glasses({ settings: { sendDelay: 0 } })
     await g.fleet.updateNewThread('demo', { projectId: 'web' })
     const launch = vi.spyOn(g.demo(), 'launch')
-    await g.tap()
+    await g.pick('New thread')
     await say(g, 'In billing API, add an invoice export')
     expect(launch.mock.calls[0][0].settings.projectId).toBe('api')
     expect(newThreadFor(g.fleet.state.settings, 'demo').projectId).toBe('web')
@@ -1045,7 +1016,7 @@ describe('naming a project', () => {
     const g = await glasses({ settings: { sendDelay: 0 } })
     await g.fleet.updateNewThread('demo', { projectId: 'web' })
     const launch = vi.spyOn(g.demo(), 'launch')
-    await g.tap()
+    await g.pick('New thread')
     await say(g, null)
     expect(launch.mock.calls[0][0].settings.projectId).toBe('web')
     expect(launch.mock.calls[0][0].attachment?.mimeType).toBe('audio/wav')
@@ -1161,7 +1132,7 @@ describe('hearing a recording before it is sent', () => {
     await g.doubleTap()
     await g.doubleTap()
     await g.doubleTap()
-    expect(g.text('status')).toMatch(/tap: send.*hold: continue/)
+    expect(g.text('status')).toMatch(/^tap: send.*hold: ad/)
     // Once you have listened to it, it is yours to discard.
     await g.down()
     await g.doubleTap()
@@ -1247,7 +1218,7 @@ describe('hearing a recording before it is sent', () => {
     expect(g.text('status')).not.toContain('hear')
     await g.down()
     expect(spoken()).toEqual([])
-    expect(g.text('status')).toContain('review')
+    expect(g.text('status')).toContain('tap: send')
     expect(sent).not.toHaveBeenCalled()
   })
 })
@@ -1292,7 +1263,7 @@ describe('the suggested reply', () => {
     const g = await glasses()
     await suggest(g, 'apply the same change to every other package in the repository and then run all of the tests again')
     expect(g.menu().join()).not.toContain('Send:')
-    expect(g.text('status')).toContain('hold to talk')
+    expect(g.text('status')).toContain('hold: talk')
   })
 })
 
@@ -1309,14 +1280,16 @@ describe('a swipe the glasses report twice', () => {
 
   it('still scrolls a thread line by line as far as reported', async () => {
     const g = await glasses()
+    const { threads } = g.demo() as unknown as { threads: Map<string, { messages: object[] }> }
+    threads.get('d1')!.messages.unshift({ id: 'long', role: 'assistant', streaming: false, createdAt: new Date().toISOString(), text: Array.from({ length: 40 }, (_, i) => `Line ${i}`).join('\n') })
     await g.open('Fix flaky checkout')
-    const latest = g.text('body')
+    const latest = g.chat()
     await g.burst(2, 'up')
-    const both = g.text('body')
+    const both = g.chat()
     expect(both).not.toBe(latest)
     await g.tap()
     await g.up()
-    expect(g.text('body')).not.toBe(both)
+    expect(g.chat()).not.toBe(both)
   })
 })
 
@@ -1340,16 +1313,15 @@ describe('threads that wait on you', () => {
     await g.wait(1000)
   }
 
-  it('are counted beside the open thread, not counting it, and the menu opens the next one ready to answer', async () => {
+  it('are counted over the open thread, and the menu opens the next one ready to answer', async () => {
     const g = await glasses()
     await g.open('Fix flaky checkout')
-    expect(g.text('side')).toContain('2 need you')
+    expect(g.text('head')).toContain('2 need you')
     const respond = vi.spyOn(g.demo(), 'respond')
     await g.pick('Open: Migrate billing to v2 API')
     expect(g.screen()).toContain('pnpm db:migrate')
     await g.doubleTap()
-    expect(g.text('head')).toContain('Migrate billing')
-    expect(g.text('side')).toContain('1 needs you')
+    expect(g.text('head')).toMatch(/Migrate billing.*2 need you/)
     expect(respond).not.toHaveBeenCalled()
   })
 
@@ -1362,13 +1334,13 @@ describe('threads that wait on you', () => {
     await open()
     expect(g.text('status')).toContain('no longer waiting')
     expect(g.text('head')).toContain('Fix flaky checkout')
-    expect(g.text('side')).toContain('1 needs you')
+    expect(g.text('head')).toContain('1 needs you')
   })
 
   it('do not take over when the app opens, unless you turned that on', async () => {
     const g = await glasses()
     await away(g, 60_000)
-    expect(g.text('prompt')).toContain('Fix flaky checkout')
+    expect(g.text('rows')).toContain('Fix flaky checkout')
   })
 
   it('open by themselves when you come back after a while, but not from a quick look away', async () => {
@@ -1378,7 +1350,7 @@ describe('threads that wait on you', () => {
     await g.doubleTap()
     await g.doubleTap()
     await away(g, 5_000)
-    expect(g.text('body')).toContain('Release notes') // still the list
+    expect(g.text('rows')).toContain('Release notes') // still the list
     await away(g, 60_000)
     expect(g.screen()).toContain('pnpm db:migrate')
   })
@@ -1391,7 +1363,7 @@ describe('threads that wait on you', () => {
     await away(g, 60_000)
     await g.wait(10_000)
     await waiting(g, ['d2'])
-    expect(g.text('body')).toContain('Release notes') // still the list
+    expect(g.text('rows')).toContain('Release notes') // still the list
   })
 
   it('ignore a tap in the moment they open', async () => {
@@ -1449,11 +1421,11 @@ describe('reading aloud', () => {
     await g.open('Release notes')
     await g.pick('Read latest reply')
     expect(spoken()).toHaveLength(1)
-    expect(g.text('status')).toContain('reading aloud')
+    expect(g.text('status')).toMatch(/^Reading aloud/)
     await g.tap()
-    expect(g.text('status')).toContain('paused')
+    expect(g.text('status')).toMatch(/^Paused/)
     await g.tap()
-    expect(g.text('status')).toContain('reading aloud')
+    expect(g.text('status')).toMatch(/^Reading aloud/)
     await g.doubleTap()
     expect(speaker.busy).toBe(false)
     expect(g.text('head')).toContain('Release notes')
@@ -1507,6 +1479,7 @@ describe('reading aloud', () => {
   it('says what an approval asks after the reply', async () => {
     const { g, spoken } = await listening()
     await g.open('Migrate billing')
+    await g.doubleTap() // from the question to its thread
     await g.pick('Read latest reply')
     expect(spoken()[0]).toContain('Approval needed')
   })
@@ -1514,6 +1487,7 @@ describe('reading aloud', () => {
   it('reads the options of a question', async () => {
     const { g, spoken } = await listening()
     await g.open('Pick a charting')
+    await g.doubleTap()
     await g.pick('Read latest reply')
     expect(spoken()[0]).toMatch(/Question: .*Options: .*Visx/)
   })
@@ -1532,7 +1506,7 @@ describe('reading aloud', () => {
     await g.wait(1000)
     await g.pick('Read this page')
     expect(spoken()[0].length).toBeGreaterThan(10)
-    expect(g.text('status')).toContain('reading aloud')
+    expect(g.text('status')).toMatch(/^Reading aloud/)
     await g.pick('Dashboard')
     expect(speaker.busy).toBe(false)
   })
@@ -1590,6 +1564,7 @@ describe('reading aloud', () => {
   it('opens the approval it has just read out on a tap', async () => {
     const { g } = await listening()
     await g.open('Migrate billing')
+    await g.doubleTap()
     await g.pick('Read latest reply')
     expect(g.text('status')).toContain('tap: answer')
     await g.tap()
@@ -1751,18 +1726,18 @@ describe('a page the glasses refuse', () => {
     const { g, refusals } = await picky(page => !!page.menuObject)
     await g.open('Fix flaky checkout')
     await g.wait(6_000)
-    expect(refusals()).toBe(4) // twice for the list, twice for the thread
+    expect(refusals()).toBe(2)
     expect(g.text('body')).not.toContain('Loading')
     expect(g.text('head')).toContain('Fix flaky checkout')
     await g.wait(10_000)
-    expect(refusals()).toBe(4)
+    expect(refusals()).toBe(2)
   })
 
   it('is drawn empty and then filled in when a text is what they refuse', async () => {
     const { g, refusals } = await picky(page => !!page.textObject?.some(box => box.content?.includes('Fix flaky checkout')))
     await g.open('Fix flaky checkout')
     await g.wait(8_000)
-    expect(refusals()).toBe(6) // three for the list, which names it too, and three for the thread
+    expect(refusals()).toBe(3)
     expect(g.text('head')).toContain('Fix flaky checkout')
   })
 
@@ -1774,7 +1749,7 @@ describe('a page the glasses refuse', () => {
     expect(g.menu()).toEqual([])
     refuse = false
     await g.wait(61_000)
-    expect(refusals()).toBe(4)
+    expect(refusals()).toBe(2)
     expect(g.menu()).toContain('Record hands-free')
   })
 
@@ -1782,13 +1757,13 @@ describe('a page the glasses refuse', () => {
     const { g, refusals } = await picky(page => !!page.menuObject)
     await g.open('Fix flaky checkout')
     await g.wait(6_000)
-    expect(refusals()).toBe(4)
+    expect(refusals()).toBe(2)
     await g.wait(61_000)
-    expect(refusals()).toBe(5) // one try after a minute, straight back to the page without its menu
+    expect(refusals()).toBe(3) // one try after a minute, straight back to the page without its menu
     await g.wait(61_000)
-    expect(refusals()).toBe(5) // the next waits two minutes
+    expect(refusals()).toBe(3) // the next waits two minutes
     await g.wait(60_000)
-    expect(refusals()).toBe(6)
+    expect(refusals()).toBe(4)
     expect(g.text('head')).toContain('Fix flaky checkout')
   })
 
@@ -1799,7 +1774,7 @@ describe('a page the glasses refuse', () => {
     await g.press()
     await g.speak()
     await g.wait(61_000)
-    expect(refusals()).toBe(4)
+    expect(refusals()).toBe(2)
   })
 
   it('is drawn without its pictures when they are what the glasses refuse', async () => {

@@ -7,6 +7,7 @@ const LABELS = {
   settle: 'Settle',
   snooze: 'Snooze until tomorrow',
   pin: 'Pin or unpin thread',
+  newThread: 'New thread',
   stop: 'Stop',
   openWaiting: 'Open a thread waiting on you',
   suggestion: 'Suggested reply',
@@ -33,7 +34,7 @@ const PAGE_KEYS: MenuKey[] = ['page:pinned', 'page:dashboard', 'page:usage', 'pa
 const pagesBut = (page: MenuKey) => PAGE_KEYS.filter(key => key !== page)
 
 const MENUS = {
-  list: { label: 'Thread list', items: ['settle', 'snooze', 'pin', ...pagesBut('page:pinned'), 'newPage'] },
+  list: { label: 'Thread list', items: ['settle', 'snooze', 'pin', 'newThread', ...pagesBut('page:pinned'), 'newPage'] },
   thread: { label: 'Open thread', items: ['record', 'stop', 'openWaiting', 'pictures', 'readLatest', 'readHere', 'autoRead', 'suggestion', 'quick', 'settle', 'pin'] },
   cards: { label: 'Dashboard', items: [...pagesBut('page:dashboard'), 'refresh'] },
   usage: { label: 'Usage', items: [...pagesBut('page:usage'), 'refresh'] },

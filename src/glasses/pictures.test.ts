@@ -70,7 +70,7 @@ describe('pictures on the glasses', () => {
     expect(g.text('body')).toContain('[image: Add to cart, by week]')
     expect(g.text('status')).toContain('tap: see 3 pictures')
     await g.tap(100)
-    expect(g.text('status')).toContain('opening the picture')
+    expect(g.text('status')).toContain('Opening the picture')
     await g.wait(900)
     expect(g.text('status')).toBe('3/3 Add to cart, by week')
     expect(g.text('side')).toBe('swipe: more · tap: zoom')
@@ -190,6 +190,8 @@ describe('pictures on the glasses', () => {
   it('answers a question first: a tap there does not open pictures', async () => {
     const g = await glasses()
     await g.open('Migrate billing to v2 API')
+    expect(g.screen()).toContain('Allow')
+    await g.doubleTap() // to its thread
     await g.tap(1000)
     expect(g.pictures()).toHaveLength(0)
     expect(g.screen()).toContain('Allow')

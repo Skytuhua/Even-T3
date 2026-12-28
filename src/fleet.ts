@@ -101,7 +101,8 @@ export class Fleet {
     private readonly store: Store,
     private readonly clientLabel: string,
   ) {
-    this.dictation = new Dictation(net, store, () => this.state.settings)
+    // Not in the demo, where nothing you say leaves the phone.
+    this.dictation = new Dictation(net, store, () => ({ ...this.state.settings, liveVoice: this.state.settings.liveVoice && !this.demoActive }))
   }
 
   subscribe(listener: Listener): () => void {

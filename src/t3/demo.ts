@@ -353,7 +353,7 @@ export class DemoMachine extends Machine {
     t.messages = [...t.messages, message('user', '(voice message)')]
     this.touch(t, 'running')
     this.emit(t.shell.id)
-    this.reply(t, 'This is demo mode, so your voice message stayed on this device. Pair a T3 machine on your phone to talk to a real agent.')
+    this.reply(t, 'This is demo mode, so your voice message stayed on this device. Add a computer on your phone to talk to a real agent.')
   }
 
   override async sendText(target: { id: string }, text: string) {
@@ -362,7 +362,9 @@ export class DemoMachine extends Machine {
     t.messages = [...t.messages, message('user', text)]
     this.touch(t, 'running')
     this.emit(t.shell.id)
-    this.reply(t, 'Demo page\nOn a real machine the agent would fill this in\nand keep it up to date.')
+    this.reply(t, target.id === DEMO_PAGE_THREAD
+      ? 'Demo page\nOn a real machine the agent would fill this in\nand keep it up to date.'
+      : 'This is demo mode, so your message stayed on this device. Add a computer on your phone to talk to a real agent.')
   }
 
   /** Answering in demo mode clears the request and gets a short reply. */
