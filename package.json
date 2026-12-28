@@ -22,7 +22,8 @@
     "test:simulator": "node scripts/simulator.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "coverage:diff": "node scripts/coverage-diff.mjs",
-    "release:sync": "node scripts/release-sync.mjs"
+    "release:sync": "node scripts/release-sync.mjs",
+    "screenshots:phone": "node scripts/phoneScreenshots.mjs"
   },
   "dependencies": {
     "@evenrealities/even_hub_sdk": "^0.0.16",
@@ -51,6 +52,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
     "jsdom": "^29.1.1",
+    "playwright-core": "^1.63.0",
     "pngjs": "7.0.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.7.0",

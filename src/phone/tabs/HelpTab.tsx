@@ -10,6 +10,7 @@ const GESTURES: Array<[gesture: string, does: string]> = [
   ['Double tap', 'Go back. On the first page, it leaves the app.'],
   ['Tap, then hold', 'Open the menu: other pages, pin, settle, snooze, stop.'],
   ['Hold and speak', 'In a thread or a new thread, record a message. Let go to send. On the thread list, holding jumps to the top.'],
+  ['Tap in a thread with pictures', 'See them, newest first. Swipe for the others, tap to zoom, double tap to go back.'],
 ]
 
 const BEFORE_SENDING: Array<[string, string]> = [
@@ -19,7 +20,7 @@ const BEFORE_SENDING: Array<[string, string]> = [
 
 const MARKS: Array<[string, string]> = [
   [MARK.ask, 'Needs you: a question or an approval'],
-  [MARK.run, 'Running'],
+  [MARK.run, 'Working. The line under it says on what'],
   [MARK.new, 'New reply'],
   [MARK.done, 'Done'],
   [MARK.fail, 'Failed'],
@@ -28,6 +29,8 @@ const MARKS: Array<[string, string]> = [
 const PROBLEMS: Array<[string, string]> = [
   ['A machine is offline', 'Tap it under Machines, then test the connection. It says which step fails.'],
   ['A thread is missing', 'Settled and snoozed threads are hidden. So are threads on a machine that is turned off.'],
+  ['Pictures do not open', 'Pair the computer again with Show image files on. A picture the agent has since deleted cannot be shown.'],
+  ['My words do not show as I speak', 'Add a Deepgram key under Voice, then tap Save and test. Without one, your own T3 machine turns the message into text after you let go.'],
   ['Not allowed to do something', 'The machine was paired as read only, or without that permission. Pair it again with the permission on.'],
 ]
 

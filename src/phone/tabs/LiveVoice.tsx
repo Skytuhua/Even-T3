@@ -49,7 +49,7 @@ export function LiveVoice({ fleet, state }: { fleet: Fleet; state: FleetState })
   if (!dictation.hasKey) return (
     <Section label="See your words as you speak" note="The key stays on this phone. While you talk, the sound goes to Deepgram, which is asked not to keep it or train on it. Without a key, your T3 machine writes down what you say after you let go.">
       <form autoComplete="off" onSubmit={e => { e.preventDefault(); void save() }} className="bg-surface p-4 space-y-3">
-        <ol className="m-0 list-decimal space-y-1 pl-5 text-[13px] text-text-dim">
+        <ol className="mt-0 mb-3 list-decimal space-y-1 pl-5 text-[13px] text-text-dim">
           <li>Sign up at <span className="text-text select-text">console.deepgram.com</span>. A new account comes with free credit.</li>
           <li>There, open Settings, then API Keys, and create a key.</li>
           <li>Paste it here.</li>

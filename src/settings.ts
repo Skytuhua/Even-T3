@@ -288,8 +288,8 @@ export const threadPageId = (machineId: string, threadId: string): ThreadPage['i
 export const isThreadPage = (page: Page): page is ThreadPage['id'] => page.startsWith('thread:')
 
 export const PAGES: Array<{ value: BuiltinPage; label: string; hint: string }> = [
-  { value: 'pinned', label: 'Threads', hint: 'Your pinned threads, then every other open thread, newest first.' },
-  { value: 'dashboard', label: 'Dashboard', hint: 'What needs you, what is running, your machines, spend and limits.' },
+  { value: 'pinned', label: 'Threads', hint: 'What needs you and what is working, then your pinned threads and the rest.' },
+  { value: 'dashboard', label: 'Dashboard', hint: 'What needs you, what is working, your machines, spend and limits.' },
   { value: 'usage', label: 'Usage', hint: 'Plan limits with reset credits, and token spend by model.' },
   { value: 'tasks', label: 'Scheduled tasks', hint: 'Your T3 scheduled tasks: run one now, or pause and resume it.' },
 ]

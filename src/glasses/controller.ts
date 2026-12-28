@@ -2487,11 +2487,11 @@ export class GlassesController {
     return keyTerms([...(current ? [current.project] : []), ...(machine?.projects() ?? []).map(p => p.title)], [...(current ? [current.title] : []), ...there.map(t => t.title)])
   }
 
-  /** The words so far as rows for the bottom of a screen, the newest last. Empty when there are none. */
+  /** The words so far as rows for the bottom of a screen, marked as yours like in the chat, the newest last. Empty when there are none. */
   private spokenRows(rows = SPOKEN_ROWS): string[] {
     const text = this.recorder.busy ? this.spoken?.text : ''
     if (!text) return []
-    const lines = wrapWidth(text, TEXT_W)
+    const lines = wrapWidth(`You: ${text}`, TEXT_W)
     return lines.length > rows ? [`…${lines.at(-rows)}`, ...lines.slice(1 - rows)] : lines
   }
 

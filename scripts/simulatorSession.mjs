@@ -1,24 +1,55 @@
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { createServer as listen } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { PNG } from 'pngjs'
 import { createServer } from 'vite'
 
-const api = 'http://127.0.0.1:19421/api/'
+async function freePort() {
+  const socket = listen().listen(0, '127.0.0.1')
+  await once(socket, 'listening')
+  const { port } = socket.address()
+  socket.close()
+  return port
+}
 
-/** The app with sample threads in the Even Hub simulator, opened on `page`. Needs x64 Linux and a display. */
-export async function openSimulator(page) {
+/** Stands in for Deepgram: the app under test hears `words`, one after another, whatever is said. */
+const hearing = words => ({
+  name: 'sample-words',
+  async load(id) {
+    if (!id.endsWith('/src/voice/dictation.ts')) return null
+    return await readFile(id, 'utf8') + `
+Object.defineProperty(Dictation.prototype, 'ready', { get: () => true })
+Dictation.prototype.listen = (_terms, onText) => {
+  const words = ${JSON.stringify(words.split(' '))}
+  let said = 0
+  const timer = setInterval(() => { if (said < words.length) { said++; onText() } }, 200)
+  const none = () => {}
+  return { get text() { return words.slice(0, said).join(' ') }, begin: none, push: none, end: none, words: async () => null, cancel: () => clearInterval(timer) }
+}`
+  },
+})
+
+/**
+ * The app with sample threads in the Even Hub simulator, opened on `page`. Needs x64 Linux and a display.
+ * With `words`, a recording shows them as if they were being said; the microphone is silent.
+ */
+export async function openSimulator(page, { words } = {}) {
+  const api = `http://127.0.0.1:${await freePort()}/api/`
   const binary = createRequire(import.meta.url).resolve('@evenrealities/sim-linux-x64/bin/evenhub-simulator')
-  const server = await createServer({ server: { watch: null, host: '127.0.0.1', port: 5197, strictPort: true } })
+  const server = await createServer({ server: { watch: null, hmr: false, host: '127.0.0.1', port: await freePort(), strictPort: true }, plugins: words ? [hearing(words)] : [] })
   await server.listen()
   const home = await mkdtemp(join(tmpdir(), 'foreman-'))
-  const sim = spawn(binary, ['http://127.0.0.1:5197/#showcase&page=' + encodeURIComponent(page), '--automation-port', '19421', '--no-glow', '--no-aid'], {
+  // No sound card is needed: recordings get silence.
+  const alsa = join(home, 'alsa.conf')
+  await writeFile(alsa, '</usr/share/alsa/alsa.conf>\npcm.!default { type null }\nctl.!default { type null }\n')
+  const sim = spawn(binary, [`http://127.0.0.1:${server.config.server.port}/#showcase&page=` + encodeURIComponent(page), '--automation-port', new URL(api).port, '--no-glow', '--no-aid'], {
     stdio: 'inherit',
-    env: { ...process.env, GDK_BACKEND: 'x11', LIBGL_ALWAYS_SOFTWARE: '1', WEBKIT_DISABLE_DMABUF_RENDERER: '1',
+    env: { ...process.env, ALSA_CONFIG_PATH: alsa, GDK_BACKEND: 'x11', LIBGL_ALWAYS_SOFTWARE: '1', WEBKIT_DISABLE_DMABUF_RENDERER: '1',
       XDG_CONFIG_HOME: home, XDG_DATA_HOME: home, XDG_CACHE_HOME: home },
   })
 

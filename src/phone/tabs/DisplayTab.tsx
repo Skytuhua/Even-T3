@@ -84,7 +84,7 @@ export function DisplayTab({ fleet, state }: { fleet: Fleet; state: FleetState }
       <Section label="Pictures" note="Tap in a thread to see its pictures, tap a picture to zoom. While one is open on the glasses, this app shows it here in colour.">
         <ToggleRow label="Swap light and dark on bright pictures" hint="A white page would glare and hide what is behind it. Photos stay as they are. You can swap any picture from the glasses menu." checked={s.invertBright} onChange={invertBright => void fleet.updateSettings({ invertBright })} />
       </Section>
-      <Section label="Thread list" note="Threads that need you and pinned threads stay on top. Applies on the glasses and here.">
+      <Section label="Thread list" note="Threads that need you or are working stay on top, then pinned ones. Applies on the glasses and here.">
         <ToggleRow label="Show T3 groups" hint="Threads you grouped in T3 share one row on the glasses. Tap it to open the group." checked={s.threadGroups} onChange={threadGroups => void fleet.updateSettings({ threadGroups })} />
         <ToggleRow label="Group by project" hint="A heading for each project." checked={s.groupByProject} onChange={groupByProject => void fleet.updateSettings({ groupByProject })} />
       </Section>

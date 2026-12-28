@@ -6,36 +6,41 @@ import { PNG } from 'pngjs'
 import { openSimulator } from './simulatorSession.mjs'
 
 const down = n => Array(n).fill('down')
-/** Per page: gestures, then the file to save. The names in `store` are the listing's order. */
+/** Per page: gestures, then the file to save. Each tour starts afresh, so one screen's changes never show in another's. */
 const TOURS = {
-  pinned: [
-    ['list'], [...down(4), 'context_menu', 'menu'],
-  ],
-  // Each tour starts afresh, so one screen's changes never show in another's.
+  pinned: [['list'], [...down(4), 'context_menu', 'menu']],
   'pinned#compose': [['click', 'compose']],
   'pinned#thread': [[...down(3), 'click', 'thread']],
   'pinned#table': [[...down(5), 'click', 'table']],
   'pinned#suggestion': [[...down(4), 'click', 'suggestion']],
   'pinned#question': [[...down(2), 'click', 'click', 'question'], ['click', 'down', 'click', 'down', 'click', 'multi-select'], [...down(2), 'click', 'answered']],
+  'pinned#picture': [[...down(8), 'click', 'pictures'], ['click', 'picture']],
+  'pinned#voice': [[...down(3), 'click', 'long_press', 'voice']],
   dashboard: [['dashboard']],
   usage: [['usage'], ['click', 'usage-accounts']],
   tasks: [['tasks']],
   'thread:demo:p1': [['page']],
 }
+/** What a voice message is shown hearing. */
+const WORDS = { 'pinned#voice': 'Good. Once it passes fifty times, open a pull request and tell me what the cause was.' }
+/** The names in the store listing, in its order. */
 const STORE = {
-  '1-list': 'list', '2-live-thread': 'thread', '3-question': 'question', '4-multi-select': 'multi-select', '5-answered': 'answered',
-  '6-dashboard': 'dashboard', '7-usage': 'usage', '8-thread-page': 'page', '9-usage-accounts': 'usage-accounts', '10-tasks': 'tasks',
-  '11-thread-actions': 'menu', '12-table': 'table', '13-new-thread': 'compose', '14-suggested-reply': 'suggestion',
+  '1-list': 'list', '2-live-thread': 'thread', '3-picture': 'picture', '4-voice': 'voice', '5-question': 'question', '6-multi-select': 'multi-select',
+  '7-answered': 'answered', '8-dashboard': 'dashboard', '9-usage': 'usage', '10-thread-page': 'page', '11-usage-accounts': 'usage-accounts',
+  '12-tasks': 'tasks', '13-thread-actions': 'menu', '14-table': 'table', '15-new-thread': 'compose', '16-suggested-reply': 'suggestion',
 }
+/** Simulators run side by side. Each draws in software, so more only slow each other down. */
+const AT_ONCE = 3
 
-for (const [tour, stops] of Object.entries(TOURS)) {
-  const sim = await openSimulator(tour.split('#')[0])
+async function take([tour, stops]) {
+  const sim = await openSimulator(tour.split('#')[0], { words: WORDS[tour] })
   try {
     for (let i = 0; i < 100 && !(await sim.frame()); i++) await delay(250)
     await delay(6000)
     for (const stop of stops) {
       for (const action of stop.slice(0, -1)) await sim.gesture(action)
-      await delay(1200)
+      // A picture is sent in four parts, and words come one by one.
+      await delay(stop.at(-1) === 'picture' || WORDS[tour] ? 6000 : 1500)
       await writeFile(`assets/screenshots/${stop.at(-1)}.png`, PNG.sync.write(await sim.frame()))
       console.log('took', stop.at(-1))
     }
@@ -43,6 +48,15 @@ for (const [tour, stops] of Object.entries(TOURS)) {
     await sim.close()
   }
 }
+
+// All of them, or the tours that save the files named: npm run screenshots -- list picture
+const wanted = process.argv.slice(2)
+const known = Object.values(TOURS).flat().map(stop => stop.at(-1))
+const unknown = wanted.filter(name => !known.includes(name))
+if (unknown.length) throw new Error(`No screenshot called ${unknown.join(', ')}. There are ${known.join(', ')}.`)
+const queue = Object.entries(TOURS).filter(([, stops]) => !wanted.length || stops.some(stop => wanted.includes(stop.at(-1))))
+await Promise.all(Array.from({ length: AT_ONCE }, async () => { while (queue.length) await take(queue.shift()) }))
+
 /** As the simulator exports it: every lit pixel pure green, its brightness in the alpha channel. */
 function transparent(png) {
   for (let i = 0; i < png.data.length; i += 4) {
