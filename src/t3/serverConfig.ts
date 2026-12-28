@@ -18,12 +18,14 @@ interface RawProvider {
   displayName?: string
   enabled?: boolean
   installed?: boolean
-  models?: Array<{ slug: string; name?: string; subProvider?: string; isLegacy?: boolean; isUnavailable?: boolean }>
+  /** `ready`, or why it cannot run now, such as `error`. */
+  status?: string
+  models?: Array<{ slug: string; name?: string; subProvider?: string; isDefault?: boolean; isLegacy?: boolean; isUnavailable?: boolean }>
 }
 
 interface RawConfig {
   providers?: RawProvider[]
-  settings?: { defaultModelSelection?: { instanceId: string; model: string }; defaultRuntimeMode?: string; promptSuggestionsEnabled?: boolean }
+  settings?: { defaultModelSelection?: { instanceId: string; model: string } | null; defaultRuntimeMode?: string; promptSuggestionsEnabled?: boolean }
 }
 
 /**
@@ -33,10 +35,13 @@ interface RawConfig {
  */
 export function parseServerConfig(raw: RawConfig): ServerConfig {
   const models: ModelOption[] = []
+  let first: ServerConfig['defaultModel'] = null
   for (const provider of raw.providers ?? []) {
     if (provider.enabled === false || provider.installed === false) continue
-    for (const model of provider.models ?? []) {
-      if (model.isLegacy || model.isUnavailable) continue
+    const usable = (provider.models ?? []).filter(m => !m.isLegacy && !m.isUnavailable)
+    const own = usable.find(m => m.isDefault) ?? usable[0]
+    if (own && (provider.status ?? 'ready') === 'ready') first ??= { instanceId: provider.instanceId, model: own.slug }
+    for (const model of usable) {
       models.push({
         instanceId: provider.instanceId,
         provider: model.subProvider || provider.displayName || provider.instanceId,
@@ -48,7 +53,8 @@ export function parseServerConfig(raw: RawConfig): ServerConfig {
   const dm = raw.settings?.defaultModelSelection
   return {
     models,
-    defaultModel: dm ? { instanceId: dm.instanceId, model: dm.model } : null,
+    // Until you pick a default in T3, it starts threads on the first provider that works. So does this app.
+    defaultModel: dm ? { instanceId: dm.instanceId, model: dm.model } : first,
     defaultRuntimeMode: raw.settings?.defaultRuntimeMode ?? null,
     suggestions: raw.settings?.promptSuggestionsEnabled === true,
   }

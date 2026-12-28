@@ -1,0 +1,8 @@
+{
+  "name": "foreman-live-tests",
+  "private": true,
+  "description": "The T3 Code server the live tests run against, kept out of the app's own dependencies.",
+  "dependencies": {
+    "t3": "0.1.18"
+  }
+}

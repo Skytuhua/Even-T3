@@ -90,7 +90,7 @@ export function t3Server(origin = 'https://box.example.ts.net', environmentId = 
           if (value === NO_REPLY) return
           this.receive({ _tag: 'Exit', requestId: frame.id, exit: { _tag: 'Success', value } })
         } catch (error) {
-          this.receive({ _tag: 'Exit', requestId: frame.id, exit: { _tag: 'Failure', cause: [{ _tag: 'Fail', error: { message: (error as Error).message } }] } })
+          this.receive({ _tag: 'Exit', requestId: frame.id, exit: { _tag: 'Failure', cause: [{ _tag: 'Fail', error: { _tag: (error as { tag?: string }).tag, message: (error as Error).message } }] } })
         }
       })
     }

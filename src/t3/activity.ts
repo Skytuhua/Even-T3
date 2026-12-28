@@ -1,3 +1,4 @@
+import { expandIds } from './ids'
 import type { ThreadMessage } from './types'
 
 /** Loose view of the turn items the server pushes; only the fields we label are read. */
@@ -25,6 +26,13 @@ export interface TurnItem {
   prompt?: string
   reason?: string
   options?: Array<{ decision: string; label: string; warning?: string }>
+  /** An image file a tool looked at. */
+  viewedImagePath?: string
+  /** What a tool returned; left out of threads and updates, which say `outputOmitted` instead. */
+  output?: unknown
+  outputOmitted?: boolean
+  /** The server no longer has the output. */
+  outputExpired?: boolean
 }
 
 export interface QuestionOption {
@@ -136,9 +144,24 @@ export interface ThreadLive {
   steps: Step[]
   /** Open questions and approvals, oldest first. */
   requests: PendingRequest[]
+  /** Finished tools that may have made or shown a picture, oldest first. */
+  tools?: ToolResult[]
 }
 
-export const emptyLive = (): ThreadLive => ({ sequence: 0, messages: [], steps: [], requests: [] })
+/** A finished tool, as far as its pictures go. */
+export interface ToolResult {
+  itemId: string
+  name: string
+  /** When it started, to put its pictures in order with the messages. */
+  at: string
+  /** The image file it looked at. */
+  viewed?: string
+  /** What it returned, when the server sent it; `omitted` when it has to be asked for. */
+  output?: unknown
+  omitted: boolean
+}
+
+export const emptyLive = (): ThreadLive => ({ sequence: 0, messages: [], steps: [], requests: [], tools: [] })
 
 function upsertRequest(requests: PendingRequest[], item: TurnItem): PendingRequest[] {
   if (item.type !== 'user_input_request' && item.type !== 'approval_request') return requests
@@ -157,20 +180,24 @@ function upsertStep(steps: Step[], item: TurnItem): Step[] {
   return next.slice(-MAX_STEPS)
 }
 
+const MAX_TOOLS = 60
+
+function upsertTool(tools: ToolResult[], item: TurnItem): ToolResult[] {
+  if (item.type !== 'dynamic_tool' || item.status !== 'completed') return tools
+  const others = tools.filter(t => t.itemId !== item.id)
+  const viewed = item.viewedImagePath?.trim() || undefined
+  if (!viewed && item.output === undefined && !(item.outputOmitted && !item.outputExpired)) return others
+  const tool: ToolResult = {
+    itemId: item.id, name: item.toolName || 'tool', at: item.startedAt ?? '', viewed,
+    output: item.output, omitted: item.output === undefined && !!item.outputOmitted && !item.outputExpired,
+  }
+  return [...others, tool].slice(-MAX_TOOLS)
+}
+
 function upsertMessage(messages: ThreadMessage[], message: ThreadMessage): ThreadMessage[] {
   const at = messages.findIndex(m => m.id === message.id)
   if (at >= 0) return messages.map((m, i) => (i === at ? message : m))
   return [...messages, message].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
-}
-
-/**
- * A snapshot fetched with compact ids refers to ids by position in its `ids` table: a request's
- * `requestId` is then a number, and the string the server's commands take is `ids[number]`.
- */
-export function resolveRequestId(item: TurnItem, ids: readonly string[] | undefined): TurnItem {
-  if (typeof item.requestId !== 'number' || !ids) return item
-  const full = ids[item.requestId]
-  return typeof full === 'string' ? { ...item, requestId: full } : item
 }
 
 export function fromSnapshot(snapshot: {
@@ -180,13 +207,14 @@ export function fromSnapshot(snapshot: {
 }): ThreadLive {
   let steps: Step[] = []
   let requests: PendingRequest[] = []
-  for (const row of snapshot.projection.visibleTurnItems ?? []) {
-    if (!row.item) continue
-    const item = resolveRequestId(row.item, snapshot.ids)
+  let tools: ToolResult[] = []
+  for (const { item } of expandIds(snapshot).projection.visibleTurnItems ?? []) {
+    if (!item) continue
     steps = upsertStep(steps, item)
     requests = upsertRequest(requests, item)
+    tools = upsertTool(tools, item)
   }
-  return { sequence: snapshot.snapshotSequence, messages: snapshot.projection.messages, steps, requests }
+  return { sequence: snapshot.snapshotSequence, messages: snapshot.projection.messages, steps, requests, tools }
 }
 
 export interface ThreadEvent {
@@ -205,7 +233,7 @@ export function applyEvent(live: ThreadLive, item: ThreadEvent): ThreadLive {
   }
   if (type === 'turn-item.updated') {
     const item = payload as TurnItem
-    return { ...live, sequence, steps: upsertStep(live.steps, item), requests: upsertRequest(live.requests, item) }
+    return { ...live, sequence, steps: upsertStep(live.steps, item), requests: upsertRequest(live.requests, item), tools: upsertTool(live.tools ?? [], item) }
   }
   return sequence === live.sequence ? live : { ...live, sequence }
 }

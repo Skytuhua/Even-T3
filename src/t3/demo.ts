@@ -1,8 +1,11 @@
 import type { SpeechCatalog } from './readAloud'
 import type { SpeechAudio } from '../audio/speaker'
 import type { Net } from '../net'
+import type { ThreadImage } from '../images/find'
 import { currentStep, type PendingRequest, type ThreadLive } from './activity'
 import { sortTasks, type Insights, type ResetOutcome } from './insights'
+import { DEMO_IMAGES } from './demoImages'
+import { ImageError } from './assets'
 import type { LimitAccount } from './limits'
 import type { LaunchInput } from './launch'
 import { Machine, type Glance, type OpenThread } from './machine'
@@ -148,6 +151,14 @@ export class DemoMachine extends Machine {
       ],
       steps: [],
     })
+    add({
+      shell: thread('d8', 'Tidy the product page', 'completed', 'web', 50 * MIN),
+      messages: [
+        { ...message('user', 'The product page is broken on phones. Fix it and show me.', 65 * MIN), attachments: [{ type: 'image', id: 'phone.png', name: 'phone.png', mimeType: 'image/png' }] },
+        message('assistant', 'Fixed: the title no longer covers the picture and the button fits. The new page:\n\n![Product page](shots/product-page.png)\n\nMore people add to the cart since last month\'s change:\n\n![Add to cart, by week](shots/add-to-cart.png)', 50 * MIN),
+      ],
+      steps: [],
+    })
     const unpinned = { pinnedAt: null, pinOrderKey: null }
     add({
       shell: thread(DEMO_PAGE_THREAD, 'Glasses page: PRs and deploys', 'completed', 'web', 6 * MIN, unpinned),
@@ -268,6 +279,12 @@ export class DemoMachine extends Machine {
     return { outcome: 'reset' }
   }
   override async runTask() { this.refreshInsights() }
+  override async image({ source }: ThreadImage): Promise<Blob> {
+    const name = source._tag === 'media-file' ? source.path : source._tag === 'attachment' ? source.attachmentId : ''
+    if (!DEMO_IMAGES[name]) throw new ImageError('gone', 'The demo has no such picture.')
+    return DEMO_IMAGES[name]()
+  }
+  override async toolImages() { return 0 }
   override async speechCatalog(): Promise<SpeechCatalog> {
     return { defaultModel: '', apiKeyProvider: null, speedAppliedByProvider: true, error: 'Reading aloud needs a paired T3 server.', models: [] }
   }

@@ -7,7 +7,12 @@ export interface PairPermissions {
    * codes, and `access:read` to show each link's access and status.
    */
   linked?: boolean
+  /** Opens picture files that replies and tools point at. T3 has no permission for pictures alone: this reads any file. */
+  files?: boolean
 }
+
+/** What a new pairing asks for unless you change it: pictures are half of what the glasses are for. */
+export const DEFAULT_PERMISSIONS: PairPermissions = { files: true }
 
 export function pairingScopes(options: PairPermissions = {}) {
   const scopes = ['orchestration:read']
@@ -15,6 +20,7 @@ export function pairingScopes(options: PairPermissions = {}) {
   if (options.diagnostics) scopes.push('diagnostics:read')
   if (options.providers && !options.readOnly) scopes.push('providers:manage')
   if (options.linked) scopes.push('access:read', 'access:write')
+  if (options.files) scopes.push('filesystem:read')
   // Lets the phone show the machine's own T3 Connect address. Codes without it still pair.
   scopes.push('relay:read')
   return scopes
@@ -23,7 +29,7 @@ export function pairingScopes(options: PairPermissions = {}) {
 /** The choices that ask for the same access as an existing session. */
 export function permissionsOf(scope: string): PairPermissions {
   const has = (name: string) => scope.split(/\s+/).includes(name)
-  return { readOnly: !has('orchestration:operate'), diagnostics: has('diagnostics:read'), providers: has('providers:manage'), linked: has('access:write') }
+  return { readOnly: !has('orchestration:operate'), diagnostics: has('diagnostics:read'), providers: has('providers:manage'), linked: has('access:write'), files: has('filesystem:read') }
 }
 
 export interface PairingTarget {

@@ -17,6 +17,8 @@
     "lint": "eslint . --max-warnings=0",
     "check": "npm run lint && npm run coverage && npm run pack && node scripts/release.mjs",
     "coverage": "vitest run --coverage",
+    "live:install": "npm ci --prefix test/live",
+    "test:live": "vitest run --config vitest.live.config.ts",
     "test:simulator": "node scripts/simulator.mjs",
     "screenshots": "node scripts/screenshots.mjs",
     "coverage:diff": "node scripts/coverage-diff.mjs",

@@ -10,6 +10,7 @@ import { MachinesTab } from './tabs/MachinesTab'
 import { PagesTab } from './tabs/PagesTab'
 import { ThreadsTab } from './tabs/ThreadsTab'
 import { VoiceTab } from './tabs/VoiceTab'
+import { PictureCard } from './PictureCard'
 import { SoundBar } from './SoundBar'
 import { useScrollFocusedIntoView, type Toast } from './ui'
 
@@ -97,6 +98,7 @@ export function App({ fleet }: { fleet: Fleet }) {
 
       <main className="px-3">
         {paired && fleet.readsAloud && <SoundBar />}
+        {paired && <PictureCard />}
         {toast && (
           <div role="status" className={`fixed inset-x-3 bottom-4 z-50 mx-auto max-w-xl rounded-[6px] px-4 py-3 text-[15px] ${toast.ok ? 'bg-accent text-text-highlight' : 'bg-negative text-white'}`}>{toast.text}</div>
         )}

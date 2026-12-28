@@ -70,6 +70,8 @@ export interface NewThreadSettings {
   newThreadByMachine: Record<string, NewThreadDefaults>
   /** Models starred on each machine, by machine id, in the order they were starred. The glasses step through them. */
   favoriteModels: Record<string, FavoriteModel[]>
+  /** Show bright pictures, like a white web page, with light and dark swapped, so they don't glare. */
+  invertBright: boolean
 }
 
 /** A starred model. The name is kept so the glasses can show it without asking the server. */
@@ -381,6 +383,7 @@ export const DEFAULT_SETTINGS: NewThreadSettings = {
   readAloudMachine: '',
   newThreadByMachine: {},
   favoriteModels: {},
+  invertBright: true,
 }
 
 const KEY = 't3g2.settings'
@@ -436,6 +439,7 @@ export function normalizeSettings(raw: unknown): NewThreadSettings {
         return [id.slice(0, 200), own]
       })),
     favoriteModels: normalizeFavorites(o.favoriteModels),
+    invertBright: o.invertBright !== false,
   }
 }
 

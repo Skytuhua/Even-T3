@@ -8,7 +8,7 @@ import { DEFAULT_SERVER } from '../config'
 import type { Fleet } from '../fleet'
 import { clock, markFor, MARK } from '../glasses/screens'
 import type { DiagStep } from '../t3/diagnose'
-import { pairingScopes, type PairPermissions } from '../t3/pairing'
+import { DEFAULT_PERMISSIONS, pairingScopes, type PairPermissions } from '../t3/pairing'
 import type { PinnedThread } from '../t3/types'
 
 /** Built at run time: the bundle must hold no literal URL the store's network-whitelist scan could flag. */
@@ -231,7 +231,7 @@ async function copyText(text: string): Promise<boolean> {
 export function PairForm({ fleet, origin, label, initial }: { fleet: Fleet; origin?: string; label?: string; initial?: PairPermissions }) {
   const [host, setHost] = useState(origin ?? DEFAULT_SERVER)
   const [code, setCode] = useState('')
-  const [permissions, setPermissions] = useState<PairPermissions>(initial ?? {})
+  const [permissions, setPermissions] = useState<PairPermissions>(initial ?? DEFAULT_PERMISSIONS)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const submit = async (event: React.FormEvent) => {
@@ -240,7 +240,7 @@ export function PairForm({ fleet, origin, label, initial }: { fleet: Fleet; orig
     setError('')
     try {
       await fleet.pair(host, code, permissions)
-      setPermissions(initial ?? {})
+      setPermissions(initial ?? DEFAULT_PERMISSIONS)
       if (!origin) setHost('')
       setCode('')
     } catch (e) {
@@ -261,11 +261,12 @@ export function PairForm({ fleet, origin, label, initial }: { fleet: Fleet; orig
       <Command base="t3 auth pairing create" options={pairingScopes(permissions).map(scope => '--scope ' + scope)} />
       <details className="group text-[13px]">
         <summary className="flex cursor-pointer list-none items-center justify-between py-1 [&::-webkit-details-marker]:hidden">
-          <span>Pairing permissions · {permissions.readOnly ? 'Read only' : 'Read and operate'}{permissions.diagnostics || permissions.providers || permissions.linked ? ' + extras' : ''}</span>
+          <span>Pairing permissions · {permissions.readOnly ? 'Read only' : 'Read and operate'}{permissions.files ? ', with images' : ''}{permissions.diagnostics || permissions.providers || permissions.linked ? ' + extras' : ''}</span>
           <IcGuideChevronSmallDrillDown width={24} height={24} className="shrink-0 group-open:rotate-180" />
         </summary>
         <div className="-mx-4">
         <Row label="Read only"><Toggle label="Read only" checked={!!permissions.readOnly} onChange={readOnly => setPermissions({ ...permissions, readOnly, providers: false })} /></Row>
+        <Row label="Show image files" hint="Opens the pictures replies and tools point at. T3 has no permission for pictures alone (filesystem:read), so it covers every file that computer’s T3 can read. This app only opens pictures."><Toggle label="Show image files" checked={!!permissions.files} onChange={files => setPermissions({ ...permissions, files })} /></Row>
         <Row label="Usage and diagnostics"><Toggle label="Usage and diagnostics" checked={!!permissions.diagnostics} onChange={diagnostics => setPermissions({ ...permissions, diagnostics })} /></Row>
         {!permissions.readOnly && <Row label="Manage providers" hint="Allows spending reset credits"><Toggle label="Manage providers" checked={!!permissions.providers} onChange={providers => setPermissions({ ...permissions, providers })} /></Row>}
         <Row label="Linked machines" hint="Lets this phone pair the machines linked to this one in T3, and see each link’s access and status. T3 asks for access:read and access:write, which can also manage this machine’s pairings and sessions."><Toggle label="Linked machines" checked={!!permissions.linked} onChange={linked => setPermissions({ ...permissions, linked })} /></Row>

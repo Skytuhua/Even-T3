@@ -12,6 +12,7 @@ const LABELS = {
   suggestion: 'Suggested reply',
   quick: 'Quick replies',
   record: 'Record hands-free',
+  pictures: 'View pictures',
   readLatest: 'Read latest reply or page',
   readHere: 'Read from here',
   autoRead: 'Auto-read on or off',
@@ -33,7 +34,7 @@ const pagesBut = (page: MenuKey) => PAGE_KEYS.filter(key => key !== page)
 
 const MENUS = {
   list: { label: 'Thread list', items: ['settle', 'snooze', 'pin', ...pagesBut('page:pinned'), 'newPage'] },
-  thread: { label: 'Open thread', items: ['record', 'stop', 'openWaiting', 'readLatest', 'readHere', 'autoRead', 'suggestion', 'quick', 'settle', 'pin'] },
+  thread: { label: 'Open thread', items: ['record', 'stop', 'openWaiting', 'pictures', 'readLatest', 'readHere', 'autoRead', 'suggestion', 'quick', 'settle', 'pin'] },
   cards: { label: 'Dashboard', items: [...pagesBut('page:dashboard'), 'refresh'] },
   usage: { label: 'Usage', items: [...pagesBut('page:usage'), 'refresh'] },
   tasks: { label: 'Scheduled tasks', items: ['runTask', 'pauseTask', ...pagesBut('page:tasks'), 'refresh'] },

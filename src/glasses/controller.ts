@@ -12,6 +12,10 @@ import { followTop, lineMap, offsetAtLine, type LineOf } from './follow'
 import { Recorder } from '../audio/recorder'
 import { AUDIO_PROBLEM_TEXT, audioProblem, durationMs, peak, pcm16ToWav } from '../audio/wav'
 import type { Fleet, FleetState } from '../fleet'
+import { onShow } from '../images/onShow'
+import { BLANK, TILES, VIEW_H } from '../images/raster'
+import { ThreadImages } from '../images/threadImages'
+import { ImageViewer } from '../images/viewer'
 import { currentStep, emptyLive, type PendingRequest, type ThreadLive } from '../t3/activity'
 import { fitNote, isThreadPage, newThreadFor, sameModel, pagePrompt, PAGES, projectOn, readAloudFor, spokenText, threadPageId, voiceText, type NewThreadSettings, type Page, type PageUpdates, type ThreadPage } from '../settings'
 import { isMissing, RESET_TEXT, type Insights } from '../t3/insights'
@@ -42,7 +46,7 @@ import { fitMenu, lastPickFirst, listActionItems, listMenu, MENU_SETTLE, MENU_SN
 import { snoozeUntilTomorrow } from '../t3/threadActions'
 
 type Sdk = typeof import('@evenrealities/even_hub_sdk')
-type Screen = 'status' | 'list' | 'thread' | 'compose' | 'answer'
+type Screen = 'status' | 'list' | 'thread' | 'compose' | 'answer' | 'image'
 /** A voice message: the words the T3 server heard, or the WAV for the agent to transcribe. */
 type Voice = { text: string } | { wav: Uint8Array }
 
@@ -54,11 +58,13 @@ const RENDER_MS = 300
 const LEVEL_SLOTS = 8
 /** Items in the glasses' own menu (tap, then long press). */
 const MENU_CANCEL_SEND = 1
+const MENU_SWAP = 2
 const MENU_RECORD = 3
 const MENU_SEND_NOW = 4
 const MENU_DISCARD = 5
 const MENU_REFRESH = 6
 const MENU_NEW_PAGE = 7
+const MENU_PICTURES = 8
 const MENU_TASK_RUN = 9
 const MENU_TASK_PAUSE = 10
 const MENU_PAGE_REFRESH = 11
@@ -106,7 +112,11 @@ const TEXT_TRIES = 3
 const PLAIN_RETRY_MS = 60_000
 const PLAIN_RETRY_MAX_MS = 10 * 60_000
 /** Pictures on a page, by position in its list. */
-const IMAGES: Array<[id: number, name: string]> = [[11, 'image'], [12, 'image2'], [13, 'image3']]
+const IMAGES: Array<[id: number, name: string]> = [[11, 'image'], [12, 'image2'], [13, 'image3'], [14, 'image4']]
+/** Tries at a picture the glasses refuse, before it is left out. */
+const IMAGE_TRIES = 3
+/** After a tap that opens the pictures, wait this long: a tap is also how opening the menu starts (tap, then hold). */
+const PICTURES_DELAY_MS = 600
 /** The dashboard, laid out like Even's: time and counts on the left, then the place squares, then the card. */
 const SIDE_W = 140
 /** The card's place on the screen, and the border and padding around its rows of text. */
@@ -155,7 +165,7 @@ const COVERED_MS = 1000
 const MENU_URGENT = new Set([MENU_CANCEL_SEND, MENU_SEND_NOW, MENU_DISCARD, MENU_ALLOW, MENU_DENY, MENU_OPEN_ALERT, MENU_UNDO_SETTLE, MENU_STOP_READING, MENU_HEAR])
 const MENU_KEYS: Partial<Record<number, MenuKey>> = {
   [MENU_SETTLE]: 'settle', [MENU_SNOOZE]: 'snooze', [MENU_PIN]: 'pin', [MENU_STOP]: 'stop', [MENU_RECORD]: 'record',
-  [MENU_TASK_RUN]: 'runTask', [MENU_TASK_PAUSE]: 'pauseTask', [MENU_PAGE_REFRESH]: 'updatePage', [MENU_REFRESH]: 'refresh', [MENU_NEW_PAGE]: 'newPage',
+  [MENU_TASK_RUN]: 'runTask', [MENU_TASK_PAUSE]: 'pauseTask', [MENU_PAGE_REFRESH]: 'updatePage', [MENU_REFRESH]: 'refresh', [MENU_NEW_PAGE]: 'newPage', [MENU_PICTURES]: 'pictures',
   [MENU_READ_LATEST]: 'readLatest', [MENU_READ_HERE]: 'readHere', [MENU_AUTO_READ]: 'autoRead',
 }
 
@@ -272,6 +282,11 @@ export class GlassesController {
   private lastPicks = new Map<string, [number, string]>()
   private offered: { kind: string; menu: Array<[number, string]> } = { kind: '', menu: [] }
   private scroll: ScrollState = initialScroll()
+  /** The open thread's pictures, and the viewer looking through them. */
+  private pictures: ThreadImages | null = null
+  private viewer: ImageViewer | null = null
+  /** Set between the tap that opens the pictures and opening them. */
+  private viewerTimer: ReturnType<typeof setTimeout> | undefined
   private recorder: Recorder
   private sending = false
   /** What the server heard in the voice message being sent, shown during the countdown. */
@@ -322,6 +337,8 @@ export class GlassesController {
   private pageTop = 0
   /** Keys of the pictures now on the glasses, by position. */
   private sentImages: string[] = []
+  /** How often the glasses refused a picture, by its key. */
+  private refusedImages = new Map<string, number>()
   /** Draw the dashboard's numbers as pictures. Off for good once the glasses refuse one. */
   private drawSquares = true
   /** The dashboard card on show, and whether you are choosing between things on the "Needs you" card. */
@@ -441,6 +458,7 @@ export class GlassesController {
       if (fresh) this.current = fresh
       return this.scheduleRender()
     }
+    if (this.screen === 'image') return this.scheduleRender()
     // Answering or composing is not interrupted by the feed changing underneath it.
     if (this.screen === 'compose') return
     if (this.screen === 'answer') return this.scheduleRender()
@@ -690,12 +708,22 @@ export class GlassesController {
     for (const [i, image] of images.entries()) {
       // Another swipe is already waiting: its card matters more than this picture.
       if (this.latest) return
-      if (this.sentImages[i] === image.key) continue
+      // A new page starts out empty, so an empty piece needs no sending.
+      if ((this.sentImages[i] ?? BLANK) === image.key) continue
       this.sentImages[i] = image.key
       const [containerID, containerName] = IMAGES[i]
       const answer = await this.reply<unknown>(this.bridge.updateImageRawData(new this.sdk.ImageRawDataUpdate({ containerID, containerName, imageData: image.png })))
       const result = answer === null || answer === false ? 'sendFailed' : answer
-      if (typeof result !== 'string' || result === 'success' || !image.optional) continue
+      if (typeof result !== 'string' || result === 'success') { this.refusedImages.delete(image.key); continue }
+      if (!image.optional) {
+        // Lost on the way: forget that it was sent, so the next refresh sends it again.
+        const tries = (this.refusedImages.get(image.key) ?? 0) + 1
+        this.refusedImages.set(image.key, tries)
+        if (tries < IMAGE_TRIES) { this.sentImages[i] = ''; this.scheduleRender() }
+        // No answer at all: the link is stuck, and more pieces would only wait behind this one.
+        if (answer === null) return
+        continue
+      }
       // The place squares did not make it: use text dots from now on.
       this.drawSquares = false
       this.scheduleRender()
@@ -728,6 +756,7 @@ export class GlassesController {
     if (this.screen === 'list') return this.renderList()
     if (this.screen === 'thread') return this.renderThread()
     if (this.screen === 'compose') return this.renderCompose()
+    if (this.screen === 'image') return this.renderImage()
   }
 
   // --- list --------------------------------------------------------------------------------
@@ -1388,6 +1417,9 @@ export class GlassesController {
     this.openSuggestion?.close()
     this.openSuggestion = null
     this.suggestion = null
+    this.dropViewer()
+    this.pictures?.close()
+    this.pictures = null
     clearTimeout(this.renderTimer)
     this.renderTimer = undefined
   }
@@ -1408,8 +1440,12 @@ export class GlassesController {
     this.scroll = initialScroll()
     this.notice = ''
     this.markSeen(thread)
+    const pictures = new ThreadImages(thread.id, itemId => machine.toolImages(thread.id, itemId), () => this.onPictures(pictures))
+    this.pictures = pictures
     this.openThread = machine.openThread(thread.id, live => {
       this.live = live
+      pictures.update(live)
+      this.viewer?.update(pictures.list)
       if (this.autoAnswer && this.screen === 'thread' && live.sequence) {
         this.autoAnswer = false
         if (live.requests[0] && !this.recorder.busy && !this.hold) {
@@ -1444,6 +1480,79 @@ export class GlassesController {
     await this.renderList()
   }
 
+  // --- pictures ----------------------------------------------------------------------------
+
+  /** A tool turned out to have made a picture. */
+  private onPictures(pictures: ThreadImages) {
+    if (this.pictures !== pictures) return
+    this.viewer?.update(pictures.list)
+    this.scheduleRender()
+  }
+
+  /** Opens the newest picture; `wait` gives a tap time to turn into tap-and-hold, which opens the menu. */
+  private openPictures(wait: boolean) {
+    const machine = this.current && this.machineOf(this.current)
+    if (!machine || !this.pictures?.list.length || this.staysForRecording()) return
+    if (this.viewerTimer !== undefined) wait = false // a second tap: open it now
+    else {
+      this.dropViewer()
+      this.viewer = new ImageViewer(this.pictures.list, image => machine.image(image), () => { if (this.screen === 'image') void this.renderImage() },
+        this.fleet.state.settings.invertBright ? 'auto' : false)
+      this.viewer.start() // loads during the wait
+    }
+    clearTimeout(this.viewerTimer)
+    const show = () => { this.viewerTimer = undefined; this.screen = 'image'; void this.renderImage() }
+    if (!wait) return show()
+    this.viewerTimer = setTimeout(show, PICTURES_DELAY_MS)
+    void this.renderThread()
+  }
+
+  private dropViewer() {
+    clearTimeout(this.viewerTimer)
+    this.viewerTimer = undefined
+    this.viewer?.close()
+    this.viewer = null
+    this.refusedImages.clear()
+    onShow.set(null)
+  }
+
+  /** Something other than a tap followed the tap: it was not meant for the pictures. */
+  private stopOpening() {
+    if (this.viewerTimer === undefined) return
+    this.dropViewer()
+    this.scheduleRender()
+  }
+
+  private closePictures() {
+    this.dropViewer()
+    this.screen = 'thread'
+    return this.renderThread()
+  }
+
+  private renderImage() {
+    const { viewer } = this
+    if (!viewer) return
+    onShow.set(viewer.shownPicture)
+    const { left, right } = viewer.caption
+    // Told over the picture's name: what the agent asks is answered in the thread.
+    const text = this.notice || this.activeAlert()?.text || (this.live.requests[0] ? '★ needs you · 2x: back' : '')
+    const half = FULL_W / 2
+    const caption: Box[] = [
+      { slot: 'status', x: 0, y: VIEW_H + 1, w: half, h: rowsH(1), text: fitWidth(text || left, half), brightness: text ? BRIGHT : MID },
+      { slot: 'side', x: half, y: VIEW_H + 1, w: half, h: rowsH(1), text: alignRight(fitWidth(right, half), half), brightness: DIM },
+    ]
+    const problem = viewer.problem ?? (viewer.image ? null : 'These pictures are gone from the thread.')
+    const menu: Array<[number, string]> = [...this.alertMenu(), ...this.waitingMenu(), ...(problem ? [] : [[MENU_SWAP, 'Swap light and dark'] as [number, string]]), [MENU_RECORD, 'Record hands-free']]
+    if (problem) {
+      return this.draw('image:problem', [
+        { slot: 'body', x: 0, y: rowY(3), w: FULL_W, h: rowsH(4), text: wrapWidth(problem, FULL_W).join('\n'), brightness: MID },
+        ...caption,
+      ], menu)
+    }
+    const tiles = viewer.tiles.length ? viewer.tiles : TILES.map(tile => ({ ...tile, key: BLANK, png: new Uint8Array() }))
+    return this.draw('image', caption, menu, tiles)
+  }
+
   /** The status row: recording beats notices beats live activity beats the scroll hint. */
   private statusRow(busy: boolean): { text: string; brightness: number } {
     // Said over the recording's own row, which would otherwise hide it.
@@ -1470,6 +1579,7 @@ export class GlassesController {
     if (this.hold) return { text: `● sending in ${this.hold.left} · swipe: send now · tap+hold: cancel`, brightness: BRIGHT }
     if (this.sending) return { text: `${spinner(this.tick)} sending ${this.heard ? 'message' : 'voice message'}…`, brightness: BRIGHT }
     if (this.notice) return { text: this.notice, brightness: BRIGHT }
+    if (this.viewerTimer !== undefined) return { text: 'opening the picture…', brightness: BRIGHT }
     if (speaker.busy) return this.readingRow()
     const unseen = !this.scroll.following ? `▼ ${this.scroll.unseen ? `${this.scroll.unseen} new · ` : ''}tap for latest   ` : ''
     const request = this.live.requests[0]
@@ -1487,6 +1597,8 @@ export class GlassesController {
     if (unseen) return { text: unseen.trim(), brightness: MID }
     const next = this.nextMessage()
     if (next) return { text: nextRow(next), brightness: MID }
+    const count = this.pictures?.list.length ?? 0
+    if (count) return { text: `tap: see ${count === 1 ? 'the picture' : `${count} pictures`}   ·   hold to talk`, brightness: DIM }
     return { text: 'hold to talk   ·   tap+hold: hands-free', brightness: DIM }
   }
 
@@ -1541,7 +1653,10 @@ export class GlassesController {
       ...this.barBoxes(bar, rowY(1), rowsH(rows)),
       { slot: 'status', x: 0, y: rowY(1 + rows), w: FULL_W, h: rowsH(1), text: fitWidth(status.text, FULL_W - 4), brightness: status.brightness },
     ], fitMenu(
-      [...this.voiceMenu(), ...this.alertMenu(), ...this.undoMenu(), ...(canOperate && busy ? [stopItem()] : []), ...this.waitingMenu(), ...this.readMenu()],
+      [
+        ...this.voiceMenu(), ...this.alertMenu(), ...this.undoMenu(), ...(canOperate && busy ? [stopItem()] : []), ...this.waitingMenu(),
+        ...(this.pictures?.list.length ? [[MENU_PICTURES, 'View pictures'] as [number, string]] : []), ...this.readMenu(),
+      ],
       this.quickMenu(),
       [...(canOperate ? [settleItem()] : []), ...this.pinMenu(thread)],
     ))
@@ -2667,6 +2782,7 @@ export class GlassesController {
     if (event.menuItemClickEvent) {
       const item = event.menuItemClickEvent.itemID ?? -1
       this.rememberPick(item)
+      this.stopOpening()
       if (item === MENU_CANCEL_SEND) {
         if (this.hold) this.hold.cancel()
         // The hold of tap-then-hold has usually cancelled it already; keep that notice.
@@ -2721,7 +2837,13 @@ export class GlassesController {
       } else if (item === MENU_NEW_PAGE) {
         void this.openCompose('page')
       } else if (item === MENU_RECORD) {
+        // A message about a picture goes to its thread, which shows how it is going.
+        if (this.screen === 'image') void this.closePictures()
         void this.startHandsFree()
+      } else if (item === MENU_PICTURES) {
+        this.openPictures(false)
+      } else if (item === MENU_SWAP) {
+        this.viewer?.swap()
       } else if (item === MENU_SEND_NOW) {
         void this.stopAndSend()
       } else if (item === MENU_HEAR) {
@@ -2731,6 +2853,7 @@ export class GlassesController {
       }
       return
     }
+    if (!any(T.CLICK_EVENT)) this.stopOpening()
     const way = text === T.SCROLL_TOP_EVENT ? 'up' : text === T.SCROLL_BOTTOM_EVENT ? 'down' : null
     const repeat = way !== null && swipes.repeat(way, Date.now())
     // While a send is counting down: a swipe sends now; tap, then hold cancels. The tap stops the clock
@@ -2775,6 +2898,7 @@ export class GlassesController {
       // While reading aloud, the first double tap only stops the voice; the next one goes back.
       else if (speaker.busy) speaker.stop()
       else if (this.screen === 'answer') void this.closeAnswer()
+      else if (this.screen === 'image') void this.closePictures()
       else if (this.screen === 'thread') void this.closeThread()
       else if (this.screen === 'compose') { this.screen = 'list'; void this.renderList() }
       else if (this.armed) { this.armed = null; void this.renderList() }
@@ -2791,6 +2915,8 @@ export class GlassesController {
       this.latched = false // holding to continue a paused hands-free recording goes back to push-to-talk
       if (this.screen === 'list' && this.page && isThreadPage(this.page)) void this.startRecording()
       else if (this.screen === 'list') { if (this.page === 'pinned' || this.scope) this.jumpToTop() }
+      // Talking about the picture: its thread shows the recording.
+      else if (this.screen === 'image') { void this.closePictures(); void this.startRecording() }
       else void this.startRecording()
       return
     }
@@ -2838,9 +2964,11 @@ export class GlassesController {
         this.composeField = fields[(at + 1) % fields.length]
         void this.renderCompose()
       }
-      // Tap in a thread: answer what the agent is asking, or jump back to the newest message.
+      else if (this.screen === 'image') this.viewer?.tap()
+      // Tap in a thread: answer what the agent is asking, jump back to the newest message, or look at the pictures.
       else if (this.screen === 'thread') {
         if (this.scroll.following && this.live.requests[0]) void this.openAnswer(this.live.requests[0])
+        else if (this.scroll.following && this.pictures?.list.length) this.openPictures(true)
         else { this.scroll = jumpToBottom(this.scroll); void this.renderThread() }
       }
       return
@@ -2865,6 +2993,7 @@ export class GlassesController {
         this.pageTop = Math.max(0, this.pageTop + (by === 'page' ? pageStep : up ? -1 : 1))
         void this.renderList()
       } else if (this.screen === 'list') this.moveCursor(up ? -1 : 1)
+      else if (this.screen === 'image') this.viewer?.swipe(up ? -1 : 1)
       else if (this.screen === 'answer' && this.answer) { this.answer.cursor += up ? -1 : 1; void this.renderAnswer() }
       else if (this.screen === 'compose' && !this.recorder.busy && !this.sending) {
         const fields = this.composeFields()

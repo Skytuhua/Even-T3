@@ -1,4 +1,5 @@
 import type { Net } from '../net'
+import { expandIds } from './ids'
 import { pairingScopes, type PairPermissions, type PairingTarget } from './pairing'
 import type { Session } from './session'
 import type { ShellSnapshot, ThreadBounded } from './types'
@@ -79,7 +80,7 @@ export async function fetchThread(net: Net, session: Session, threadId: string):
   const init: RequestInit = { headers: headers(session), cache: 'no-store' }
   let response = await net.fetch(url, init)
   if (response.status === 304) response = await net.fetch(`${url}&fresh=${Date.now()}`, init)
-  return json<ThreadBounded>(response)
+  return expandIds(await json<ThreadBounded>(response))
 }
 
 export async function mintSocketTicket(net: Net, session: Session): Promise<string> {
@@ -92,16 +93,18 @@ export async function mintSocketTicket(net: Net, session: Session): Promise<stri
 }
 
 /**
- * The upload target has to be a path on the paired origin. String-joining the origin and a
- * server-supplied URL would let `@other-host` send the recording somewhere else.
+ * An address the server gives has to be a path on the paired origin. String-joining the origin and a
+ * server-supplied URL would let `@other-host` send the recording, or the request, somewhere else.
  */
-export function uploadUrl(origin: string, relativeUrl: string): string {
+export function serverUrl(origin: string, relativeUrl: string, refused: string): string {
   const base = new URL(origin)
   const pathOnly = relativeUrl.startsWith('/') && !relativeUrl.startsWith('//') && !/[\s\\@]/.test(relativeUrl) && !relativeUrl.includes('://')
   const target = pathOnly ? new URL(relativeUrl, base) : null
-  if (!target || target.origin !== base.origin) throw new Error('Audio upload was rejected.')
+  if (!target || target.origin !== base.origin) throw new Error(refused)
   return target.toString()
 }
+
+export const uploadUrl = (origin: string, relativeUrl: string) => serverUrl(origin, relativeUrl, 'Audio upload was rejected.')
 
 export async function uploadAttachment(net: Net, session: Session, relativeUrl: string, bytes: Uint8Array): Promise<void> {
   const response = await net.fetch(uploadUrl(session.origin, relativeUrl), { method: 'POST', body: bytes as BodyInit })

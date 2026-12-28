@@ -53,9 +53,20 @@ export interface ThreadMessage {
   createdBy?: 'user' | 'agent' | 'system' | string
   /** The thread that sent it, for agent-to-agent messages. */
   senderThreadId?: string
+  /** Images and files sent with it. */
+  attachments?: MessageAttachment[]
+}
+
+export interface MessageAttachment {
+  type: 'image' | 'file' | string
+  id: string
+  name: string
+  mimeType: string
+  sizeBytes?: number
 }
 
 export interface ThreadBounded {
+  ids?: unknown
   projection: { messages: ThreadMessage[] }
 }
 

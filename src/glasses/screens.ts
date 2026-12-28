@@ -1,6 +1,7 @@
 import { tableRows } from './tables'
 import { isDenyDecision } from './decisions'
 import { charWidth, fitWidth, LINE_PX, SAFETY_PX, textWidth, wrapWidth } from './font'
+import { imageMarks } from '../images/find'
 import { FIT_NOTE_START, type ListField } from '../settings'
 import type { Glance } from '../t3/machine'
 import { byGroup, byProject, coordinatorOf, isAsking, isBusy, NO_PROJECT, type GroupOfThreads } from '../t3/pinned'
@@ -341,7 +342,7 @@ export function formatClock(date: Date, format: 'off' | '12h' | '24h'): string {
 
 /** Strips markdown markers the glasses can't render. */
 export function plainText(markdown: string): string {
-  return tableRows(markdown)
+  return imageMarks(tableRows(markdown))
     .replace(/```[a-z]*\n?/gi, '')
     .replace(/^#{1,6}\s+/gm, '')
     .replace(/\*\*(.+?)\*\*/g, '$1')
@@ -357,7 +358,7 @@ const VOICE_PREFIX = 'Voice message from my Even G2 glasses'
  * What a message shows on the glasses. For your own messages, the note added after what you said is
  * hidden: `note` is the one in use now, and notes that start like the default are hidden too.
  */
-export function displayText(message: Pick<ThreadMessage, 'role' | 'text'>, note = ''): string {
+export function displayText(message: Pick<ThreadMessage, 'role' | 'text' | 'attachments'>, note = ''): string {
   if (message.role !== 'user') return plainText(message.text).trim()
   if (message.text.startsWith(VOICE_PREFIX)) return '(voice message)'
   let text = message.text
@@ -365,7 +366,8 @@ export function displayText(message: Pick<ThreadMessage, 'role' | 'text'>, note 
   if (at >= 0) text = text.slice(0, at)
   const old = text.indexOf(`\n\n${FIT_NOTE_START}`)
   if (old >= 0) text = text.slice(0, old)
-  return plainText(text).trim()
+  const images = (message.attachments ?? []).filter(a => a.mimeType.startsWith('image/')).map(a => `[image: ${a.name}]`)
+  return [plainText(text).trim(), ...images].filter(Boolean).join(' ')
 }
 
 /**

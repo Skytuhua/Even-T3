@@ -377,7 +377,7 @@ describe('Machines', () => {
     expect(fleet.state.machines).toEqual([])
     pair('good-code')
     await saved(() => expect(fleet.state.machines.map(m => m.label)).toEqual(['Box']))
-    expect(exchange).toHaveBeenLastCalledWith('good-code', 'orchestration:read orchestration:operate relay:read')
+    expect(exchange).toHaveBeenLastCalledWith('good-code', 'orchestration:read orchestration:operate filesystem:read relay:read')
   })
 
   it('says what to check when the address cannot be reached', async () => {
@@ -396,7 +396,7 @@ describe('Machines', () => {
     const writeText = vi.fn().mockRejectedValueOnce(new Error('denied')).mockResolvedValue(undefined)
     vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
     fireEvent.click(screen.getByText('Copy'))
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith('t3 auth pairing create --scope orchestration:read --scope orchestration:operate --scope relay:read'))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith('t3 auth pairing create --scope orchestration:read --scope orchestration:operate --scope filesystem:read --scope relay:read'))
     expect(screen.queryByText('Copied')).toBeNull()
     fireEvent.click(screen.getByText('Copy'))
     await screen.findByText('Copied')

@@ -1,6 +1,8 @@
 import type { Net } from '../net'
 import { applyEvent, currentStep, type PendingRequest, fromSnapshot as liveFromSnapshot, type ThreadEvent, type ThreadLive } from './activity'
+import { loadImage, toolImageCount } from './assets'
 import { AuthError, fetchThread } from './http'
+import type { ThreadImage } from '../images/find'
 import {
   DIAGNOSTICS_SCOPE, emptyInsights, hasScope, PROVIDERS_SCOPE, readHost, readLimits, readScheduled, readUsage,
   runTaskNow, setTaskEnabled, useResetCredit, type Insights,
@@ -96,6 +98,13 @@ const NO_ANSWER = 'Cannot reach T3, and this is not kept on the phone.'
  * an error instead would be shown, as the speaker passes on a failed source even when it is old.
  */
 const OVERTAKEN: SpeechAudio = { url: '', rate: 1 }
+
+/** A `data:` picture's bytes. Decoded here: the glasses app may not fetch such an address. */
+function dataBlob(uri: string): Blob {
+  const comma = uri.indexOf(',')
+  const bytes = Uint8Array.from(atob(uri.slice(comma + 1).replace(/\s/g, '')), c => c.charCodeAt(0))
+  return new Blob([bytes], { type: uri.slice(5, comma).split(';')[0] })
+}
 
 /** One paired T3 server: its live thread feed, plus everything we ask of it. */
 export class Machine {
@@ -375,6 +384,17 @@ export class Machine {
     const entry = { restart, close: () => reader.close() }
     this.readers.add(entry)
     return { close: () => { this.readers.delete(entry); entry.close() } }
+  }
+
+  /** A picture's bytes, from this machine or from the message it is written in. */
+  image({ source }: ThreadImage): Promise<Blob> {
+    if (source._tag === 'data') return Promise.resolve(dataBlob(source.uri))
+    return this.guard(() => loadImage(this.net, this.session, source, this.record.label))
+  }
+
+  /** How many pictures a finished tool returned. */
+  toolImages(threadId: string, itemId: string): Promise<number> {
+    return toolImageCount(this.net, this.session, threadId, itemId)
   }
 
   /** T3's suggested next message for a thread, as it changes. Quiet when the server has them off. */

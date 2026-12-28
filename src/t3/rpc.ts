@@ -5,7 +5,7 @@ import type { Session } from './session'
 interface Exit {
   _tag: 'Success' | 'Failure'
   value?: unknown
-  cause?: Array<{ _tag: string; error?: { message?: string }; defect?: unknown }>
+  cause?: Array<{ _tag: string; error?: { _tag?: string; message?: string }; defect?: unknown }>
 }
 
 /** Some servers take several seconds to accept a socket (a busy remote box over Tailscale). */
@@ -18,6 +18,14 @@ export class SocketBlockedError extends Error {
   constructor(origin: string) {
     super(`Can't open a live connection to ${new URL(origin).host}. Pair it by its https address.`)
     this.name = 'SocketBlockedError'
+  }
+}
+
+/** The server answered a request with an error. */
+export class RpcError extends Error {
+  constructor(message: string, /** Its kind of error, such as `EnvironmentAuthorizationError`. */ readonly tag?: string) {
+    super(message)
+    this.name = 'RpcError'
   }
 }
 
@@ -100,7 +108,7 @@ class RpcConnection {
     this.pending.delete(id)
     clearTimeout(waiter.timer)
     if (frame.exit._tag === 'Success') waiter.resolve(frame.exit.value)
-    else waiter.reject(new Error(failureMessage(frame.exit)))
+    else waiter.reject(new RpcError(failureMessage(frame.exit), frame.exit.cause?.find(part => part.error?._tag)?.error?._tag))
     this.scheduleIdle()
   }
 

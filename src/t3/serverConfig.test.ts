@@ -24,4 +24,15 @@ describe('parseServerConfig', () => {
     ] })
     expect(config.models.map(m => m.slug)).toEqual(['ok'])
   })
+
+  it('starts on the first provider that works until a default is picked in T3', () => {
+    const providers = [
+      { instanceId: 'broken', status: 'error', models: [{ slug: 'x' }] },
+      { instanceId: 'claude', status: 'ready', models: [{ slug: 'small' }, { slug: 'big', isDefault: true }] },
+      { instanceId: 'codex', status: 'ready', models: [{ slug: 'gpt' }] },
+    ]
+    expect(parseServerConfig({ providers, settings: { defaultModelSelection: null } }).defaultModel).toEqual({ instanceId: 'claude', model: 'big' })
+    expect(parseServerConfig({ providers, settings: { defaultModelSelection: { instanceId: 'codex', model: 'gpt' } } }).defaultModel).toEqual({ instanceId: 'codex', model: 'gpt' })
+    expect(parseServerConfig({ providers: [] }).defaultModel).toBeNull()
+  })
 })
