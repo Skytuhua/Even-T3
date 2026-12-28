@@ -1795,8 +1795,9 @@ export class GlassesController {
     const side = rows.length > 1 ? `${cursor + 1} of ${rows.length}` : ''
     const say = (text: string): Status => this.bottomLine({ text, brightness: DIM, ...(side ? { side } : {}) })
     if (rows[cursor]?.key === MORE_KEY) return say('tap: read')
-    if (a.request.kind === 'approval') return say('tap: choose · hold: talk · double tap: thread')
-    const back = a.q ? 'double tap: back' : 'double tap: thread'
+    // Not all of it fits above the answers: the way to the rest is one swipe up from the first.
+    const back = !cursor && rows.at(-1)?.key === MORE_KEY ? 'swipe up: read all' : a.q ? 'double tap: back' : 'double tap: thread'
+    if (a.request.kind === 'approval') return say(`tap: choose · hold: talk · ${back}`)
     if (!a.request.questions[a.q].multiSelect) return say(`tap: choose · hold: say it · ${back}`)
     return say(`tap: ${rows[cursor]?.key === DONE_KEY ? (a.q < a.request.questions.length - 1 ? 'next question' : 'send') : 'tick'} · hold: say it · ${back}`)
   }

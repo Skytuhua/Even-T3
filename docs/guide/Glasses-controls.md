@@ -50,7 +50,7 @@ After you settle a thread, the menu offers **Undo settle** for six seconds.
 | Hold | Answers a question in your own words. On an approval, talks to the thread instead |
 | Double tap | Back to the question before, or to the thread |
 
-If a question is too long for the screen, the last choice is **Read all of it**. This screen has no menu, because the tap that opens it would already answer.
+If a question is too long for the screen, swipe up once: the last choice is **Read all of it**. This screen has no menu, because the tap that opens it would already answer.
 
 When you are done, double tap. The next thread that needs you is then in the box.
 
