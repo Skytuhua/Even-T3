@@ -493,12 +493,12 @@ export class Machine {
    * Speech to text on this machine's T3 server. Returns the words heard (may be empty), or null when
    * the server cannot transcribe: the caller then sends the WAV for the agent to transcribe.
    */
-  async transcribe(pcm16: Uint8Array): Promise<string | null> {
+  async transcribe(pcm16: Uint8Array, language = 'en'): Promise<string | null> {
     if (this.noTranscription) return null
     try {
       // Long messages take longer to transcribe: a minute, plus the length of the audio.
       const audioMs = (pcm16.byteLength / BYTES_PER_SECOND) * 1000
-      return await this.guard(() => transcribe(this.net, this.session, pcm16, 60_000 + audioMs))
+      return await this.guard(() => transcribe(this.net, this.session, pcm16, 60_000 + audioMs, language))
     } catch (error) {
       if (error instanceof AuthError) throw error
       if (error instanceof TranscribeError && error.reason === 'unsupported') this.noTranscription = true

@@ -12,6 +12,8 @@ import { followTop, lineMap, offsetAtLine, type LineOf } from './follow'
 import { Recorder } from '../audio/recorder'
 import { AUDIO_PROBLEM_TEXT, audioProblem, durationMs, peak, pcm16ToWav } from '../audio/wav'
 import type { Fleet, FleetState } from '../fleet'
+import type { LiveWords } from '../voice/dictation'
+import { keyTerms } from '../voice/terms'
 import { onShow } from '../images/onShow'
 import { BLANK, TILES, VIEW_H } from '../images/raster'
 import { ThreadImages } from '../images/threadImages'
@@ -46,6 +48,9 @@ import { fitMenu, lastPickFirst, listActionItems, listMenu, MENU_SETTLE, MENU_SN
 import { snoozeUntilTomorrow } from '../t3/threadActions'
 
 type Sdk = typeof import('@evenrealities/even_hub_sdk')
+/** Rows at the bottom of a screen that the words you are saying may take. */
+const SPOKEN_ROWS = 4
+
 type Screen = 'status' | 'list' | 'thread' | 'compose' | 'answer' | 'image'
 /** A voice message: the words the T3 server heard, or the WAV for the agent to transcribe. */
 type Voice = { text: string } | { wav: Uint8Array }
@@ -289,6 +294,8 @@ export class GlassesController {
   private viewerTimer: ReturnType<typeof setTimeout> | undefined
   private recorder: Recorder
   private sending = false
+  /** The words of the message being spoken, as Deepgram hears them. */
+  private spoken: LiveWords | null = null
   /** What the server heard in the voice message being sent, shown during the countdown. */
   private heard: string | null = null
   /** The countdown is over but the server is still turning the speech into text. */
@@ -432,6 +439,11 @@ export class GlassesController {
     this.fleet.subscribe(state => void this.onFleet(state))
     this.fleet.setOpenHandler((machineId, threadId) => this.openFromPhone(machineId, threadId))
     speaker.onChange(() => this.onSpeaker())
+    this.fleet.dictation.onChange(() => {
+      const { problem } = this.fleet.dictation
+      // Short, to fit the header; the phone says what to do about it.
+      if (problem) this.showAlert({ text: problem.reason === 'credit' ? 'Deepgram: no credit' : 'Deepgram: check key', key: 'deepgram' })
+    })
     // One clock drives timers, the activity spinner and the record meter. It only redraws what changed.
     setInterval(() => { this.tick++; this.refreshInsights(); void this.refresh() }, 1000)
     await this.onFleet(this.fleet.state)
@@ -949,7 +961,11 @@ export class GlassesController {
   private drawPage(kind: string, left: string, lines: PageLine[], selected: string | null, status: { text: string; brightness: number }, menu: Array<[number, string]>, image?: ImageSlot) {
     const cursorLine = selected ? lines.findIndex(l => l.select === selected) : -1
     this.pageTop = pageWindow(lines, this.pageTop, PAGE_ROWS, cursorLine)
-    const shown = lines.slice(this.pageTop, this.pageTop + PAGE_ROWS)
+    const spoken = this.spokenRows()
+    const at = lines.slice(this.pageTop, this.pageTop + PAGE_ROWS)
+    const blank: PageLine = { text: '' }
+    // What you are saying takes the bottom of the page.
+    const shown = spoken.length ? [...at, ...Array<PageLine>(PAGE_ROWS - at.length).fill(blank)].slice(0, PAGE_ROWS - spoken.length - 1).concat(blank, spoken.map(text => ({ text }))) : at
     const bar = scrollbar(lines.length, this.pageTop, PAGE_ROWS)
     const width = image ? image.x - 8 : FULL_W - (bar.thumb ? BAR_W + 4 : 0)
     const chosen = (l: PageLine) => selected !== null && l.select === selected
@@ -1626,6 +1642,9 @@ export class GlassesController {
     this.scroll = contentChanged(this.scroll, lines.length, rows)
     const reading = this.followThread(lines, spans, rows)
     const view = visible(lines, this.scroll, rows)
+    // What you are saying takes the bottom of the chat, wherever you have scrolled to.
+    const spoken = this.spokenRows()
+    if (spoken.length) view.lines = [...view.lines, ...(view.lines.length < rows ? Array<string>(rows - view.lines.length).fill('') : [])].slice(spoken.length + 1).concat('', spoken)
     // The line being read is bright; the rest steps down so it stands out.
     const viewStart = Math.max(0, lines.length - this.scroll.fromBottom - view.lines.length)
     const at = reading === null ? -1 : reading - viewStart
@@ -1710,12 +1729,14 @@ export class GlassesController {
     const { dim, bright } = choiceLayers(view.rows, a.cursor, a.top, visibleRows)
     const side = alignRight(view.side, TITLE_SIDE_W + 60 - 6)
     const hint = this.answerHint()
+    // What you are saying takes the place of the options.
+    const spoken = this.spokenRows(visibleRows)
     return this.draw(`answer:${a.request.requestId}:${a.q}:${promptRows}`, [
       { slot: 'head', x: 0, y: rowY(0), w: FULL_W - TITLE_SIDE_W - 60, h: rowsH(1), text: fitWidth(view.head, FULL_W - TITLE_SIDE_W - 68), brightness: BRIGHT },
       { slot: 'side', x: FULL_W - TITLE_SIDE_W - 60, y: rowY(0), w: TITLE_SIDE_W + 60, h: rowsH(1), text: side, brightness: DIM },
       ...(promptRows ? [{ slot: 'prompt' as const, x: 0, y: rowY(1), w: FULL_W, h: rowsH(promptRows), text: view.prompt.join('\n'), brightness: MID }] : []),
-      { slot: 'body', x: 0, y: rowY(first), w: FULL_W, h: rowsH(visibleRows), text: dim, brightness: 1 },
-      { slot: 'selected', x: 0, y: rowY(first), w: FULL_W, h: rowsH(visibleRows), text: bright, brightness: BRIGHT },
+      { slot: 'body', x: 0, y: rowY(first), w: FULL_W, h: rowsH(visibleRows), text: spoken.length ? '' : dim, brightness: 1 },
+      { slot: 'selected', x: 0, y: rowY(first), w: FULL_W, h: rowsH(visibleRows), text: spoken.length ? spoken.join('\n') : bright, brightness: BRIGHT },
       { slot: 'status', x: 0, y: rowY(ROWS_TOTAL - 1), w: FULL_W, h: rowsH(1), text: fitWidth(hint.text, FULL_W - 4), brightness: hint.brightness },
     ])
   }
@@ -1890,11 +1911,13 @@ export class GlassesController {
       ...(this.composeKind === 'page'
         ? ['Say what this page should show, and how often', 'it should update. A thread builds it and keeps it fresh.']
         : ['Hold the touchpad and say what you want.', 'Release to start the thread.']),
-    ].map(line => fitWidth(line, FULL_W - 8)).join('\n')
+    ].map(line => fitWidth(line, FULL_W - 8))
+    const spoken = this.spokenRows()
+    if (spoken.length) body.splice(body.indexOf('') + 1, Infinity, ...spoken)
     return this.draw('compose', [
       { slot: 'head', x: 0, y: rowY(0), w: FULL_W, h: rowsH(1), text: this.composeKind === 'page' ? '+ New page' : '+ New thread', brightness: BRIGHT },
       { slot: 'status', x: 0, y: rowY(1), w: FULL_W, h: rowsH(1), text: this.recorder.busy || this.sending || this.hold || this.notice ? status.text : fields.length > 1 ? `swipe to change · tap: ${fields.join('/')}` : 'swipe to change project · double tap back', brightness: this.recorder.busy || this.sending || this.hold || this.notice ? status.brightness : DIM },
-      { slot: 'body', x: 0, y: rowY(3), w: FULL_W, h: rowsH(7), text: body, brightness: MID },
+      { slot: 'body', x: 0, y: rowY(3), w: FULL_W, h: rowsH(7), text: body.join('\n'), brightness: MID },
     ], this.voiceMenu())
   }
 
@@ -2431,12 +2454,49 @@ export class GlassesController {
     this.voiceMachine()?.warm()
     this.clearNotice()
     if (!resuming) this.levels = Array.from({ length: LEVEL_SLOTS }, () => levelGlyph(0))
+    this.listen(resuming)
     const pending = this.refresh()
     const ok = await this.recorder.start(this.sdk.AudioInputSource.Glasses as AudioSource)
     await pending
-    if (!ok) return this.showNotice('Mic unavailable. Check the Even app permissions.')
+    if (!ok) {
+      if (this.recorder.paused) this.spoken?.end()
+      else this.stopListening()
+      return this.showNotice('Mic unavailable. Check the Even app permissions.')
+    }
     if (this.recorder.releasedWhileOpening) return this.finishRecording()
     await this.refresh()
+  }
+
+  /** Has Deepgram write down what is about to be said, when a key is set. Without one, words come after you let go. */
+  private listen(resuming: boolean) {
+    const { dictation } = this.fleet
+    if (!resuming) this.stopListening()
+    if (!dictation.ready) return
+    // A message begun without it cannot be completed by it.
+    if (resuming && !this.spoken) return
+    this.spoken ??= dictation.listen(this.voiceTerms(), () => this.scheduleRender())
+    this.spoken.begin()
+  }
+
+  private stopListening() {
+    this.spoken?.cancel()
+    this.spoken = null
+  }
+
+  /** Names that may come up in the message: the thread it goes to, its project, and the other projects and threads there. */
+  private voiceTerms(): string[] {
+    const machine = this.voiceMachine()
+    const { current } = this
+    const there = this.threads.filter(t => t.machineId === machine?.id).slice(0, 10)
+    return keyTerms([...(current ? [current.project] : []), ...(machine?.projects() ?? []).map(p => p.title)], [...(current ? [current.title] : []), ...there.map(t => t.title)])
+  }
+
+  /** The words so far as rows for the bottom of a screen, the newest last. Empty when there are none. */
+  private spokenRows(rows = SPOKEN_ROWS): string[] {
+    const text = this.recorder.busy ? this.spoken?.text : ''
+    if (!text) return []
+    const lines = wrapWidth(text, TEXT_W)
+    return lines.length > rows ? [`…${lines.at(-rows)}`, ...lines.slice(1 - rows)] : lines
   }
 
   /** The machine a voice message on this screen goes to. */
@@ -2472,9 +2532,10 @@ export class GlassesController {
     this.reviewed = null
     const recording = await this.recorder.release()
     if (!recording) return this.refresh()
+    const spoken = this.takeSpoken()
     // Nothing is uploaded unless it is audible speech.
     const problem = audioProblem(recording.pcm)
-    if (problem) return this.showNotice(AUDIO_PROBLEM_TEXT[problem])
+    if (problem) { spoken?.cancel(); return this.showNotice(AUDIO_PROBLEM_TEXT[problem]) }
     const ms = durationMs(recording.pcm)
 
     const wav = pcm16ToWav(recording.pcm)
@@ -2484,7 +2545,7 @@ export class GlassesController {
     let said: string | null | undefined
     this.heard = null
     const known = reviewed?.machine === machine && reviewed?.bytes === recording.pcm.length ? reviewed.words : null
-    const words = (known ?? this.wordsFor(machine, recording.pcm))
+    const words = (known ?? this.wordsFor(machine, recording.pcm, spoken))
       .then(text => {
         said = text
         if (this.hold || this.sending) { this.heard = text || null; void this.refresh() }
@@ -2659,7 +2720,11 @@ export class GlassesController {
 
   /** Keeps what was said; the user can continue, send, or discard. */
   private async pauseRecording() {
-    if (await this.recorder.pause()) await this.refresh()
+    const paused = await this.recorder.pause()
+    // Whether it kept anything or not, the microphone is off now.
+    if (this.recorder.paused) this.spoken?.end()
+    else if (!this.recorder.busy) this.stopListening()
+    if (paused) await this.refresh()
   }
 
   private get reviews() { return this.fleet.state.settings.reviewBeforeSend }
@@ -2685,14 +2750,30 @@ export class GlassesController {
     const machine = this.voiceMachine()
     const pcm = this.recorder.captured()
     if (this.reviewed?.machine === machine && this.reviewed?.bytes === pcm.length) return this.reviewed.words
-    const words = this.wordsFor(machine, pcm)
+    const words = this.wordsFor(machine, pcm, this.spoken)
     this.reviewed = { machine, bytes: pcm.length, words, audio: new SpeechCache(new MemoryStore()) }
     return words
   }
 
-  private wordsFor(machine: Machine | undefined, pcm: Uint8Array): Promise<string | null> {
-    if (!this.fleet.state.settings.transcribeOnServer || !machine || audioProblem(pcm)) return Promise.resolve(null)
-    return machine.transcribe(pcm).catch(() => null)
+  /** The recording is over: whoever sends it takes its words along. */
+  private takeSpoken(): LiveWords | null {
+    const { spoken } = this
+    this.spoken = null
+    return spoken
+  }
+
+  /**
+   * The words in a recording: those heard live; else from Deepgram, given all of it at once; else from the
+   * T3 machine. Null when none of them can, and the agent gets the recording.
+   */
+  private async wordsFor(machine: Machine | undefined, pcm: Uint8Array, spoken: LiveWords | null): Promise<string | null> {
+    if (audioProblem(pcm)) return null
+    const { dictation, state: { settings } } = this.fleet
+    const terms = this.voiceTerms()
+    const heard = (await spoken?.words(pcm.length)) ?? (dictation.ready ? await dictation.transcribe(pcm, terms) : null)
+    if (heard !== null) return heard
+    if (!settings.transcribeOnServer || !machine) return null
+    return machine.transcribe(pcm, settings.voiceLanguage).catch(() => null)
   }
 
   /** Reads back what the server heard, or plays the recording itself when there are no words for it. */
@@ -2746,6 +2827,7 @@ export class GlassesController {
     this.finished = false
     this.stopHearing()
     this.reviewed = null
+    this.stopListening()
     await this.recorder.cancel()
     if (reason) await this.showNotice(reason, 2500)
     else await this.refresh()
@@ -2757,7 +2839,9 @@ export class GlassesController {
     const { OsEventTypeList: T } = this.sdk
     if (event.audioEvent) {
       const chunk = new Uint8Array(event.audioEvent.audioPcm)
+      const kept = this.recorder.recording
       this.recorder.push(chunk)
+      if (kept) this.spoken?.push(chunk)
       if (this.recorder.recording) {
         this.levels = [...this.levels.slice(1 - LEVEL_SLOTS), levelGlyph(peak(chunk))]
         this.scheduleRender()

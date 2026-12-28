@@ -50,7 +50,7 @@ export class TranscribeError extends Error {
 }
 
 /** Returns the words heard (possibly empty). Throws AuthError, or TranscribeError for anything else. */
-export async function transcribe(net: Net, session: Session, pcm16: Uint8Array, timeoutMs = TRANSCRIBE_TIMEOUT_MS): Promise<string> {
+export async function transcribe(net: Net, session: Session, pcm16: Uint8Array, timeoutMs = TRANSCRIBE_TIMEOUT_MS, language = TRANSCRIBE_OPTIONS.speechLanguage): Promise<string> {
   if (!canOperate(session)) throw new TranscribeError('unsupported', 'Read-only pairing.')
   if (audioProblem(pcm16)) return ''
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -62,7 +62,7 @@ export async function transcribe(net: Net, session: Session, pcm16: Uint8Array, 
       net.fetch(`${session.origin}/api/voice/transcribe`, {
         method: 'POST',
         headers: { authorization: `Bearer ${session.accessToken}`, 'content-type': 'application/octet-stream' },
-        body: transcribeBody(pcm16) as BodyInit,
+        body: transcribeBody(pcm16, { ...TRANSCRIBE_OPTIONS, speechLanguage: language }) as BodyInit,
       }),
       timeout,
     ])

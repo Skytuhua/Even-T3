@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FakeAudio } from '../../test/fakeAudio'
+import { fakeDeepgram } from '../../test/fakeDeepgram'
 import { network, NOW, t3Server } from '../../test/t3Server'
 import { speaker } from '../audio/speaker'
 import { speechCache } from '../audio/speechCache'
@@ -50,6 +51,60 @@ afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
+})
+
+describe('Seeing your words as you speak', () => {
+  /** The Voice tab, with Deepgram on the network. */
+  async function openVoice() {
+    const deepgram = fakeDeepgram()
+    fleet = new Fleet(deepgram.net, memoryStore(), 'test')
+    await fleet.init()
+    await fleet.startDemo()
+    render(<App fleet={fleet} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Voice' }))
+    return deepgram
+  }
+  const enter = (key: string) => {
+    fireEvent.change(screen.getByLabelText('Deepgram API key'), { target: { value: key } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save and test' }))
+  }
+
+  it('tests a key before keeping it, and turns on reviewing', async () => {
+    await openVoice()
+    expect(screen.getByLabelText('Deepgram API key').getAttribute('type')).toBe('password')
+    enter('wrong')
+    expect((await screen.findByRole('status')).textContent).toContain('refused the key')
+    expect(fleet.dictation.hasKey).toBe(false)
+    enter('good-key')
+    await saved(() => expect(screen.getByRole('status').textContent).toContain('It works'))
+    expect(screen.getByText('Key ending in -key')).toBeTruthy()
+    expect(document.body.textContent).not.toContain('good-key')
+    expect(fleet.state.settings.reviewBeforeSend).toBe(true)
+  })
+
+  it('says when only live speech is blocked, or the credit ran out', async () => {
+    const { state } = await openVoice()
+    state.refuse = true
+    enter('good-key')
+    await saved(() => expect(screen.getByRole('status').textContent).toContain('blocks live speech'))
+    state.status = 402
+    fireEvent.click(screen.getByRole('button', { name: 'Test' }))
+    await saved(() => expect(screen.getByRole('status').textContent).toContain('out of credit'))
+  })
+
+  it('changes the language, turns off, and forgets the key', async () => {
+    await openVoice()
+    enter('good-key')
+    await screen.findByText('Key ending in -key')
+    await choose('I speak', 'Spanish')
+    await saved(() => expect(fleet.state.settings.voiceLanguage).toBe('es'))
+    fireEvent.click(screen.getByRole('switch', { name: 'Show words while I speak' }))
+    await screen.findByText('Off: nothing is sent to Deepgram.')
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0])
+    fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }))
+    await screen.findByLabelText('Deepgram API key')
+    expect(fleet.dictation.hasKey).toBe(false)
+  })
 })
 
 describe('Voice', () => {

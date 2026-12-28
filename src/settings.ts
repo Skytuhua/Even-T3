@@ -6,6 +6,14 @@ import type { Store } from './t3/session'
 export type RuntimeMode = 'approval-required' | 'auto-accept-edits' | 'auto' | 'full-access'
 
 /** Where new threads are created and how they run. Edited on the phone, never on the glasses. */
+/** Languages Deepgram's model writes out, the ones you are likeliest to look for. */
+export const VOICE_LANGUAGES = [
+  ['en', 'English'], ['es', 'Spanish'], ['fr', 'French'], ['de', 'German'], ['pt', 'Portuguese'], ['it', 'Italian'], ['nl', 'Dutch'],
+  ['sv', 'Swedish'], ['da', 'Danish'], ['no', 'Norwegian'], ['fi', 'Finnish'], ['pl', 'Polish'], ['cs', 'Czech'], ['uk', 'Ukrainian'],
+  ['ru', 'Russian'], ['tr', 'Turkish'], ['el', 'Greek'], ['hi', 'Hindi'], ['id', 'Indonesian'], ['vi', 'Vietnamese'], ['ja', 'Japanese'],
+  ['ko', 'Korean'], ['zh', 'Chinese'],
+].map(([value, label]) => ({ value, label }))
+
 export interface NewThreadSettings {
   /** A project id, or 'scratch' for a "no project" thread. */
   projectId: string
@@ -70,6 +78,9 @@ export interface NewThreadSettings {
   newThreadByMachine: Record<string, NewThreadDefaults>
   /** Models starred on each machine, by machine id, in the order they were starred. The glasses step through them. */
   favoriteModels: Record<string, FavoriteModel[]>
+  /** With a Deepgram key on this phone: show the words while you speak. Off, only your T3 machine is used. */
+  liveVoice: boolean
+  voiceLanguage: string
   /** Show bright pictures, like a white web page, with light and dark swapped, so they don't glare. */
   invertBright: boolean
 }
@@ -383,6 +394,8 @@ export const DEFAULT_SETTINGS: NewThreadSettings = {
   readAloudMachine: '',
   newThreadByMachine: {},
   favoriteModels: {},
+  liveVoice: true,
+  voiceLanguage: 'en',
   invertBright: true,
 }
 
@@ -439,6 +452,8 @@ export function normalizeSettings(raw: unknown): NewThreadSettings {
         return [id.slice(0, 200), own]
       })),
     favoriteModels: normalizeFavorites(o.favoriteModels),
+    liveVoice: o.liveVoice !== false,
+    voiceLanguage: VOICE_LANGUAGES.some(l => l.value === o.voiceLanguage) ? (o.voiceLanguage as string) : DEFAULT_SETTINGS.voiceLanguage,
     invertBright: o.invertBright !== false,
   }
 }

@@ -11,6 +11,7 @@ import {
 } from '../../settings'
 import { chooseSpeech, isInstalled, type SpeechCatalog } from '../../t3/readAloud'
 import { useSpeaker } from '../SoundBar'
+import { LiveVoice } from './LiveVoice'
 import { GrowingTextarea, ResetButton, Row, Section, Select, ToggleRow } from '../ui'
 
 const SAMPLE = 'This is how replies from your T3 threads will sound.'
@@ -174,10 +175,12 @@ export function VoiceTab({ fleet, state }: { fleet: Fleet; state: FleetState }) 
 
   return (
     <>
+      <LiveVoice fleet={fleet} state={state} />
+
       <Section label="Voice messages">
         <ToggleRow
           label="Transcribe on my T3 machine"
-          hint="Uses the speech model on your T3 server (Settings → Voice in T3). If this is off or fails, the agent gets the recording instead."
+          hint="Used when there is no Deepgram key, or it cannot be reached. Needs a speech model in T3 (Settings → Voice). If this is off or fails, the agent gets the recording instead."
           checked={s.transcribeOnServer}
           onChange={transcribeOnServer => void fleet.updateSettings({ transcribeOnServer })}
         />

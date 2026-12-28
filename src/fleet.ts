@@ -7,6 +7,7 @@ import { canOperate } from './t3/launch'
 import { askingFirst } from './t3/pinned'
 import { DEMO_ID, DEMO_PAGE_THREAD, DemoMachine } from './t3/demo'
 import { Machine, type LinkState, type MachineRecord } from './t3/machine'
+import { Dictation } from './voice/dictation'
 import { parsePairing, permissionsOf, type PairPermissions } from './t3/pairing'
 import { linkDetails, linkOrigins, linkProblem, linkWarning, pairClient, unsupportedText } from './t3/peerLinks'
 import { pairRoutes, routeName } from './t3/routes'
@@ -91,12 +92,16 @@ export class Fleet {
   /** Why adding a linked machine last failed, by its environment ID. */
   private linkErrors = new Map<string, string>()
   private linkAdding = new Set<string>()
+  /** Words from Deepgram while you speak, once you set a key. */
+  readonly dictation: Dictation
 
   constructor(
     private readonly net: Net,
     private readonly store: Store,
     private readonly clientLabel: string,
-  ) {}
+  ) {
+    this.dictation = new Dictation(net, store, () => this.state.settings)
+  }
 
   subscribe(listener: Listener): () => void {
     this.listeners.add(listener)
@@ -122,6 +127,7 @@ export class Fleet {
 
   async init() {
     const settings = await loadSettings(this.store)
+    await this.dictation.init()
     void this.syncNotifyPrefs(settings)
     let records: MachineRecord[]
     try { records = JSON.parse((await this.store.get(MACHINES_KEY)) ?? '[]') } catch { records = [] }

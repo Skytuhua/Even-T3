@@ -84,6 +84,7 @@ function setup(sendDelay = 3, transcribe: () => Promise<string | null> = async (
     machine: (id: string | null | undefined) => (id ? machines[id] : undefined),
     get defaultMachine() { return machines[state.defaultMachineId ?? ''] },
     subscribe: () => () => {},
+    dictation: { ready: false, problem: null, onChange: () => () => {} },
     setOpenHandler: (fn: OpenHandler) => { openHandler = fn },
     updateSettings: (patch: Partial<FleetState['settings']>) => saveSettings(patch),
     updateNewThread: (machineId: string, patch: Partial<NewThreadDefaults>) => {
