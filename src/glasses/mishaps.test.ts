@@ -430,6 +430,8 @@ describe('an answer on its way', () => {
     await g.tap()
     await g.confirm()
     expect(g.text('status')).toContain('Sending…')
+    await g.down()
+    expect(g.text('selected')).toBe('Allow')
     await g.doubleTap()
     expect(g.text('selected')).toContain('Pick a charting')
     arrived()

@@ -1208,7 +1208,7 @@ export class GlassesController {
     const { thread, key, request, decisions, machine } = asked
     if (request?.kind !== 'approval' || !decisions?.allow) return void this.open(thread, { answer: true })
     if (this.armed?.kind !== 'allow' || this.armed.key !== key) { this.armed = { kind: 'allow', key }; return void this.renderDashboard() }
-    this.afterTap(() => this.renderDashboard(), () => { this.armed = null; return this.answerApproval(thread, request, machine, 'allow') })
+    this.afterTap(() => this.refresh(), () => { this.armed = null; return this.answerApproval(thread, request, machine, 'allow') })
     void this.renderDashboard()
   }
 
@@ -1281,7 +1281,7 @@ export class GlassesController {
     if (!machine?.canReset) return this.showNotice('Resetting needs providers:manage. Pair again with that scope.', 6000)
     if (this.armed?.kind !== 'reset' || this.armed.key !== key) { this.armed = { kind: 'reset', key }; return void this.renderUsage() }
     const { name, reset } = account
-    this.afterTap(() => this.renderUsage(), async () => {
+    this.afterTap(() => this.refresh(), async () => {
       this.armed = null
       await this.showNotice(`Resetting ${name}…`, 20_000)
       try {
@@ -1330,7 +1330,7 @@ export class GlassesController {
     if (!chosen) return
     if (!chosen.task.enabled) return this.showNotice('Paused. Resume it from the menu.', 3000)
     if (this.armed?.kind !== 'task' || this.armed.key !== chosen.key) { this.armed = { kind: 'task', key: chosen.key }; return void this.renderTasks() }
-    this.afterTap(() => this.renderTasks(), () => this.runTask(chosen))
+    this.afterTap(() => this.refresh(), () => this.runTask(chosen))
     void this.renderTasks()
   }
 
@@ -3392,6 +3392,7 @@ export class GlassesController {
       } else if (this.screen === 'list') this.moveCursor(up ? -1 : 1)
       else if (this.screen === 'image') this.viewer?.swipe(up ? -1 : 1)
       else if (this.screen === 'answer' && this.answer) {
+        if (this.sending) return // the box stays on the answer that is on its way
         const a = this.answer
         const view = this.answerView()!
         const { length } = this.answerRows(view)
