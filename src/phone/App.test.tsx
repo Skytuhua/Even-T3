@@ -54,6 +54,9 @@ describe('phone in demo mode', () => {
     expect(headings.slice(0, 4)).toEqual(['Needs you', 'Working', 'Pinned', 'Other threads'])
     expect(screen.getAllByText('Fix flaky checkout e2e test')).toHaveLength(1)
     expect(screen.getByText('Fix flaky checkout e2e test').closest('section')!.textContent).toContain('Working')
+    // In words, what each is doing or asking.
+    expect(screen.getByText(/^Run a command\? pnpm db:migrate/)).toBeTruthy()
+    expect(screen.getByText(/^(Reading|Running|Editing|Thinking).* · storefront$/)).toBeTruthy()
     // It can still be unpinned from there.
     expect(screen.getByRole('button', { name: 'Unpin Fix flaky checkout e2e test' })).toBeTruthy()
   })
@@ -147,6 +150,7 @@ describe('phone in demo mode', () => {
 
   it('shows minimal scopes and supports read-only pairing without submitting', async () => {
     await open()
+    fireEvent.click(screen.getByText('Use an address and a code instead'))
     const command = () => screen.getByLabelText('Pairing command').textContent
     expect(command()).toBe('t3 auth pairing create --scope orchestration:read --scope orchestration:operate --scope filesystem:read --scope relay:read')
     fireEvent.click(screen.getByText(/Pairing permissions/))

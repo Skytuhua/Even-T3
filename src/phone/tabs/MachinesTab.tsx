@@ -10,6 +10,7 @@ import { newThreadFor, projectOn, RUNTIME_MODES, sameModel, type RuntimeMode } f
 import { DEMO_ID } from '../../t3/demo'
 import { SCRATCH } from '../../t3/launch'
 import type { ServerConfig } from '../../t3/serverConfig'
+import { PairLinks } from './PairLinks'
 import { ConfirmSheet, Diagnostics, PairForm, Row, Section, Select, ToggleRow } from '../ui'
 
 /** What a new thread started from the glasses on this machine begins with. */
@@ -120,8 +121,8 @@ function LinkedMachines({ fleet, linked }: { fleet: Fleet; linked: LinkedMachine
   )
 }
 
-/** Paired machines, ones found nearby, and adding more. */
-export function MachinesTab({ fleet, state }: { fleet: Fleet; state: FleetState }) {
+/** Paired machines, ones found nearby, and adding more. `onPairing` says when pasted links are being connected, until Done. */
+export function MachinesTab({ fleet, state, onPairing }: { fleet: Fleet; state: FleetState; onPairing?: (on: boolean) => void }) {
   const [found, setFound] = useState<FoundMachine[]>([])
   useEffect(() => {
     if (!CANDIDATE_ORIGINS.length) return
@@ -147,6 +148,8 @@ export function MachinesTab({ fleet, state }: { fleet: Fleet; state: FleetState 
     void fleet.diagnose(id).then(steps => setDiag(d => ({ ...d, [id]: steps })))
   }
   const [addOpen, setAddOpen] = useState(false)
+  /** Pairing by typing an address and a code, for when there is no link to paste. */
+  const [typing, setTyping] = useState(false)
   const [expanded, setExpanded] = useState('')
   const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null)
   const closeSheet = useCallback(() => setRemoving(null), [])
@@ -161,10 +164,10 @@ export function MachinesTab({ fleet, state }: { fleet: Fleet; state: FleetState 
         </Section>
       )}
       <Section
-        label={state.machines.length + state.offMachines.length > 0 ? 'Paired with this phone' : 'Connect a machine'}
+        label={state.machines.length + state.offMachines.length > 0 ? 'Paired with this phone' : 'Connect your computers'}
         note={state.machines.length + state.offMachines.length > 0
           ? 'With both addresses paired, Tailscale is used first and T3 Connect when it is out of reach.'
-          : 'Use the machine’s Tailscale address (ends in .ts.net) for private access, or its T3 Connect address (ends in .t3coderelay.com).'}
+          : 'A Tailscale address ends in .ts.net and stays between your own devices. A T3 Connect address ends in .t3coderelay.com and works from anywhere.'}
       >
         {[...state.machines, ...state.offMachines].map(m => (
           <div key={m.id} className="bg-surface">
@@ -198,8 +201,20 @@ export function MachinesTab({ fleet, state }: { fleet: Fleet; state: FleetState 
           ? <PairForm key={o.id} fleet={fleet} origin={o.origin} label={`T3 Connect for ${o.label}`} initial={o.permissions} />
           : <ListItem key={o.id} title={`Add T3 Connect for ${o.label}`} subtitle="Keeps working when Tailscale is off" onPress={() => setOfferOpen(o.id)} />)}
         {(addOpen || (!state.machines.length && !found.length))
-          ? <PairForm fleet={fleet} />
-          : <ListItem title="Add a machine or another address" onPress={() => setAddOpen(true)} />}
+          ? typing
+            ? (
+              <>
+                <PairForm fleet={fleet} />
+                <ListItem title="Paste pairing links instead" subtitle="Connects several computers at once" onPress={() => setTyping(false)} />
+              </>
+            )
+            : (
+              <>
+                <PairLinks fleet={fleet} onStart={() => { setAddOpen(true); onPairing?.(true) }} onDone={() => { setAddOpen(false); onPairing?.(false) }} />
+                <ListItem title="Use an address and a code instead" subtitle="For a computer you reach by terminal" onPress={() => setTyping(true)} />
+              </>
+            )
+          : <ListItem title="Add a computer or another address" onPress={() => setAddOpen(true)} />}
         {!fleet.demoActive && <ListItem title="Try the demo" subtitle="Sample threads, no server needed" onPress={() => void fleet.startDemo()} />}
       </Section>
       <LinkedMachines fleet={fleet} linked={state.linked} />

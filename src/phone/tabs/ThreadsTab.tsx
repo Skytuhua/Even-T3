@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ListItem } from 'even-toolkit/web/list-item'
 import type { Fleet, FleetState } from '../../fleet'
+import { requestSummary } from '../../t3/activity'
 import { byGroup, byProject, coordinatorOf, isAsking, isBusy, NO_PROJECT } from '../../t3/pinned'
 import type { PinnedThread } from '../../t3/types'
 import { Section, ThreadRow, useTick, type Toast } from '../ui'
@@ -8,14 +9,14 @@ import { Section, ThreadRow, useTick, type Toast } from '../ui'
 /** Each list shows this many threads until you ask for the rest. */
 const LIMIT = 5
 
-function ThreadList({ title, note, empty, threads, multi, pinned, limit = LIMIT, onOpen, pin }: { title: string; note?: string; empty: string; threads: PinnedThread[]; multi: boolean; pinned: (t: PinnedThread) => boolean; limit?: number; onOpen: (t: PinnedThread) => void; pin: (t: PinnedThread) => (() => Promise<void>) | undefined }) {
+function ThreadList({ title, note, empty, threads, multi, pinned, limit = LIMIT, doing, onOpen, pin }: { title: string; note?: string; empty: string; threads: PinnedThread[]; multi: boolean; pinned: (t: PinnedThread) => boolean; limit?: number; doing: (t: PinnedThread) => string | undefined; onOpen: (t: PinnedThread) => void; pin: (t: PinnedThread) => (() => Promise<void>) | undefined }) {
   const [all, setAll] = useState(false)
   return (
     <Section label={title} note={note}>
       {threads.length
         ? (
           <>
-            {(all ? threads : threads.slice(0, limit)).map(t => <ThreadRow key={`${t.machineId}:${t.id}`} thread={t} multi={multi} pinned={pinned(t)} onOpen={() => onOpen(t)} onPin={pin(t)} />)}
+            {(all ? threads : threads.slice(0, limit)).map(t => <ThreadRow key={`${t.machineId}:${t.id}`} thread={t} doing={doing(t)} multi={multi} pinned={pinned(t)} onOpen={() => onOpen(t)} onPin={pin(t)} />)}
             {threads.length > limit && <ListItem title={all ? 'Show fewer' : `Show ${threads.length - limit} more`} onPress={() => setAll(v => !v)} />}
           </>
         )
@@ -26,7 +27,6 @@ function ThreadList({ title, note, empty, threads, multi, pinned, limit = LIMIT,
 
 /** Your threads. Tap one to open it on the glasses. */
 export function ThreadsTab({ fleet, state, onToast }: { fleet: Fleet; state: FleetState; onToast: (t: Toast) => void }) {
-  useTick(state.threads.some(t => t.runStartedAt))
   const multi = state.machines.length > 1
   const open = async (thread: PinnedThread) => {
     const result = await fleet.openOnGlasses(thread.machineId, thread.id)
@@ -49,6 +49,12 @@ export function ThreadsTab({ fleet, state, onToast }: { fleet: Fleet; state: Fle
   }
   // What needs you and what is working come first, pinned or not, and all of them show.
   const everything = [...state.threads, ...state.others]
+  useTick(everything.some(t => isAsking(t) || isBusy(t.status)))
+  /** Known for the threads the glasses are following, which is the ones on their screen. */
+  const doing = (t: PinnedThread) => {
+    const glance = fleet.machine(t.machineId)?.glance(t.id)
+    return (isAsking(t) ? requestSummary(glance?.request) : glance?.step) || undefined
+  }
   const needYou = everything.filter(isAsking)
   const atWork = everything.filter(t => !isAsking(t) && isBusy(t.status))
   const quiet = (list: PinnedThread[]) => list.filter(t => !isAsking(t) && !isBusy(t.status))
@@ -72,7 +78,7 @@ export function ThreadsTab({ fleet, state, onToast }: { fleet: Fleet; state: Fle
   return (
     <>
       {lists.map((list, i) => (
-        <ThreadList key={list.title} empty="No other open threads." {...list} note={i ? undefined : 'Tap a thread to open it on your glasses.'} multi={multi} pinned={t => pinned.has(t)} onOpen={open} pin={t => pin(t, !pinned.has(t))} />
+        <ThreadList key={list.title} empty="No other open threads." {...list} note={i ? undefined : 'Tap a thread to open it on your glasses.'} multi={multi} doing={doing} pinned={t => pinned.has(t)} onOpen={open} pin={t => pin(t, !pinned.has(t))} />
       ))}
     </>
   )

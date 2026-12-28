@@ -37,7 +37,16 @@ export interface PairingTarget {
   credential: string
 }
 
-/** Accepts a full `https://host/pair#token=…` link, or a host plus a bare pairing code. */
+const tokenIn = (url: URL) => (new URLSearchParams(url.hash.replace(/^#/, '')).get('token') ?? url.searchParams.get('token'))?.trim() || null
+
+/** The links in pasted text, once each: one per line, or with anything else between them. */
+export const pairingLinks = (text: string): string[] => [...new Set(text.split(/[\s,;<>"'“”]+/).filter(word => /:\/\/|[#?&]token=/.test(word)))]
+
+/**
+ * Accepts what T3 hands out: a link to the server itself (its address, then `/pair#token=…`), one through
+ * T3's own site that names the server in `host`, one for the T3 app that wraps either, or a server address
+ * plus a bare pairing code.
+ */
 export function parsePairing(host: string, code = ''): PairingTarget {
   const raw = host.trim()
   if (!raw) throw new Error('Enter your T3 server address.')
@@ -49,10 +58,17 @@ export function parsePairing(host: string, code = ''): PairingTarget {
   } catch {
     throw new Error('That server address is not a valid URL.')
   }
+  if (/^t3code(-[a-z]+)?:$/.test(url.protocol)) {
+    const inner = url.searchParams.get('pairingUrl')?.trim()
+    if (!inner) throw new Error('That is not a pairing link. Copy it again in T3.')
+    return parsePairing(inner)
+  }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Use an http(s) address.')
 
-  const fromHash = new URLSearchParams(url.hash.replace(/^#/, '')).get('token')
-  const credential = (fromHash ?? url.searchParams.get('token') ?? code).trim()
+  const token = tokenIn(url)
+  const behind = url.searchParams.get('host')?.trim()
+  if (token && behind) return parsePairing(behind, token)
+  const credential = token ?? code.trim()
   if (!credential) throw new Error('Enter the pairing code, or paste the full pairing link.')
   return { origin: url.origin, credential }
 }

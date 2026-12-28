@@ -63,7 +63,10 @@ export function App({ fleet }: { fleet: Fleet }) {
 
   const paired = state.machines.length + state.offMachines.length > 0
   const { screen, open, back } = useScreen()
-  const current = paired ? SCREENS.find(s => s.id === screen) : undefined
+  /** Several computers are being connected from the first page, which stays up for their results. */
+  const [pairing, setPairing] = useState(false)
+  const setup = !paired || pairing
+  const current = !setup ? SCREENS.find(s => s.id === screen) : undefined
 
   const [toast, setToast] = useState<Toast | null>(null)
   useEffect(() => {
@@ -104,8 +107,8 @@ export function App({ fleet }: { fleet: Fleet }) {
         )}
         {state.notice && <p className="mt-2 mb-3 whitespace-pre-line break-words select-text rounded-[6px] bg-accent-warning px-4 py-3 text-[13px] text-on-warning">{state.notice}</p>}
 
-        {!paired && <MachinesTab fleet={fleet} state={state} />}
-        {paired && !current && (
+        {setup && <MachinesTab fleet={fleet} state={state} onPairing={setPairing} />}
+        {!setup && !current && (
           <>
             <nav aria-label="Settings" className="grid grid-cols-3 gap-1.5">
               {SCREENS.map(({ id, label, Icon }) => (
@@ -123,7 +126,7 @@ export function App({ fleet }: { fleet: Fleet }) {
         {current?.id === 'help' && <HelpTab />}
 
         {/* Room for the last fields to scroll up above the keyboard. */}
-        <div data-end className={paired && !current ? 'h-10' : 'h-[60vh]'} />
+        <div data-end className={!setup && !current ? 'h-10' : 'h-[60vh]'} />
       </main>
     </div>
   )

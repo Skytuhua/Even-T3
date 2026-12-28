@@ -151,7 +151,8 @@ export const ago = (iso: string) => {
 const MARK_LABEL = { run: 'Working', ask: 'Needs you', new: 'New reply', done: 'Done', idle: 'Idle', fail: 'Failed', stop: 'Stopped' } as const
 
 /** A thread: tap the row to open it on the glasses, or the pin to pin or unpin it. */
-export function ThreadRow({ thread, multi, pinned, onOpen, onPin }: { thread: PinnedThread; multi: boolean; pinned: boolean; onOpen: () => void; onPin?: () => Promise<void> }) {
+/** `doing` is what a working thread is at, or what a waiting one asks, when that is known. */
+export function ThreadRow({ thread, doing, multi, pinned, onOpen, onPin }: { thread: PinnedThread; doing?: string; multi: boolean; pinned: boolean; onOpen: () => void; onPin?: () => Promise<void> }) {
   const [busy, setBusy] = useState(false)
   const mark = markFor(thread.status, thread.needsInput, false)
   const live = mark === 'run' || mark === 'ask'
@@ -163,7 +164,7 @@ export function ThreadRow({ thread, multi, pinned, onOpen, onPin }: { thread: Pi
         <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[15px] ${mark === 'ask' ? 'bg-accent-warning text-on-warning' : live ? 'text-text' : 'text-text-dim'}`} aria-hidden>{MARK[mark]}</span>
         <span className="min-w-0 flex-1">
           <span className={`text-[15px] tracking-[-0.15px] ${live ? 'line-clamp-2' : 'block truncate'}`}>{thread.title}</span>
-          <span className="mt-1 block truncate text-[13px] text-text-dim">{[MARK_LABEL[mark], multi ? thread.machineLabel : '', thread.project || 'No project'].filter(Boolean).join(' · ')}</span>
+          <span className={`mt-1 text-[13px] text-text-dim ${live ? 'line-clamp-3 break-words' : 'block truncate'}`}>{[(live && doing) || MARK_LABEL[mark], multi ? thread.machineLabel : '', thread.project || 'No project'].filter(Boolean).join(' · ')}</span>
         </span>
         <span className={`shrink-0 text-[13px] tabular-nums ${live ? 'text-text' : 'text-text-dim'}`}>{trailing}</span>
       </button>
@@ -228,6 +229,25 @@ async function copyText(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true } catch { return false }
 }
 
+/** What a pairing may do on the machine. `simple` leaves out what the form shows by itself. */
+export function Permissions({ value: permissions, onChange, simple }: { value: PairPermissions; onChange: (p: PairPermissions) => void; simple?: boolean }) {
+  return (
+    <details className="group text-[13px]">
+      <summary className="flex cursor-pointer list-none items-center justify-between py-1 [&::-webkit-details-marker]:hidden">
+        <span>Pairing permissions · {permissions.readOnly ? 'Read only' : 'Read and operate'}{permissions.files ? ', with images' : ''}{permissions.diagnostics || permissions.providers || (permissions.linked && !simple) ? ' + extras' : ''}</span>
+        <IcGuideChevronSmallDrillDown width={24} height={24} className="shrink-0 group-open:rotate-180" />
+      </summary>
+      <div className="-mx-4">
+      <Row label="Read only"><Toggle label="Read only" checked={!!permissions.readOnly} onChange={readOnly => onChange({ ...permissions, readOnly, providers: false })} /></Row>
+      <Row label="Show image files" hint="Opens the pictures replies and tools point at. T3 has no permission for pictures alone (filesystem:read), so it covers every file that computer’s T3 can read. This app only opens pictures."><Toggle label="Show image files" checked={!!permissions.files} onChange={files => onChange({ ...permissions, files })} /></Row>
+      <Row label="Usage and diagnostics"><Toggle label="Usage and diagnostics" checked={!!permissions.diagnostics} onChange={diagnostics => onChange({ ...permissions, diagnostics })} /></Row>
+      {!permissions.readOnly && <Row label="Manage providers" hint="Allows spending reset credits"><Toggle label="Manage providers" checked={!!permissions.providers} onChange={providers => onChange({ ...permissions, providers })} /></Row>}
+      {!simple && <Row label="Linked machines" hint="Lets this phone pair the machines linked to this one in T3, and see each link’s access and status. T3 asks for access:read and access:write, which can also manage this machine’s pairings and sessions."><Toggle label="Linked machines" checked={!!permissions.linked} onChange={linked => onChange({ ...permissions, linked })} /></Row>}
+      </div>
+    </details>
+  )
+}
+
 export function PairForm({ fleet, origin, label, initial }: { fleet: Fleet; origin?: string; label?: string; initial?: PairPermissions }) {
   const [host, setHost] = useState(origin ?? DEFAULT_SERVER)
   const [code, setCode] = useState('')
@@ -257,22 +277,10 @@ export function PairForm({ fleet, origin, label, initial }: { fleet: Fleet; orig
           <span className="text-[13px] text-text-dim truncate">{origin && new URL(origin).host}</span>
         </div>
       )}
-      <p className="text-[13px] text-text-dim">Run this on the machine with T3. The code works once, for 5 minutes.</p>
+      <p className="text-[13px] text-text-dim">Run this on the computer with T3. The code works once, for 5 minutes.</p>
       <Command base="t3 auth pairing create" options={pairingScopes(permissions).map(scope => '--scope ' + scope)} />
-      <details className="group text-[13px]">
-        <summary className="flex cursor-pointer list-none items-center justify-between py-1 [&::-webkit-details-marker]:hidden">
-          <span>Pairing permissions · {permissions.readOnly ? 'Read only' : 'Read and operate'}{permissions.files ? ', with images' : ''}{permissions.diagnostics || permissions.providers || permissions.linked ? ' + extras' : ''}</span>
-          <IcGuideChevronSmallDrillDown width={24} height={24} className="shrink-0 group-open:rotate-180" />
-        </summary>
-        <div className="-mx-4">
-        <Row label="Read only"><Toggle label="Read only" checked={!!permissions.readOnly} onChange={readOnly => setPermissions({ ...permissions, readOnly, providers: false })} /></Row>
-        <Row label="Show image files" hint="Opens the pictures replies and tools point at. T3 has no permission for pictures alone (filesystem:read), so it covers every file that computer’s T3 can read. This app only opens pictures."><Toggle label="Show image files" checked={!!permissions.files} onChange={files => setPermissions({ ...permissions, files })} /></Row>
-        <Row label="Usage and diagnostics"><Toggle label="Usage and diagnostics" checked={!!permissions.diagnostics} onChange={diagnostics => setPermissions({ ...permissions, diagnostics })} /></Row>
-        {!permissions.readOnly && <Row label="Manage providers" hint="Allows spending reset credits"><Toggle label="Manage providers" checked={!!permissions.providers} onChange={providers => setPermissions({ ...permissions, providers })} /></Row>}
-        <Row label="Linked machines" hint="Lets this phone pair the machines linked to this one in T3, and see each link’s access and status. T3 asks for access:read and access:write, which can also manage this machine’s pairings and sessions."><Toggle label="Linked machines" checked={!!permissions.linked} onChange={linked => setPermissions({ ...permissions, linked })} /></Row>
-        </div>
-      </details>
-      <p className="text-[13px] text-text-dim">{origin ? 'Enter the code it prints.' : 'Enter the machine’s address and the code, or paste a pairing link as the address.'}</p>
+      <Permissions value={permissions} onChange={setPermissions} />
+      <p className="text-[13px] text-text-dim">{origin ? 'Enter the code it prints.' : 'Enter the computer’s address and the code.'}</p>
       {!origin && (
         <Input value={host} onChange={e => setHost(e.target.value)} placeholder="name.tailnet.ts.net" inputMode="url" autoCapitalize="off" spellCheck={false} aria-label="Server address or pairing link" />
       )}

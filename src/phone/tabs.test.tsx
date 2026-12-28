@@ -436,6 +436,7 @@ describe('Machines', () => {
     fleet = new Fleet(server.net, memoryStore(), 'test')
     await fleet.init()
     render(<App fleet={fleet} />)
+    fireEvent.click(screen.getByText('Use an address and a code instead'))
     return { server, exchange }
   }
   const pair = (code: string) => {
@@ -512,6 +513,63 @@ describe('Machines', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Linked machines' }))
     expect(screen.getByLabelText('Pairing command').textContent).toContain('--scope access:read --scope access:write')
     expect(screen.getByText(/\+ extras/)).toBeTruthy()
+  })
+
+  describe('pairing links', () => {
+    const paste = (text: string) => fireEvent.change(screen.getByLabelText('Pairing links'), { target: { value: text } })
+    const results = () => within(screen.getByRole('list', { name: 'Pairing results' })).getAllByRole('listitem').map(li => li.textContent)
+    async function three() {
+      const servers = ['desk', 'laptop', 'studio'].map(name => t3Server(`https://${name}.tail.ts.net`, name, name))
+      for (const s of servers.slice(0, 2)) s.codes.add('code-1')
+      fleet = new Fleet(network(...servers), memoryStore(), 'test')
+      await fleet.init()
+      render(<App fleet={fleet} />)
+      return servers
+    }
+
+    it('connect every computer pasted, say how each went, and keep the one that failed', async () => {
+      const [, , studio] = await three()
+      paste('https://desk.tail.ts.net/pair#token=code-1\nhttps://laptop.tail.ts.net/pair#token=code-1\nhttps://studio.tail.ts.net/pair#token=old\nhttps://desk.tail.ts.net/pair#token=code-1')
+      fireEvent.click(screen.getByText('Connect 3 computers'))
+      await waitFor(() => expect(results()).toEqual(['deskConnected', 'laptopConnected', expect.stringMatching(/^studio\.tail\.ts\.netPairing code rejected/)]))
+      expect(fleet.state.machines.map(m => m.label).sort()).toEqual(['desk', 'laptop'])
+      // The page stays on the results although two computers are in, with only the failed link left to put right.
+      expect(screen.getByLabelText<HTMLTextAreaElement>('Pairing links').value).toBe('https://studio.tail.ts.net/pair#token=old')
+
+      studio.codes.add('fresh')
+      paste('https://studio.tail.ts.net/pair#token=fresh')
+      fireEvent.click(screen.getByText('Connect'))
+      await waitFor(() => expect(results()).toEqual(['studioConnected']))
+      expect(fleet.state.machines).toHaveLength(3)
+      fireEvent.click(screen.getByText('Done'))
+      // On to the threads, with adding more under Machines.
+      expect(screen.queryByLabelText('Pairing links')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Machines' }))
+      expect(screen.getByText('Add a computer or another address')).toBeTruthy()
+    })
+
+    it('ask for a link when what was pasted has none', async () => {
+      await three()
+      paste('ABCD1234')
+      fireEvent.click(screen.getByText('Connect'))
+      expect((await screen.findByRole('alert')).textContent).toMatch(/No pairing link/)
+      expect(fleet.state.machines).toEqual([])
+    })
+
+    it('ask for the right to find other computers only when that is on', async () => {
+      const [desk] = await three()
+      const pair = vi.spyOn(fleet, 'pair')
+      paste('https://desk.tail.ts.net/pair#token=code-1')
+      fireEvent.click(screen.getByText('Connect'))
+      await saved(() => expect(fleet.state.machines).toHaveLength(1))
+      expect(pair.mock.lastCall![2]!.linked).toBeFalsy()
+      desk.codes.add('code-2')
+      fireEvent.click(screen.getByRole('switch', { name: 'Find my other computers' }))
+      paste('https://desk.tail.ts.net/pair#token=code-2')
+      fireEvent.click(screen.getByText('Connect'))
+      await waitFor(() => expect(pair).toHaveBeenCalledTimes(2))
+      expect(pair.mock.lastCall![2]).toMatchObject({ linked: true, files: true })
+    })
   })
 
   it('offers the machines linked to a paired one, adds one, and says why another cannot be', async () => {

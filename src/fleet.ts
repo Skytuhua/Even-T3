@@ -214,8 +214,8 @@ export class Fleet {
 
   get demoActive() { return this.machines.has(DEMO_ID) }
 
-  /** Pairs a machine. With `expectedEnvironmentId`, refuses (before spending the code) a server that is another machine. */
-  async pair(host: string, code: string, permissions?: PairPermissions, expectedEnvironmentId?: string) {
+  /** Pairs a machine. With `expectedEnvironmentId`, refuses (before spending the code) a server that is another machine. Returns its name. */
+  async pair(host: string, code: string, permissions?: PairPermissions, expectedEnvironmentId?: string): Promise<string> {
     const target = parsePairing(host, code)
     const descriptor = await findServer(this.net, target.origin)
     if (expectedEnvironmentId && descriptor.environmentId !== expectedEnvironmentId) {
@@ -238,6 +238,7 @@ export class Fleet {
     this.state = { ...this.state, notice: null }
     await this.persist()
     this.recompute(true)
+    return record.label
   }
 
   /** Looks for unpaired T3 servers at the given origins. Unreachable ones are simply absent. */
@@ -295,7 +296,7 @@ export class Fleet {
       const why = error instanceof Error ? error.message : String(error)
       const paired = this.machines.get(id)?.session.origin
       const first = (paired && routeName(paired)) || 'its first address'
-      this.state = { ...this.state, notice: `${label} is paired over ${first}, but its ${route} address couldn't be added: ${why} Add it under Add a machine or another address.` }
+      this.state = { ...this.state, notice: `${label} is paired over ${first}, but its ${route} address couldn't be added: ${why} Add it under Add a computer or another address.` }
     }
   }
 
