@@ -11,65 +11,86 @@
 **Cover image (576×288):** `store/cover.png`, greyscale: the store rejects colour here
 
 **Screenshots (576×288, from the simulator, transparent background):**
-1. `1-list.png`: your threads with live status, pinned ones first
-2. `2-live-thread.png`: a thread working, with the live activity line
-3. `3-question.png`: answering an agent's question
-4. `4-multi-select.png`: a multi-select answer
-5. `5-answered.png`: the answer in the thread and the agent's reply
-6. `6-dashboard.png`: the dashboard, a card for what needs you and one for each machine
-7. `7-usage.png`: usage across all your Claude and Codex accounts: how many are free, what resets first
-8. `8-thread-page.png`: a page a thread made, with a chart, kept up to date
-9. `9-usage-accounts.png`: each account's limits and when it comes back
-10. `10-tasks.png`: scheduled tasks, run or pause from the glasses
-11. `11-thread-actions.png`: settle, snooze or unpin a thread
-12. `12-table.png`: a reply with a table
-13. `13-new-thread.png`: choose a project for a new thread
-14. `14-suggested-reply.png`: the next message T3 suggests, ready to send
+1. `1-list.png`: every thread in one list, with what needs you and what is working first
+2. `2-live-thread.png`: a thread at work, with what the agent is doing in plain words
+3. `3-picture.png`: a picture from a thread, full screen
+4. `4-voice.png`: a voice message written down while it is spoken
+5. `5-question.png`: a question from an agent, with its answers
+6. `6-multi-select.png`: a question with more than one answer
+7. `7-answered.png`: the answer in the thread, and the agent going on
+8. `8-dashboard.png`: the dashboard, with a card for what needs you and one for each computer
+9. `9-usage.png`: usage limits across your accounts
+10. `10-thread-page.png`: a page an agent wrote and keeps up to date
+11. `11-usage-accounts.png`: each account's limits and when it is free again
+12. `12-tasks.png`: scheduled tasks
+13. `13-thread-actions.png`: settle, snooze or pin a thread
+14. `14-table.png`: a reply with a table
+15. `15-new-thread.png`: choosing a project for a new thread
+16. `16-suggested-reply.png`: the next message T3 suggests, ready to send
 
 **Icon (24×24, monochrome):** `store/icon.png`
 
 ## About (≤ 2000 characters)
 
-Keep your coding agents moving from your glasses.
+See what your T3 Code agents are doing on all your computers, and answer them from your glasses.
 
-Foreman shows your T3 Code threads live: which agents are working, what each is doing right now, and replies as they stream in. Hold the touchpad to send a voice message that steers the running agent; your own T3 server turns it into text with its local speech model.
+Foreman is an unofficial client for T3 Code, the open source app for running coding agents. It connects your phone straight to your own computers. There is no server in between.
 
-- Pages you choose and switch from the glasses menu: Threads, a Dashboard, Usage, Scheduled tasks
-- Usage across all your Claude and Codex accounts, even behind a proxy: how many are free, which resets first, what is left, per-account limits, reset credits
-- Dashboard cards to swipe: what needs you (allow or deny an approval from there), then each machine with its threads, load, spend and limits
-- Your own pages: tell a thread what to show and it builds the page, charts too, and keeps it fresh
-- Short alerts when a thread needs you, finishes or fails, or a limit runs low; a daily spend budget. All optional
-- Speak answers to questions and tap to review approvals; quick replies from the menu, and T3's own suggested next message
-- Start a new thread by voice with the defaults you set on your phone
-- Have replies read aloud through your headphones or car, the glasses following along. Optional
-- Pin, settle, snooze or stop a thread from the glasses menu; list threads by project if you like
+- All your computers in one list, with what needs you first, then what is working
+- What each agent is doing, in plain words, and its replies as they are written
+- Pictures from your threads: screenshots an agent took, images you attached and picture files it points at. Zoom in on the glasses, or see them in colour on the phone
+- Answer questions, and allow or deny commands
+- Talk to a thread, or start a new one. With your own Deepgram key your words appear while you speak. Without one, T3 on your computer writes them down after you stop
+- A dashboard, usage limits, scheduled tasks and pages your agents write for you
+- Short alerts when a thread needs you, finishes or fails. All optional
+- Replies read aloud through your headphones. Optional
 
-Foreman connects only to T3 Code servers you run yourself (T3 Code is free and open source). Run the pairing command shown in Machines and enter the code. It prefers Tailscale and can switch to a separately paired T3 Connect address. It has no servers, accounts or analytics of its own.
+You need T3 Code on a computer that your phone can reach through T3 Connect or Tailscale. In T3, open Settings, then Sharing & access, and create a link for each computer. Paste the links into Foreman, several at once if you like.
 
-No server yet? Tap on the first screen to try the demo.
+Deepgram is optional and is a separate service with its own account and prices.
 
-Open source: https://github.com/astorrer/threadlens
-An independent client; not affiliated with T3 Tools or Even Realities.
+No computer at hand? Choose Try the demo on the phone. It has sample threads.
+
+Foreman has no accounts, analytics or tracking of its own.
+
+Built on Thread Lens by Aaron Storrer and contributors, which grew from T3 Code G2 by Raj Sharma. Both are open source (MIT). They did not make Foreman. Foreman is not made or endorsed by T3 Tools, Even Realities or Deepgram.
 
 ## Privacy
 
-**Policy:** https://github.com/astorrer/threadlens/blob/main/PRIVACY.md
+**Policy:** `[BLANK: public address of PRIVACY.md, needed before a store review]`
 
-**Access permissions:** Microphone (push-to-talk and hands-free recording), network (your paired T3 servers)
+**Source code:** `[BLANK: public address of this repository]`
 
-**Data collection:** AI technology used. Your messages and voice recordings are sent to your own T3 Code server, where your AI coding agent processes them. With Read aloud on, reply text is sent to that server to make the voice.
+**Access permissions:** Microphone (voice messages), network (your paired T3 servers, and Deepgram with your own key)
 
-**Connections:** Traffic to a paired T3 Connect address passes through the managed tunnel.
+**Data collection:** AI technology used. Messages go to your own T3 Code server, where your AI coding agent handles them. Voice recordings go to Deepgram if you add your own Deepgram key, and otherwise to your own T3 server. With Read aloud on, reply text is sent to that server to make the voice. The developer of Foreman receives nothing.
+
+**Connections:** Traffic to a paired T3 Connect address passes through T3's tunnel.
+
+### Permissions explained
+
+| Permission | Why |
+| --- | --- |
+| Network: `*.ts.net` (https and wss) | People run T3 Code on their own computers, so each has its own Tailscale address. The app contacts only the ones the user pairs, or adds from a paired computer. |
+| Network: `*.t3coderelay.com` (https and wss) | The same for T3 Connect, T3's own way to reach a computer from anywhere. |
+| Network: `api.deepgram.com` (https and wss) | Turns voice into text while the user speaks. Contacted only after the user enters their own Deepgram key. |
+| Glasses microphone | Records a voice message, only after the user starts one. |
+
+wss is needed because threads and speech arrive live.
 
 ## Release notes (1.0.0)
 
-Hear replies read aloud through your headphones or car, set per machine. Check a voice message before it goes, and hear it back. Messages can run up to 10 minutes. Start a thread with “In <project>, …” to send it there. T3 thread groups share one row, and a thread shows how many others wait on you. Star models on the phone and pick them on the glasses. Pair one machine to add the others linked to it in T3. Threads open and scroll reliably, and a waiting recording stays with its thread.
+The first release of Foreman, built on Thread Lens 1.2.4. New here: pictures from your threads on the glasses, with zoom, and in colour on the phone. Your words appear while you speak, with your own Deepgram key. Connect several computers at once by pasting their links. What needs you and what is working comes first, in plain words. With T3 0.1.18 or newer, a computer stays connected as long as you use Foreman at least every 30 days.
 
 ## Reviewer notes
 
-No server is needed to review. On the first screen, tap ("Tap to try the demo"). The demo has sample threads: one working live, one waiting for approval, one asking two questions, and one with a suggested reply. It makes no network requests.
+No account or server is needed to review. On the phone page, choose **Try the demo**. It has sample threads: one working live, one waiting for approval, one asking two questions, one with pictures and one with a suggested reply. The demo makes no network requests, and works without a Deepgram key.
 
-- Controls: swipe to move, tap to open or choose, hold to record, tap then hold for the menu, double tap to go back. Double tap on the first page opens the system exit dialog. So does a double tap on the setup and offline screens.
-- Network: people run T3 Code on their own computers, so each has a different address. Tailscale addresses end in ts.net and T3 Connect addresses end in t3coderelay.com, which is why the whitelist has a wildcard for each. The app only contacts addresses the user pairs. We run no server.
-- Read aloud (off by default, under Voice on the phone) needs a paired T3 server to make the voice, so in the demo it only shows a note and plays no sound.
-- The phone page has one outside link, to the project on GitHub, under Help. It opens in the browser only when tapped, and the app never requests it.
+- Controls: swipe to bring a thread into the box, tap to open it, hold to talk to it, double tap to go back. Tap, then hold, opens the menu. A double tap at the top of the thread list leaves the app. The bottom line says what works on each screen.
+- To see an approval: tap when the app opens. The thread that waits for one is already in the box. Choose Allow or Deny. Nothing runs in the demo.
+- Voice in the demo: a recorded message gets a sample answer that says it stayed on the device. Words that appear while you speak need a paired computer and a Deepgram key, which every new Deepgram account can make.
+- Network: each person's computers have their own addresses, which is why the whitelist has a wildcard for Tailscale (ts.net) and one for T3 Connect (t3coderelay.com). The app contacts only paired computers. We run no server.
+- Pairing asks T3 for permission to read files on the user's computer. T3 has no narrower permission for pictures. The app uses it only to open picture files, and it can be turned off before pairing.
+- Read aloud is off by default and needs a paired T3 server to make the voice. In the demo it only shows a note.
+- The phone page has one outside link, to the Thread Lens project on GitHub, under Help. It opens in the browser only when tapped.
+- The app is based on Thread Lens, which is also on Even Hub, under its MIT license. The name, icon and cover are Foreman's own. The license and credits are inside the package.

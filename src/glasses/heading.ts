@@ -88,7 +88,8 @@ export function placeHeading({ left, right }: Heading, pen: Pen): PlacedPart[] {
     const w = partWidth(part, pen)
     edge -= w
     put(part, edge, w)
-    edge -= GAP
+    // Digits differ in width. Room for the widest keeps what stands beside the time still as minutes pass.
+    edge -= GAP + Math.max(0, partWidth({ ...part, text: part.text.replace(/\d/g, '0') }, pen) - w)
   }
   const rest = total(parts.filter(p => !isTitle(p)))
   let x = MARGIN

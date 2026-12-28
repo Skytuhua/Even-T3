@@ -1,54 +1,155 @@
 # Glasses controls
 
-![Starting a thread on the glasses](https://raw.githubusercontent.com/astorrer/threadlens/main/assets/screenshots/compose.png)
+Everything works with one finger on the touchpad: swipe, tap, double tap, and hold. The bottom line always says what they do on the screen you are on.
 
-Swipe to move, tap to choose and double tap to go back. Tap and then hold to open the menu.
+<img src="../../assets/screenshots/list.png" width="576" alt="The thread list. The heading says 2 need you and 1 working. A box holds the thread that needs you most, with what it asks. Four more threads are below it.">
 
-| Where | What to do |
+**What is in the box is what you act on.** The thread that needs you most is in it when you open the app, so you often don't need to swipe at all.
+
+## The four things you will do most
+
+| You want to | Do this |
 | --- | --- |
-| Threads | Highlight a thread and open the menu. **Pin thread** keeps it at the top. **Snooze until tomorrow** hides it until 8 a.m. local time. **Settle** files it away. For six seconds the menu offers **Undo settle**. Hold to jump to the top. |
-| Dashboard | Swipe through the cards: what needs you, all machines, then each machine. Tap a machine to see only its threads. Double tap to go back to its card. |
-| Needs you card | If several threads are waiting, tap, then swipe to one. Tap an approval twice to allow it, or use **Allow** and **Deny** in the menu. A question opens its thread. |
-| Usage | Swipe to a provider and tap to list its accounts. Accounts signed in on one machine are named after it. |
-| Open thread | Use the menu to pin or unpin, settle, or stop an active run. Pinning changes T3’s own pinned list. |
-| New thread | Swipe to choose a project. When several machines are paired, tap to switch between machine and project. Hold to record your request. Start with "In", a project's name and a pause ("In storefront, add dark mode") to send it to that project. |
-| Pending question | Tap to open it, swipe through choices, then tap to select. For an approval, read the action before choosing a decision. |
-| Reading history | Swipe back to review older output. Tap to jump to the latest reply. For faster scrolling, select **Display → Each swipe scrolls → A whole screen**. |
+| Answer the thread that needs you | Tap to open its question, tap again to choose |
+| Open a thread | Swipe until it is in the box, then tap |
+| Talk to a thread | Hold and speak. Let go to send. You don't have to open it first |
+| Start a new thread | From the top, swipe up once. Hold and say what it should do |
 
-![A dashboard card with two threads that need you](https://raw.githubusercontent.com/astorrer/threadlens/main/assets/screenshots/dashboard.png)
+To go back, double tap. For everything else, tap, then hold: the menu opens.
 
-## Change your mind before sending
+## Threads
 
-To confirm every message, turn on **Voice → Review before sending** on the phone: letting go stops the recording, a tap sends it, a double tap discards it and a hold adds more. Swipes still scroll the thread. With **Read replies aloud** on too, a swipe reads the message back to you before you send it, and a double tap first stops the voice.
+The heading says how many threads need you and how many are working. Threads that need you come first, then working ones, then the ones you pinned, then the rest with the newest first.
 
-Release the touchpad to start the countdown. Swipe to send immediately. Tap to pause, then hold to discard or swipe to send. A paused message expires after a minute. The menu also offers **Cancel voice send**. A zero-second delay skips the countdown.
+| Sign | Meaning |
+| --- | --- |
+| ★ | Needs you: a question or something to approve |
+| ▶ | Working. In the box, you also see on what |
+| ● | A new reply you have not opened |
+| ■ | Failed |
+| none | Done |
 
-Changing the selected thread on the phone leaves the queued reply addressed to its original thread. T3 can already be transcribing audio during the countdown. Cancelling prevents delivery to the thread.
+| Gesture | What it does |
+| --- | --- |
+| Swipe | Brings the next thread into the box. After the last thread comes the first again |
+| Tap | Opens the thread. If it needs you, its question opens straight away |
+| Hold | Talks to the thread in the box |
+| Double tap | Far down the list, back to the top. At the top, leaves the app |
+| Menu | **Settle**, **Snooze until tomorrow** (8 a.m.), **Pin or unpin**, **New thread**, and your other pages |
 
-## Group threads by project
+After you settle a thread, the menu offers **Undo settle** for six seconds.
 
-On the phone, turn on **Display → Group by project**. Threads that need you come first, then pinned threads, then a heading for each project. Swipes skip the headings. The phone’s list follows the same order.
+## Answering
 
-## Open a T3 group
+<img src="../../assets/screenshots/approval.png" width="576" alt="An approval: the command the agent wants to run, and below it Allow, Allow for this session and Deny">
 
-Threads you grouped in T3 share one row. Tap it to show its threads; double tap inside the group to close it. To list every thread on its own, turn off **Display → Show T3 groups** on the phone.
+| Gesture | What it does |
+| --- | --- |
+| Swipe | Brings the next answer into the box |
+| Tap | Chooses it. If you can pick several, a tap ticks one, and **Done** sends them |
+| Hold | Answers a question in your own words. On an approval, talks to the thread instead |
+| Double tap | Back to the question before, or to the thread |
 
-## Send T3’s suggestion
+If a question is too long for the screen, the last choice is **Read all of it**. This screen has no menu, because the tap that opens it would already answer.
 
-In T3, turn on **Settings → Labs → Suggest next prompt**, then reopen Foreman. When a thread finishes, the suggestion shows at the bottom. Tap, then hold, and choose **Send: …**.
+When you are done, double tap. The next thread that needs you is then in the box.
 
-## Listen to replies
+## In a thread
 
-1. In T3, open **Settings → Voice** and download a voice, or add a cloud provider's key. This needs T3 server 0.1.15 or later.
+<img src="../../assets/screenshots/thread.png" width="576" alt="A working thread. Your own messages are dimmer than the replies, and the bottom line says how long it has been working and on what">
+
+| Gesture | What it does |
+| --- | --- |
+| Swipe | Scrolls. To move faster, choose **Display → Each swipe scrolls → A whole screen** on the phone |
+| Tap | Opens the question or the pictures, if there are any. If you scrolled up, back to the latest |
+| Hold | Talks to it |
+| Double tap | Back to the list |
+| Menu | **Stop**, your quick replies, **Settle**, **Pin** or **Unpin**, **Record hands-free**, and more |
+
+Your own messages are dimmer than the agent's. If other threads need you, the heading says so.
+
+### Pictures
+
+<img src="../../assets/screenshots/picture.png" width="576" alt="A line chart from a thread, filling the glasses">
+
+Tap in a thread that has pictures. The newest opens first, and also in colour on the phone. Swipe for the others, tap to zoom, double tap to go back. **Swap light and dark** is in the menu.
+
+## New threads
+
+<img src="../../assets/screenshots/compose.png" width="576" alt="The New thread screen with the project in the box and the model below it">
+
+Swipe up from the top of the list and hold: that starts it where you last did. Start with a project's name to put it there: "In storefront, add dark mode".
+
+To choose first, tap **New thread**. Swipe to change what is in the box, tap to go to the next thing: the project, then the model and the machine if there is more than one. Models are the ones you starred under **Machines** on the phone.
+
+## Before a message goes
+
+<img src="../../assets/screenshots/voice.png" width="576" alt="Recording in a thread: your words appear in bright text under the chat">
+
+After you let go, there is a short countdown.
+
+| Gesture | What it does |
+| --- | --- |
+| Swipe | Sends it now |
+| Tap | Stops the countdown. Then swipe to send, or hold to throw it away. After a minute it is thrown away |
+
+With **Voice → Review before sending** on (adding a Deepgram key turns it on), nothing goes until you say so:
+
+| Gesture | What it does |
+| --- | --- |
+| Tap | Sends it |
+| Hold | Adds more |
+| Double tap | Throws it away |
+| Swipe | Scrolls the thread. With **Read replies aloud** on, reads your message to you |
+
+A message always goes to the thread you recorded it for, even if you open another one meanwhile. T3 or Deepgram may already have heard it when you cancel; the thread has not.
+
+If a notification covers the screen while you talk, the recording waits. Hold to go on, tap to send.
+
+## Dashboard
+
+<img src="../../assets/screenshots/dashboard-machine.png" width="576" alt="A computer's card with its threads, processor and memory, limits and next scheduled run">
+
+The first card is what needs you. After it comes one for each computer.
+
+| Gesture | What it does |
+| --- | --- |
+| Swipe | Next card |
+| Tap | On **Needs you**, lets you choose a thread. On a computer, shows its threads |
+| Tap twice | On an approval, allows it. **Allow** and **Deny** are also in the menu |
+| Hold | Talks to the chosen thread, or starts a new one on that computer |
+| Double tap | Back |
+
+## Usage and scheduled tasks
+
+<img src="../../assets/screenshots/usage.png" width="576" alt="The Usage page: what is left of Claude's limits, then Codex, Cursor and what was spent">
+
+On **Usage**, swipe to a provider and tap to see each account. On **Scheduled tasks**, swipe to a task and tap twice to run it now. Pause and resume are in the menu.
+
+## Optional extras
+
+### Group by project
+
+On the phone, turn on **Display → Group by project**. Threads that need you still come first, then pinned ones, then a heading for each project.
+
+### T3 groups
+
+Threads you grouped in T3 share one row. Tap it to open the group, and double tap inside to close it. If agents started threads in it, a hold talks to the one you started first, which runs the group. To list every thread on its own, turn off **Display → Show T3 groups** on the phone.
+
+### T3's suggested reply
+
+In T3, turn on **Settings → Labs → Suggest next prompt**, then reopen Foreman. When a thread finishes, the suggestion shows in the bottom line. Open the menu and choose **Send: …**.
+
+### Listen to replies
+
+1. In T3, open **Settings → Voice** and download a voice, or add a cloud provider's key. This needs T3 0.1.15 or later.
 2. On the phone, turn on **Voice → Read replies aloud** and tap **Test the voice**.
-3. In a thread, tap, then hold, and choose **Read latest reply**.
+3. In a thread, open the menu and choose **Read latest reply**.
 
-Tap to pause or resume. On the thread list, or when a question or approval is waiting, a tap still opens it. Double tap to stop; the next double tap goes back. Leaving the thread also stops it. **Turn on auto-read** in the same menu reads each new reply when its thread finishes.
+Tap to pause or go on. Double tap to stop; the next double tap goes back. **Turn on auto-read** in the same menu reads each new reply when its thread finishes. The phone plays sound only after you have touched its screen, so tap **Turn on sound** there each time the app starts.
 
-The phone plays sound only after a touch on its screen. Each time the app starts, tap **Turn on sound** at the top of the phone page.
+### Your own pages
 
-## Read tables
+A page is a thread whose latest reply is shown as a page, such as your open pull requests. Choose **New page by voice** in the menu and say what it should show. On the page, hold to change it.
 
-Each row becomes a short, labelled line.
-
-![A table presented as short, labelled rows](https://raw.githubusercontent.com/astorrer/threadlens/main/assets/screenshots/table.png)
+[If something is wrong](Troubleshooting.md) · [Voice](Voice.md) · [All the details](../REFERENCE.md)

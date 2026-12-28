@@ -36,7 +36,8 @@ const AT_ONCE = 3
 async function take([tour, stops]) {
   const sim = await openSimulator(tour.split('#')[0], { words: WORDS[tour] })
   try {
-    for (let i = 0; i < 100 && !(await sim.frame()); i++) await delay(250)
+    // Gestures before the app has drawn something go nowhere.
+    await sim.ready()
     await delay(6000)
     for (const stop of stops) {
       for (const action of stop.slice(0, -1)) await sim.gesture(action)

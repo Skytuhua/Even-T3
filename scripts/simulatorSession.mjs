@@ -74,6 +74,15 @@ export async function openSimulator(page, { words } = {}) {
       return frame
     },
 
+    /** Waits for the app's first screen. Until then the simulator shows nothing and drops gestures. */
+    async ready() {
+      for (const end = Date.now() + 60_000; Date.now() < end; await delay(250)) {
+        const frame = await this.frame()
+        if (frame?.data.some((value, i) => i % 4 === 1 && value > 100)) return
+      }
+      throw new Error('The app showed nothing in the simulator')
+    },
+
     async close() {
       if (sim.exitCode === null && sim.signalCode === null) {
         const exited = once(sim, 'exit')

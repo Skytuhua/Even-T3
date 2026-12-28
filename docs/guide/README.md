@@ -1,16 +1,23 @@
-# Foreman field guide
+# Foreman guide
 
-Foreman brings [T3 Code](https://github.com/pingdotgg/t3code) to Even Realities G2. You can check a running task, answer a question, start a thread and send a correction without taking out your phone. The phone runs the Even Hub app and connects to your T3 server.
+Foreman shows your [T3 Code](https://github.com/pingdotgg/t3code) threads on Even Realities G2 glasses. You can see what your agents are doing, look at the pictures they make, answer their questions and talk to them. It runs inside the Even Realities app on your phone and connects straight to your computers.
 
-![Thread menu with settle, snooze and unpin](https://raw.githubusercontent.com/astorrer/threadlens/main/assets/screenshots/menu.png)
+<img src="../../assets/screenshots/list.png" width="480" alt="The thread list on the glasses">
 
 ## Start here
 
-1. [Install and pair](Install-and-pair.md) or try sample threads without connecting a server.
-2. [Use the glasses](Glasses-controls.md) to manage threads, talk and cancel a queued reply.
-3. [Check the connection](Connections-and-privacy.md) if a thread stops updating or you need to revoke access.
-4. [Work with us](https://github.com/astorrer/threadlens/issues/1) to share a fix, compare builds or report a G2 test.
+1. [Install and pair](Install-and-pair.md): put Foreman on your phone, then connect your computers.
+2. [Glasses controls](Glasses-controls.md): how to move around, answer and talk.
+3. [Voice](Voice.md): see your words while you speak. Optional.
+4. [First run with real glasses](Hardware-checklist.md): a tick list for things that could not be tested without glasses.
 
-The phone app has the gestures and common fixes under **Help**, so you don’t need this guide open while wearing the glasses.
+## When you need it
 
-[Credits and sources](https://github.com/astorrer/threadlens/blob/main/NOTICE) · [Full reference](https://github.com/astorrer/threadlens/blob/main/docs/REFERENCE.md) · [Changelog](https://github.com/astorrer/threadlens/blob/main/CHANGELOG.md) · [Issue tracker](https://github.com/astorrer/threadlens/issues)
+- [If something is wrong](Troubleshooting.md): messages you may see, and what to do.
+- [Connections and privacy](Connections-and-privacy.md): Tailscale or T3 Connect, how long a pairing lasts, and how to cut off access.
+- [Full reference](../REFERENCE.md): every setting, and the parts for developers.
+- [Privacy policy](../../PRIVACY.md) · [Changelog](../../CHANGELOG.md) · [Credits](../../NOTICE)
+
+The phone app also has the gestures and common fixes under **Help**.
+
+Foreman is unofficial. It is not made or endorsed by T3 Tools or Even Realities.

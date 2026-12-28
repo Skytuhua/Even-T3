@@ -19,8 +19,10 @@ async function checkScreen(name) {
     let error = 0
     let light = 0
     for (let i = 0; i < frame.data.length; i += 4) {
-      // Ignore the list clock and changing activity.
-      if (name === 'list' && (i / 4 % frame.width >= 300 || i / 4 >= 108 * frame.width)) continue
+      const x = i / 4 % frame.width
+      const y = Math.floor(i / 4 / frame.width)
+      // Leave out the clock, how long ago things happened, and the working thread's changing line.
+      if ((y < 32 && x >= 470) || (name === 'list' && y >= 140 && x >= 400)) continue
       light += reference.data[i + 1]
       error += Math.abs(frame.data[i + 1] - reference.data[i + 1])
     }

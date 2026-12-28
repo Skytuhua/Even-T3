@@ -4,6 +4,7 @@ import { FakeAudio } from '../../test/fakeAudio'
 import { glasses } from '../../test/glasses'
 import { speaker } from '../audio/speaker'
 import { DEFAULT_SETTINGS } from '../settings'
+import { usePen } from './heading'
 
 /**
  * Every control on every screen: what a tap, a double tap, a swipe each way, a hold and the menu do there, that
@@ -15,7 +16,7 @@ type Glasses = Awaited<ReturnType<typeof glasses>>
 const READ_ALOUD = { readAloud: { ...DEFAULT_SETTINGS.readAloud, enabled: true } }
 
 beforeEach(() => { vi.useFakeTimers({ now: new Date('2026-12-22T10:00:00Z') }) })
-afterEach(() => { speaker.stop(); vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals() })
+afterEach(() => { usePen(null); speaker.stop(); vi.clearAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals() })
 
 /** Each screen: how to get there from the list, and a text that shows you are there. */
 const SCREENS: Record<string, { go: (g: Glasses) => Promise<unknown>; is: RegExp }> = {
@@ -243,6 +244,22 @@ describe('the list while things change', () => {
     expect(g.text('body')).toContain('Highlights: search is 3x faster')
     expect(seen.mock.calls.at(-1)![1]).toMatchObject({ replyFor: 'd3' })
   })
+  it('offers to talk to a group only when one of its threads runs it', async () => {
+    for (const led of [true, false]) {
+      const g = await glasses({ settings: { sendDelay: 0 } })
+      const group = { id: 'g', name: 'Platform work' }
+      await change(g, 'o1', { group, createdBy: led ? 'agent' : 'user' })
+      await change(g, 'o2', { group, createdBy: 'user' })
+      const sent = vi.spyOn(g.demo(), 'sendVoice')
+      await g.choose('Platform work')
+      expect(g.text('status').includes('hold: talk to it')).toBe(led)
+      await g.press()
+      await g.speak()
+      await g.release()
+      if (led) expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'o2' }), expect.anything(), expect.anything())
+      else expect(g.text('status')).toBe('Open the group first, then hold on a thread.')
+    }
+  })
   it('starts at the top again when you come back after a while', async () => {
     const g = await glasses()
     await g.choose('Why did CI')
@@ -307,6 +324,50 @@ describe('the menu, opened with a tap and then a hold', () => {
     expect(g.text('status')).toMatch(/^Paused/)
     await g.tap()
     expect(sent).toHaveBeenCalledOnce()
+  })
+})
+
+describe('the drawn heading', () => {
+  const draw = () => usePen({ width: (text, size) => text.length * size * 0.5, paint: (placed, w, h) => Uint8Array.from({ length: w * h }, (_, i) => placed.reduce((sum, p) => sum + p.x + p.text.length, i) % 256) })
+  /** The demo reads its threads again now and then, so only what a gesture sends counts. */
+  async function drawn(answer: unknown = 'success') {
+    draw()
+    const g = await glasses()
+    const pictures = vi.spyOn(g.bridge, 'updateImageRawData').mockResolvedValue(answer as never)
+    await g.open('Release notes')
+    return { g, pictures }
+  }
+
+  it('is sent as two pictures when a screen opens, and not again as you scroll', async () => {
+    const { g, pictures } = await drawn()
+    expect(g.text('head')).toBe('')
+    expect(pictures.mock.calls.length).toBeGreaterThanOrEqual(1)
+    expect(g.flaws()).toEqual([])
+    pictures.mockClear()
+    await g.up()
+    await g.down()
+    expect(pictures).not.toHaveBeenCalled()
+  })
+  it('is not sent again as you move through the list', async () => {
+    const { g, pictures } = await drawn()
+    await g.doubleTap()
+    await g.wait(1000)
+    pictures.mockClear()
+    for (let i = 0; i < 4; i++) await g.down()
+    expect(pictures).not.toHaveBeenCalled()
+  })
+  it('turns into plain words if the glasses keep refusing it', async () => {
+    const { g } = await drawn('sendFailed')
+    await g.wait(5000)
+    expect(g.text('head')).toContain('Release notes for 2.4')
+    expect(g.flaws()).toEqual([])
+    await g.doubleTap()
+    expect(g.text('head')).toContain('2 need you')
+  })
+  it('is plain words when you turn it off', async () => {
+    draw()
+    const g = await glasses({ settings: { drawnTitles: false } })
+    expect(g.text('head')).toContain('2 need you')
   })
 })
 

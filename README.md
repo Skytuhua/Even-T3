@@ -1,73 +1,62 @@
-# <img src="assets/icon.png" width="24" alt=""> Thread Lens
+# <img src="assets/icon.png" width="24" alt=""> Foreman
 
-**T3 Code on Even Realities G2 glasses.** Follow a running task, review an approval request or start a thread by voice. Thread Lens runs in Even Hub on your phone and connects directly to the T3 server you pair.
+**T3 Code on Even Realities G2 glasses.** See what your coding agents are doing on all your computers, look at the pictures they make, and answer them by voice.
 
-[Field guide](https://github.com/astorrer/threadlens/wiki) · [Setup](#setup) · [Full reference](docs/REFERENCE.md) · [Privacy](PRIVACY.md) · [Contribute](CONTRIBUTING.md)
+Foreman is an unofficial app, built on the open source [Thread Lens](https://github.com/astorrer/threadlens). It runs inside the Even Realities phone app and talks straight to your own computers. There is no server in between.
+
+[Install it](docs/guide/Install-and-pair.md) · [Glasses controls](docs/guide/Glasses-controls.md) · [Voice](docs/guide/Voice.md) · [If something is wrong](docs/guide/Troubleshooting.md) · [Full reference](docs/REFERENCE.md) · [Privacy](PRIVACY.md)
 
 <table>
-  <tr><td width="50%"><b>Find the thread that needs you</b><br><img src="assets/screenshots/list.png" width="100%" alt="Threads with running and waiting states"></td><td width="50%"><b>Manage it from the glasses</b><br><img src="assets/screenshots/menu.png" width="100%" alt="Thread list menu with Settle, Snooze and Unpin"></td></tr>
-  <tr><td width="50%"><b>Choose a project for a voice request</b><br><img src="assets/screenshots/compose.png" width="100%" alt="New thread with a project picker"></td><td width="50%"><b>Read a table without scrolling sideways</b><br><img src="assets/screenshots/table.png" width="100%" alt="Build results formatted as labelled rows"></td></tr>
-  <tr><td width="50%"><b>Swipe through what needs you and each machine</b><br><img src="assets/screenshots/dashboard.png" width="100%" alt="Dashboard card listing two threads that need you"></td><td width="50%"><b>See what is left across your accounts</b><br><img src="assets/screenshots/usage.png" width="100%" alt="Usage limits for Claude and Codex accounts"></td></tr>
+  <tr><td width="50%"><b>What needs you and what is working, first</b><br><img src="assets/screenshots/list.png" width="100%" alt="Two threads that need an answer, then one that has worked for 3 minutes, then finished ones"></td><td width="50%"><b>What each one is doing, in plain words</b><br><img src="assets/screenshots/thread.png" width="100%" alt="An open thread with its latest messages and the line Working 3 min, Thinking"></td></tr>
+  <tr><td width="50%"><b>Pictures and charts from the agent</b><br><img src="assets/screenshots/picture.png" width="100%" alt="A line chart from a thread, full screen on the glasses"></td><td width="50%"><b>Your words while you speak</b><br><img src="assets/screenshots/voice.png" width="100%" alt="A voice message being written down at the bottom of a thread while it is recorded"></td></tr>
+  <tr><td width="50%"><b>Questions and approvals</b><br><img src="assets/screenshots/question.png" width="100%" alt="A question with three answers to choose from"></td><td width="50%"><b>Everything at a glance</b><br><img src="assets/screenshots/dashboard.png" width="100%" alt="Dashboard card listing two threads that need you"></td></tr>
 </table>
 
-*Even Hub simulator captures using sample threads.*
+*Captures from the Even Hub simulator with sample threads.*
 
-## Development and releases
+## What it does
 
-Run `npm run check` after `npm ci` to run the same lint, test, build and store checks as [GitHub Actions](https://github.com/astorrer/threadlens/actions/workflows/checks.yml). [Contributor workflow](CONTRIBUTING.md) · [Even Hub releases](docs/RELEASING.md) · [Security reporting](SECURITY.md)
+- **All your computers in one list.** Threads that need you come first, then the ones working, whichever computer they are on.
+- **Plain words.** “Working 3 min · Running pnpm test” or “Needs you: Run a command? pnpm db:migrate”, not codes and timers.
+- **Pictures.** Screenshots an agent takes, images you attached and picture files it mentions. Zoom in on the glasses, or see them in colour on the phone.
+- **Voice.** Hold the touchpad and talk. With a [Deepgram](https://deepgram.com/pricing) key your words appear as you say them; new accounts get $200 of credit. Without one, your own T3 computer writes them down after you let go.
+- **Control.** Start, steer and stop threads, answer questions, and allow or deny commands with a tap.
+- **Also:** a dashboard, usage limits, scheduled tasks, pages your agents write for you, and replies read aloud. All of it is in the [reference](docs/REFERENCE.md).
 
-## What’s new in 1.2.4
+## Set it up
 
-Since 1.0:
+1. **Put it on your glasses.** Upload `foreman.ehpk` to your own Even Hub account as a private build, then install it from the Even Realities app. No store review is needed. [Step by step](docs/guide/Install-and-pair.md#1-put-foreman-on-your-phone)
+2. **Connect your computers.** In T3 on each computer, open **Settings → Sharing & access** and choose **Create link**. Paste the links into Foreman, all at once if you like. [Step by step](docs/guide/Install-and-pair.md#2-connect-your-computers)
+3. **Turn on live words** (optional). Paste a Deepgram key under **Voice** on the phone. [Step by step](docs/guide/Voice.md)
 
-- **Hear replies.** Turn on **Voice → Read replies aloud** on the phone, and your phone reads replies through your Bluetooth headphones or the car. Read the latest reply, from the top of the screen, or one of your pages. The glasses light up the line being read. **Auto-read** reads new replies as threads finish. Your own T3 server makes the voice, so it needs T3 server 0.1.15 or later.
-- **Review a voice message before it is sent.** Turn on **Voice → Review before sending**: letting go stops the recording, a tap sends it, a double tap discards it and a hold adds more.
-- **Hear your message before sending.** With read aloud on as well, a swipe in review reads back what T3 heard, the same words that are sent.
-- **Longer voice messages.** Set **Longest message** under Voice, from 1 to 10 minutes. The default is now 3 minutes instead of 1.
-- **Name the project as you speak.** Start a new thread with “In storefront, add dark mode” and it goes to that project, this once. The name has to come first, followed by a pause or the word “project”.
-- **T3’s thread groups in the list.** Threads you grouped in T3 share one row on the glasses, with how many need you or are running. Tap it to open the group, and double tap inside to close it. The thread you started comes first, marked coordinator. Turn it off under **Display → Show T3 groups**.
-- **See who else is waiting on you.** In a thread, the top row counts other threads waiting on you (★2 waiting), and the menu opens the first one, ready to answer. Turn on **Alerts → Open on what needs me** to go there when the app opens.
-- **Set the order of the glasses menus.** Under **Display → Glasses menu**, move items up or down for each screen. **Last pick first**, off by default, puts what you picked last at the top.
-- **Read aloud is set per machine.** With several machines paired, pick one under **Settings for**: on or off, the voice, speed, skip code and auto-read are that machine’s own, and a thread is read with the settings of the machine it is on. Picking a voice no longer jumps back to the first one.
-- **Star models and pick them on the glasses.** Star models in a machine's card under **Machines**. They come first in the Model picker, and on the New thread screen a tap reaches Model, where a swipe steps through them.
-- **New-thread defaults moved to Machines.** Each machine has its own project, model and permissions for threads you start from the glasses, in its card under **Machines**, and **Start on** picks the machine. They are no longer at the bottom of Voice.
-- **A thread that fails to load tries again.** It no longer sits on Loading…: the glasses say why and keep trying until it opens.
-- **Finished threads open every time.** A thread that had not changed since you last opened it could fail to load in the Even app.
-- **Add linked machines in one step.** Pair a machine with **Linked machines** on, and **Machines** lists the machines linked to it in T3, with each link’s access and status. **Add** pairs one at its own addresses, Tailscale and T3 Connect, with no code typed on it. See [Linked machines](docs/REFERENCE.md#linked-machines).
-- **Fixes.** A recording waiting to be sent stays with its thread or page, so it can’t go to the wrong place. Projects named “Project X” or “The Tests” can be named by voice. A reading that breaks off says so. The model list on Machines names who serves each model, so look-alike models from OpenRouter and similar providers no longer show as copies. Threads with a long suggested reply open, scroll and take voice again, and a slow or stuck link to the glasses no longer freezes the screen.
+Want to look first? Choose **Try the demo** on the phone. It needs no computer and no account.
 
-[Earlier releases](CHANGELOG.md)
-
-## Setup
-
-Try the app with sample data before pairing. With Node 22 (22.13 or later) or Node 24+, run these commands in the checkout.
-
-```sh
-npm ci
-npm run dev
-```
-
-Run `npm run simulate` in another terminal and tap the first screen for the demo. To build the Even Hub package, run `npm run pack`. It writes `thread-lens.ehpk`.
-
-1. Start your T3 server. For Tailscale, put the computer and phone on the same tailnet and run `t3 pair --tailscale` on the running server.
-2. In **Machines**, paste the pairing link. If pairing by address instead, use the HTTPS address and a fresh code from the command shown in the app.
-3. On the glasses, swipe to it and tap to open. Hold to record, then release to start the countdown.
-
-**T3 Connect is experimental.** Thread Lens pairs directly with an HTTPS relay address. Account sign-in and automatic discovery are unavailable. [Connection setup and limitations](docs/REFERENCE.md#setup) · [Revoking sessions](docs/wiki/Connections-and-privacy.md#revoke-access)
+**Why links and not one sign-in?** T3 accepts account sign-in only from its own apps, so another app can’t offer it today. Each computer is linked once instead, and a link lasts as long as you use the glasses at least every 30 days. If your computers are linked to each other in T3, Foreman can [find the others](docs/REFERENCE.md#linked-machines) from one.
 
 ## On your phone
 
 <table>
-  <tr><td width="33%"><b>Follow and pin threads</b><br><img src="assets/screenshots/phone-threads.png" width="100%" alt="Threads"></td><td width="33%"><b>Pair a machine</b><br><img src="assets/screenshots/phone-machines.png" width="100%" alt="Machines"></td><td width="33%"><b>Get help</b><br><img src="assets/screenshots/phone-help.png" width="100%" alt="Help"></td></tr>
+  <tr><td width="33%"><b>Connect several computers at once</b><br><img src="assets/screenshots/phone-pair.png" width="100%" alt="A form with two pairing links pasted and a Connect 2 computers button"></td><td width="33%"><b>The same list as on the glasses</b><br><img src="assets/screenshots/phone-threads.png" width="100%" alt="Threads that need you, then working threads, then pinned ones"></td><td width="33%"><b>Voice</b><br><img src="assets/screenshots/phone-voice.png" width="100%" alt="Voice settings with a place to paste a Deepgram key"></td></tr>
 </table>
 
-New installs use **Auto** for new threads. Set your preference in **Voice → Permissions**. Saved choices and existing threads keep their settings. Server transcription can start during the countdown, before the message goes to the thread.
+## Build it yourself
 
-[Gesture guide](docs/wiki/Glasses-controls.md) · [Pages, alerts and usage](docs/REFERENCE.md#on-the-glasses) · [Optional Dashboard widget](docs/REFERENCE.md#dashboard-widget-optional)
+With Node 22 (22.13 or later) or Node 24+:
+
+```sh
+npm ci
+npm run dev        # the phone page, at http://localhost:5173/#demo for sample threads
+npm run simulate   # the glasses, in another terminal
+npm run pack       # writes foreman.ehpk
+```
+
+`npm run check` runs every check a release needs. [How to contribute](CONTRIBUTING.md) · [Releases](docs/RELEASING.md) · [Design](docs/DESIGN.md) · [Changelog](CHANGELOG.md)
 
 ## Credits
 
-| Contributor | Work included in Thread Lens |
+Foreman stands on the work of the people who made Thread Lens and T3 Code G2 before it. They did not make Foreman and are not responsible for it.
+
+| Contributor | Work included here |
 | --- | --- |
 | [Raj Sharma · xrehpicx](https://github.com/xrehpicx/t3-g2) | Original T3 Code G2 app, T3 client, glasses interface and voice workflow |
 | [Aaron Storrer · astorrer](https://github.com/astorrer) | [Safer pairing and approvals](https://github.com/xrehpicx/t3-g2/pull/3), [machine and project picker](https://github.com/xrehpicx/t3-g2/pull/4), route handling and integration |
@@ -79,6 +68,4 @@ New installs use **Auto** for new threads. Set your preference in **Voice → Pe
 
 The idea of offering T3’s suggested reply on the glasses comes from [t3ven-realities](https://github.com/willgosnold/t3ven-realities). None of its code is used here.
 
-Have a patch in another fork or a G2 to test with? [Join the shared effort](https://github.com/astorrer/threadlens/issues/1). We focus on T3 workflows that benefit from being on the glasses.
-
-[MIT license](LICENSE) · [Notices](NOTICE). Independent of Even Realities and T3 Tools.
+[MIT license](LICENSE) · [Notices](NOTICE). Not made or endorsed by T3 Tools, Even Realities, Deepgram or the Thread Lens authors.

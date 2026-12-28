@@ -358,7 +358,7 @@ export function displayText(message: Pick<ThreadMessage, 'role' | 'text' | 'atta
 
 /**
  * Chat lines. Your messages are one line starting with `>`, cut with `…` if longer; messages from
- * another agent are one line starting with `▷` and the sending thread's name; turns are separated by a blank line; a reply
+ * another agent are one line starting with `From` and the sending thread's name; turns are separated by a blank line; a reply
  * still being written ends with `…`. Only the last few messages are used.
  */
 /** A message one agent sent another: shown as one line, `From sender: message`. */

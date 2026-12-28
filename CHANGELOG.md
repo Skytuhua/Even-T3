@@ -4,7 +4,15 @@ What changed for people using Foreman. The newest release is also in the [README
 
 ## 1.0.0
 
-The first release of Foreman, built on Thread Lens 1.2.4.
+The first release of Foreman, built on Thread Lens 1.2.4. What is new since then:
+
+- **A clearer look on the glasses.** Headings are drawn in their own typeface, and every screen has one layout: a heading, a box with what you act on, what comes next under it, and a line that says what you can do.
+- **Fewer movements.** The thread that needs you most is in the box when you open the app. One tap opens its question. Hold on any thread in the list to talk to it, and swipe up once to start a new one.
+- **Working threads in plain words.** “Working 3 min · Running pnpm test” or “Needs you: Run a command?”, with what needs you first, then what is working.
+- **Pictures.** See screenshots, attachments and picture files from your threads on the glasses, with zoom, and in colour on the phone.
+- **Your words while you speak**, with your own Deepgram key. Without one, T3 on your computer writes them down after you let go.
+- **Several computers at once.** Paste all their pairing links together.
+- **Computers stay connected.** With T3 0.1.18 or newer, a pairing lasts as long as you use Foreman at least every 30 days.
 
 # Thread Lens history
 

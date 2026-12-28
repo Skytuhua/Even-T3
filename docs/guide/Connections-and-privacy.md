@@ -2,19 +2,65 @@
 
 ## Choose how to connect
 
-Pair just the Tailscale address to stay on your tailnet. To opt into fallback, pair the same server’s HTTPS address ending in `.t3coderelay.com` with a second code. **Machines** offers this address when the machine reports it, and asks for the same permissions. The address stays the same across restarts. If the environment IDs match, the two addresses share one machine entry. Each keeps its own session. The phone shows the selected route and periodically checks whether Tailscale is available again.
+Foreman runs on your phone and talks to T3 on each computer. No Foreman server sits in between. Two kinds of address work:
 
-**Experimental** — the relay must accept direct pairing and WebSockets. Foreman does not sign into your T3 account or discover hosted machines. Test the connection before relying on it. A phone network change can interrupt an in-flight send. Check the thread before retrying.
+- **Tailscale** (ends in `.ts.net`) keeps the traffic between your own devices. The phone and the computer both need Tailscale on.
+- **T3 Connect** (ends in `.t3coderelay.com`) works from anywhere. The traffic passes through T3's tunnel, and the address can be reached from the internet. A pairing is what keeps others out.
 
-## Troubleshoot
+You can pair both for one computer. Foreman sees that they are the same computer and shows it once. It uses Tailscale first, switches to T3 Connect when Tailscale is out of reach, and goes back when Tailscale returns.
 
-- In **Machines**, tap the machine, then **Test connection** to check the host, session, socket and send permissions.
-- If reading works but sending fails, confirm that the session has operate access and the connection permits secure WebSockets.
-- If the same machine appears twice, verify that both addresses point to the same T3 environment.
-- To disconnect for a while, tap the machine and turn off **Use this machine**. Its threads and stats are hidden and it stays paired. **Remove** deletes both local pairings.
+To add the second address, open **Machines**. If the computer reports a T3 Connect address, **Add T3 Connect for** that computer is already there. Otherwise choose **Add a computer or another address** and paste a link for it.
+
+If the connection changes just as you send something, check the thread before you send it again.
+
+<img src="../../assets/screenshots/phone-machines.png" width="320" alt="The Machines page on the phone with one connected computer">
+
+## How long a pairing lasts
+
+| T3 on the computer | How long it lasts |
+| --- | --- |
+| 0.1.18 or newer | As long as Foreman is used at least every 30 days. |
+| Older | 30 days, then pair it again. |
+
+With a newer T3, each pairing gets its own key, which stays on your phone. The access it gives lasts an hour at a time, and Foreman renews it. When it starts, and once an hour while it is open, it also renews any pairing that has not been renewed for a day. That includes computers you switched off in Foreman, so they stay paired too.
+
+A computer has to be on and reachable for this. One that Foreman has not reached for 30 days needs a new link.
+
+If your phone's clock was wrong when you paired, you get the plain 30 days. Set the clock to automatic and pair again. After updating an old T3, pair that computer again as well.
+
+## Switch a computer off for a while
+
+Under **Machines**, tap the computer and turn off **Use this machine**. Its threads and alerts are hidden and it stays paired.
 
 ## Revoke access
 
-T3 prevents a client from revoking its own active session. After removal, run the commands shown on the phone on your T3 host. If you lost the phone or the session ID is unavailable, run `t3 auth session list`, identify the Foreman entries and run `t3 auth session revoke <session-id>` for each. Never post tokens, codes, pairing links or private hostnames in issues.
+**You still have the phone**
 
-[Privacy policy](https://github.com/astorrer/threadlens/blob/main/PRIVACY.md) · [Technical reference](https://github.com/astorrer/threadlens/blob/main/docs/REFERENCE.md)
+1. Under **Machines**, tap the computer, then **Remove**. The phone forgets it.
+2. Foreman shows a command. Run it on that computer. T3 does not let an app end its own access, so this step is yours.
+
+**You lost the phone, or the command is gone**
+
+In T3 on each computer, open **Settings → Sharing & access** and revoke Foreman there. In a terminal, use:
+
+```sh
+t3 auth session list
+t3 auth session revoke <session-id>
+```
+
+If you used a Deepgram key, delete it in the Deepgram Console too.
+
+## Where your data goes
+
+| What | Goes to |
+| --- | --- |
+| Threads, pictures, answers and messages | Your own computers, over Tailscale or T3 Connect |
+| Your voice, with a Deepgram key | Deepgram, while you speak. The text then goes to your computer |
+| Your voice, without a key | The computer the thread is on |
+| Pairings, their keys and the Deepgram key | Stay on your phone |
+
+Foreman has no accounts, no tracking and no server of its own. Your agents and T3 still send data where they normally do. The [privacy policy](../../PRIVACY.md) has the full list.
+
+Never post pairing links, codes, keys or the names of your computers in a public issue.
+
+[If something is wrong](Troubleshooting.md) · [Full reference](../REFERENCE.md)

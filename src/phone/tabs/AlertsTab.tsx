@@ -51,7 +51,7 @@ function PopUps({ fleet, state }: { fleet: Fleet; state: FleetState }) {
   )
 }
 
-/** Short messages across the top of the glasses, pop-ups, and the spend budget. Everything here can be off. */
+/** Short messages in the bottom line of the glasses, pop-ups, and the spend budget. Everything here can be off. */
 export function AlertsTab({ fleet, state }: { fleet: Fleet; state: FleetState }) {
   const a = state.settings.alerts
   const set = (patch: Partial<AlertSettings>) => void fleet.updateSettings({ alerts: { ...a, ...patch } })
@@ -59,7 +59,7 @@ export function AlertsTab({ fleet, state }: { fleet: Fleet; state: FleetState })
     <>
       {/* Like the widget key: only builds made with a bridge address can receive them. */}
       {import.meta.env.VITE_WIDGET_ENDPOINT && <PopUps fleet={fleet} state={state} />}
-      <Section label="Tell me on the glasses when" note="Shows in the top row for a few seconds, or the bottom row on the dashboard. Tap then hold to open what it is about.">
+      <Section label="Tell me on the glasses when" note="Shows in the bottom line for a few seconds. Tap, then hold to open what it is about.">
         <ToggleRow label="A thread needs me" hint="It asks a question or wants an approval." checked={a.needsYou} onChange={needsYou => set({ needsYou })} />
         <ToggleRow label="A thread finishes" checked={a.finished} onChange={finished => set({ finished })} />
         <ToggleRow label="A thread fails" checked={a.failed} onChange={failed => set({ failed })} />
@@ -74,7 +74,7 @@ export function AlertsTab({ fleet, state }: { fleet: Fleet; state: FleetState })
             onValueChange={v => set({ limitPercent: Number(v) })}
           />
         </Row>
-        <Row label="Daily budget" hint="Once today's spend reaches this, the top row shows it.">
+        <Row label="Daily budget" hint="Once today's spend reaches this, the top of the list and the dashboard shows it.">
           <Select title="Daily budget"
             value={String(state.settings.dailyBudget)}
             options={BUDGETS.map(v => ({ value: String(v), label: v === 0 ? 'No budget' : `$${v} a day` }))}

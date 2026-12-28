@@ -4,9 +4,9 @@ Only the Even Hub account holder publishes. GitHub Actions prepares a public pac
 
 ## 1. Prepare a candidate
 
-For a new version, open a short-lived release branch. Update the version in `app.json`, `package.json` and the root lockfile entries together. Update the release notes heading and text in [the store listing](../store/listing.md), the README's What’s new and the [changelog](../CHANGELOG.md). If screens changed, run `npm run screenshots`. It saves the README’s images on black and the store’s on a transparent background. Keep the package ID `dev.foreman.glasses`. Run `npm ci` and `npm run check`, then merge the reviewed PR.
+For a new version, open a short-lived release branch. Update the version in `app.json`, `package.json` and the root lockfile entries together. Update the release notes heading and text in [the store listing](../store/listing.md), and the [changelog](../CHANGELOG.md). If screens changed, run `npm run screenshots`. It saves the README’s images on black and the store’s on a transparent background. Keep the package ID `dev.foreman.glasses`. Run `npm ci` and `npm run check`, then merge the reviewed PR.
 
-Choose the green [Foreman checks](https://github.com/astorrer/threadlens/actions/workflows/checks.yml) run on **main** for the intended commit. Download the artifact named `foreman-<full commit SHA>` within seven days. In a clean checkout of that commit, install dependencies with `npm ci`. Extract the artifact into an empty `build/release/` directory. Run these commands from the checkout root.
+Choose the green [Foreman checks](../.github/workflows/checks.yml) run on **main** for the intended commit. Download the artifact named `foreman-<full commit SHA>` within seven days. In a clean checkout of that commit, install dependencies with `npm ci`. Extract the artifact into an empty `build/release/` directory. Run these commands from the checkout root.
 
 ```sh
 (cd build/release && sha256sum -c SHA256SUMS)
@@ -42,7 +42,7 @@ Confirm the version and status with `npx evenhub ls dev.foreman.glasses --verbos
 
 ## 3. Test and promote
 
-Test the private build on G2 hardware. Check demo navigation, read-only access, microphone cancellation, approvals and a network change with a disposable thread. Confirm the store permission text, account and tester list before assigning the beta.
+Test the private build on G2 hardware with the [first-run checklist](guide/Hardware-checklist.md). Check pictures, live words, demo navigation, read-only access, microphone cancellation, approvals and a network change with a disposable thread. Confirm the store permission text, account and tester list before assigning the beta.
 
 ```sh
 npx evenhub testers
@@ -51,7 +51,7 @@ npx evenhub promote "$VERSION" --to beta
 npx evenhub ls dev.foreman.glasses --verbose
 ```
 
-Promotion makes the build available to active testers. Invite additional testers only with their consent. Record build, firmware, phone OS and results in the release checklist.
+Promotion makes the build available to active testers. Invite testers, yourself included, with `npx evenhub testers add` or under **Testing group** in the portal, and only with their consent. Private and beta builds need no review. Record build, firmware, phone OS and results in the release checklist.
 
 ## 4. Submit for review
 

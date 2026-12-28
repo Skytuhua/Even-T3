@@ -25,7 +25,7 @@ import { limitWarnings, visibleLimits, type LimitAccount } from '../t3/limits'
 import { VOICE_ANSWER } from '../t3/send'
 import { SCRATCH } from '../t3/launch'
 import { newestReply, type Machine, type OpenThread } from '../t3/machine'
-import { coordinatorOf, isBusy } from '../t3/pinned'
+import { coordinatorOf, isBusy, type GroupOfThreads } from '../t3/pinned'
 import { offered, type Suggestion } from '../t3/suggestion'
 import type { PinnedThread, ThreadMessage } from '../t3/types'
 import { clipWidth, fitWidth, LINE_PX, wrapWidth } from './font'
@@ -875,7 +875,7 @@ export class GlassesController {
     const far = this.farDown(cursor) ? ' · double tap: top' : ''
     if (row.key === NEW_KEY) return 'hold: talk · tap: change where it starts'
     const group = this.groupOnRow(row.key)
-    if (group) return `tap: ${group.open ? 'close' : 'open'} group · hold: talk to it${far}`
+    if (group) return `tap: ${group.open ? 'close' : 'open'} group${this.leadOf(group.group) ? ' · hold: talk to it' : ''}${far}`
     const act = `tap: ${row.mark === 'ask' ? 'answer' : 'open'} · hold: talk`
     return cursor === first ? `${act} · swipe up: new thread` : act + far
   }
@@ -1039,7 +1039,7 @@ export class GlassesController {
     const at = chosen ? items.indexOf(chosen) : 0
     const card = chosen ?? { title: 'Nothing here yet', detail: [] }
     const { key, boxes } = stackBoxes({
-      card, cardRows: 1 + Math.min(4, Math.max(1, ...items.map(i => i.detail.length))),
+      card, cardRows: 1 + Math.min(4, Math.max(1, ...items.map(i => i.detail.length))), plain: !items.some(i => i.mark),
       rows: around(items, at).map(({ mark, title: name, row }) => ({ mark, title: name, side: row })),
       status: { ...status, ...(items.length > 1 && !status.side ? { side: `${at + 1} of ${items.length}` } : {}) },
     })
@@ -1430,7 +1430,7 @@ export class GlassesController {
     if (row.key === NEW_KEY) return this.talkNewThread(this.scope)
     const group = this.groupOnRow(row.key)?.group
     if (group) {
-      const lead = coordinatorOf(group.threads, [...this.allPinned, ...this.allOthers])
+      const lead = this.leadOf(group)
       if (!lead) return this.showNotice('Open the group first, then hold on a thread.', 3000)
       return this.open(lead, { talk: true })
     }
@@ -1445,6 +1445,9 @@ export class GlassesController {
     void this.openCompose()
     await this.startRecording()
   }
+
+  /** The thread a hold on a group talks to: the one that runs it, if any does. */
+  private leadOf(group: GroupOfThreads) { return coordinatorOf(group.threads, [...this.allPinned, ...this.allOthers]) }
 
   private groupOnRow(key: string): GroupEntry | undefined {
     return this.order.entries.find((e): e is GroupEntry => 'open' in e && groupKey(e.group.id) === key)

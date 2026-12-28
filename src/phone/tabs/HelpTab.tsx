@@ -5,24 +5,24 @@ import { swipes } from '../../glasses/swipes'
 import { UPSTREAM_URL, Section } from '../ui'
 
 const GESTURES: Array<[gesture: string, does: string]> = [
-  ['Swipe', 'Move through a list, scroll a thread, or go to the next dashboard card.'],
-  ['Tap', 'Open or choose.'],
-  ['Double tap', 'Go back. On the first page, it leaves the app.'],
-  ['Tap, then hold', 'Open the menu: other pages, pin, settle, snooze, stop.'],
-  ['Hold and speak', 'In a thread or a new thread, record a message. Let go to send. On the thread list, holding jumps to the top.'],
+  ['Swipe', 'Bring the next thread into the box, or scroll. The list goes round: after the last thread comes the first.'],
+  ['Tap', 'Open what is in the box. If the thread needs you, its question opens straight away.'],
+  ['Hold and speak', 'Talk to the thread in the box, or to the one that is open. Let go to send. It works for answers too.'],
+  ['Swipe up from the top, then hold', 'Say what a new thread should do.'],
+  ['Double tap', 'Go back. Far down the list, it goes to the top. At the top, it leaves the app.'],
+  ['Tap, then hold', 'Open the menu: dashboard, usage, scheduled tasks, pin, settle, snooze, stop.'],
   ['Tap in a thread with pictures', 'See them, newest first. Swipe for the others, tap to zoom, double tap to go back.'],
 ]
 
 const BEFORE_SENDING: Array<[string, string]> = [
   ['Swipe', 'Send now.'],
-  ['Tap', 'Pause. Then swipe to send, or hold to discard. After a minute it is discarded.'],
+  ['Tap', 'Stop the countdown. Then swipe to send, or hold to discard. After a minute it is discarded.'],
 ]
 
 const MARKS: Array<[string, string]> = [
   [MARK.ask, 'Needs you: a question or an approval'],
-  [MARK.run, 'Working. The line under it says on what'],
-  [MARK.new, 'New reply'],
-  [MARK.done, 'Done'],
+  [MARK.run, 'Working. In the box, you also see on what'],
+  [MARK.new, 'New reply you have not opened'],
   [MARK.fail, 'Failed'],
 ]
 

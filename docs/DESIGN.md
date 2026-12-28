@@ -1,6 +1,6 @@
 # Controlling T3 Code from Even G2 glasses: plan
 
-28 December 2026. Status: **draft, waiting for your approval. Nothing has been built.**
+28 December 2026. Status: **approved and built as version 1.0.0**, except for what [section 10](#10-what-changed-while-building) lists. The rest is the plan as it was approved. For how the app works now, read [Glasses controls](guide/Glasses-controls.md) and the [reference](REFERENCE.md).
 
 ## 1. What you asked for
 
@@ -175,6 +175,18 @@ I searched the code of all five T3 projects. None requests T3's images, and none
 2. For step 0: your G2 and a phone with Even app 2.2.10 or newer, plus an Even Hub developer account.
 3. For step 4: a Deepgram account. Type the key into the app on your phone, not into this chat.
 4. A GitHub repository for the code, private or public.
+
+## 10. What changed while building
+
+| The plan | What was built, and why |
+|---|---|
+| Step 0: test the unknowns on real glasses first | Not done, because there were no glasses to test on. Each unknown has a fallback in the app and a line in the [checklist](guide/Hardware-checklist.md). |
+| The list starts with a title and equal rows | The thread that needs you most is in a box with what it asks, ready for one tap. The heading counts what needs you and what is working. |
+| Hold in the list starts a new thread | Hold talks to the thread in the box. A new thread is one swipe up and a hold. |
+| Tap in a thread opens a list of actions | Tap does the one thing you would want there: answer, see the pictures, or go to the latest. Stop, replies and the rest are in the glasses' own menu. |
+| Text in the glasses' own font | The glasses have one font in one size that apps cannot change. Headings are drawn in Barlow and sent as pictures. Everything else stays text, because text follows a swipe at once and a picture does not. |
+| A pairing lasts 30 days | With T3 0.1.18 or newer, it is renewed as long as you use Foreman at least every 30 days. |
+| Step 6: post the image viewer and the question about sign-in | Both are drafted in `docs/drafts` and not sent. |
 
 ## Sources
 

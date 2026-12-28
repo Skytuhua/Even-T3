@@ -60,6 +60,15 @@ describe('the heading strip', () => {
     expect(crowded.some(p => p.look === 'title')).toBe(true)
     fits(crowded)
   })
+  it('keeps everything beside the time still as the minutes pass', () => {
+    // As in the typeface, a 1 is narrower than the other digits.
+    const uneven: Pen = { ...pen, width: (text, size) => [...text].reduce((w, c) => w + (c === '1' ? 0.3 : 0.5) * size, 0) }
+    const at = (text: string) => placeHeading({ left: [title('Pick a charting library')], right: [lamp, { ...time, text }] }, uneven)
+    const before = at('9:41')
+    const after = at('9:55')
+    expect(after.find(p => p.look === 'lamp')!.x).toBe(before.find(p => p.look === 'lamp')!.x)
+    for (const parts of [before, after]) expect(parts.find(p => p.look === 'quiet')).toSatisfy((p: PlacedPart) => Math.abs(p.x + p.w - RIGHT) <= 1)
+  })
   it('leaves nothing empty in it', () => {
     expect(place({ left: [title('')], right: [{ ...time, text: '' }] })).toEqual([])
   })

@@ -5,7 +5,7 @@ title: "Release v"
 labels: ["release"]
 ---
 
-Follow the [release guide](https://github.com/astorrer/threadlens/blob/main/docs/RELEASING.md). Keep credentials, tester details and private reports out of this issue.
+Follow the release guide in `docs/RELEASING.md`. Keep credentials, tester details and private reports out of this issue.
 
 - [ ] Match app, package, lockfile and store notes versions.
 - [ ] Link the passing main workflow run, commit SHA and package checksum.

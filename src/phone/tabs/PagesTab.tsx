@@ -24,7 +24,7 @@ export function PagesTab({ fleet, state, onToast }: { fleet: Fleet; state: Fleet
   }
   return (
     <>
-      <Section label="Pages on the glasses" note="On the glasses, tap then hold to switch pages. Double tap goes back.">
+      <Section label="Pages on the glasses" note="On the glasses, tap, then hold to open the menu and pick a page. Double tap goes back.">
         {PAGES.map(p => <ToggleRow key={p.value} label={p.label} hint={p.hint} checked={s.pages.includes(p.value)} onChange={on => void fleet.setPageEnabled(p.value, on)} />)}
         <Row label="Open on">
           <Select title="Open on" value={s.startPage} options={s.pages.map(p => ({ value: p, label: label(p) }))} onValueChange={startPage => void fleet.updateSettings({ startPage: startPage as Page })} />

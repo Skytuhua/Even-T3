@@ -333,7 +333,7 @@ export function normalizeListFields(raw: unknown): ListField[] {
   return LIST_FIELDS.map(f => f.value).filter(v => raw.includes(v))
 }
 
-/** The time of day in the glasses' header row. */
+/** The time of day in the heading on the glasses. */
 export type ClockFormat = 'off' | '12h' | '24h'
 
 export const CLOCKS: Array<{ value: ClockFormat; label: string }> = [
