@@ -96,3 +96,51 @@ describe('Recorder length limit', () => {
     expect(onLimit).toHaveBeenCalled()
   })
 })
+
+describe('a slow microphone', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+  /** Each switch takes a while to come through, as over Bluetooth. */
+  const slow = (onMs: number, offMs: number) => {
+    const state = { on: false }
+    const bridge = { audioControl: vi.fn((open: boolean) => new Promise<boolean>(resolve => setTimeout(() => { state.on = open; resolve(true) }, open ? onMs : offMs))) }
+    return { state, recorder: new Recorder(bridge as never, () => {}) }
+  }
+
+  it('stays on for a second hold when the first was called off as it opened', async () => {
+    const { state, recorder } = slow(600, 600)
+    const first = recorder.start(0 as never)
+    await vi.advanceTimersByTimeAsync(100)
+    await recorder.cancel()
+    await vi.advanceTimersByTimeAsync(400)
+    const second = recorder.start(0 as never)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect([await first, await second]).toEqual([false, true])
+    expect(recorder.recording).toBe(true)
+    expect(state.on).toBe(true)
+  })
+
+  it('is turned off when nothing wants it any more', async () => {
+    const { state, recorder } = slow(600, 100)
+    const start = recorder.start(0 as never)
+    await vi.advanceTimersByTimeAsync(100)
+    await recorder.cancel()
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(await start).toBe(false)
+    expect(state.on).toBe(false)
+  })
+
+  it.each(['release', 'pause'] as const)('keeps the last words, which arrive while it is being turned off: %s', async how => {
+    const { recorder } = slow(0, 200)
+    const start = recorder.start(0 as never)
+    await vi.advanceTimersByTimeAsync(1)
+    await start
+    expect(recorder.push(chunk(3200))).toBe(true)
+    const stop = how === 'release' ? recorder.release() : recorder.pause()
+    expect(recorder.push(chunk(3200))).toBe(true)
+    await vi.advanceTimersByTimeAsync(300)
+    const out = await stop
+    expect(how === 'release' ? (out as { pcm: Uint8Array }).pcm.byteLength : recorder.captured().byteLength).toBe(6400)
+    expect(recorder.push(chunk(3200))).toBe(false)
+  })
+})

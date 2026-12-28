@@ -296,7 +296,7 @@ describe('voice send grace period, through the controller', () => {
     g.sendVoice.mockRejectedValueOnce(new Error('Thread not found.'))
     await vi.advanceTimersByTimeAsync(3000)
     expect(g.sendVoice).toHaveBeenCalledTimes(1)
-    expect(g.peek.notice).toBe('Thread not found.')
+    expect(g.peek.statusRow(false).text).toBe('Thread not found.')
   })
 })
 

@@ -47,3 +47,33 @@ it('reports glasses that take no page', async () => {
   await start({ phase: 'loading' }, false)
   expect(error).toHaveBeenCalledWith('[t3-code-glasses] could not create the glasses page', 1)
 })
+
+it('asks less and less often while there are no glasses, and draws when they are there', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const asked: number[] = []
+  let takes = false
+  let touch: (event: object) => void = () => {}
+  const began = Date.now()
+  const bridge = {
+    onEvenHubEvent: (handler: typeof touch) => { touch = handler; return () => {} },
+    createStartUpPageContainer: async () => { asked.push(Date.now() - began); return takes ? 0 : 1 },
+    rebuildPageContainer: async () => takes, textContainerUpgrade: async () => true, updateImageRawData: async () => 0,
+    shutDownPageContainer: async () => true, audioControl: async () => true,
+  }
+  const fleet = {
+    state: { phase: 'ready', machines: [], threads: [], others: [], settings: DEFAULT_SETTINGS } as unknown as FleetState,
+    subscribe: () => () => {}, setOpenHandler: () => {}, dictation: { onChange: () => () => {} }, machine: () => undefined, startDemo: async () => {},
+  }
+  const store = { get: async () => null, set: async () => {}, remove: async () => {} }
+  await new GlassesController(sdk, bridge as never, fleet as unknown as Fleet, store).start()
+  await vi.advanceTimersByTimeAsync(60_000)
+  expect(asked.length).toBeLessThan(10)
+  expect(asked[1]).toBeLessThanOrEqual(2000)
+  takes = true
+  const before = asked.length
+  touch({ sysEvent: { eventType: sdk.OsEventTypeList.FOREGROUND_ENTER_EVENT } })
+  await vi.advanceTimersByTimeAsync(1100)
+  expect(asked.length).toBe(before + 1)
+  await vi.advanceTimersByTimeAsync(30_000)
+  expect(asked.length).toBe(before + 1)
+})

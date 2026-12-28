@@ -32,12 +32,17 @@ export interface DeepgramOptions {
   terms: string[]
 }
 
+/** Puts pieces of speech together. Japanese and Chinese have no spaces between words. */
+export const joinWords = (pieces: string[], language: string) => pieces.filter(Boolean).join(/^(ja|zh)\b/.test(language) ? '' : ' ')
+
 /** Built at run time, so the bundle holds no address for the store's network check to question. */
 function address(scheme: 'https' | 'wss', { language, terms }: DeepgramOptions, extra: Record<string, string>) {
   const query = new URLSearchParams({
     model: MODEL, language, smart_format: 'true',
     // Keeps your voice out of Deepgram's training data.
-    mip_opt_out: 'true', ...extra,
+    mip_opt_out: 'true',
+    // And the names of your projects and threads out of its records of what was asked.
+    redact_usage: 'true', ...extra,
   })
   for (const term of terms) query.append('keyterm', term)
   return `${[scheme, HOST].join(':' + '//')}/v1/listen?${query}`
@@ -68,7 +73,7 @@ export class DeepgramStream {
   private resolve!: (text: string) => void
   private reject!: (error: Error) => void
 
-  constructor(net: Pick<Net, 'WebSocket'>, options: DeepgramOptions, private readonly onText: () => void) {
+  constructor(net: Pick<Net, 'WebSocket'>, private readonly options: DeepgramOptions, private readonly onText: () => void) {
     this.done = new Promise((resolve, reject) => { this.resolve = resolve; this.reject = reject })
     this.done.catch(() => {}) // looked at only when the words are needed
     // A browser cannot set headers on a WebSocket: Deepgram takes the key as a subprotocol instead.
@@ -88,7 +93,7 @@ export class DeepgramStream {
   }
 
   /** What was heard so far; the last words may still change. */
-  get text() { return [...this.finals, this.interim].filter(Boolean).join(' ') }
+  get text() { return joinWords([...this.finals, this.interim], this.options.language) }
 
   push(chunk: Uint8Array) {
     if (this.ended || this.settled) return

@@ -12,7 +12,7 @@ import { launchThread, type LaunchInput } from './launch'
 import { isBusy, isGlassesThread, isOtherThread, toPinned } from './pinned'
 import { closeRpc, rpc, warmRpc } from './rpc'
 import { parseServerConfig, type ServerConfig } from './serverConfig'
-import { setThreadPinned, respondToRequest, sendTextMessage, sendVoiceMessage, type RequestResponse } from './send'
+import { setThreadPinned, respondToRequest, sendTextMessage, sendVoiceMessage, type RequestResponse, type SendIds } from './send'
 import { oneDownload, type OneDownload } from '../audio/oneDownload'
 import { speechCache, speechKey, type SpeechCache } from '../audio/speechCache'
 import { allTimings, chooseSpeech, readCatalog, readTimings, startSpeech, type SpeechCatalog, type SpeechChoice, type SpokenWord, type SynthesisProvider } from './readAloud'
@@ -329,6 +329,8 @@ export class Machine {
     else if (!only || only.includes('usage')) this.insights = { ...this.insights, usage: { missing: `needs ${DIAGNOSTICS_SCOPE}` } }
   }
 
+  /** The pairing may send messages and answer, not only read. */
+  get canOperate() { return hasScope(this.session, 'orchestration:operate') }
   get canOperateTasks() { return hasScope(this.session, 'orchestration:operate') }
 
   async runTask(id: string) {
@@ -486,8 +488,8 @@ export class Machine {
     return { close() { closed = true; handle?.close(); clearInterval(poller); clearTimeout(retry) } }
   }
 
-  sendVoice(thread: { id: string; status: ThreadStatus }, wav: Uint8Array, prompt: string) {
-    return this.guard(() => sendVoiceMessage(this.net, this.session, thread, wav, prompt))
+  sendVoice(thread: { id: string; status: ThreadStatus }, wav: Uint8Array, prompt: string, ids?: SendIds) {
+    return this.guard(() => sendVoiceMessage(this.net, this.session, thread, wav, prompt, ids))
   }
 
   /** Set once the server shows it cannot transcribe, so later messages skip straight to the WAV. */
@@ -522,8 +524,8 @@ export class Machine {
     return this.guard(() => setThreadPinned(this.net, this.session, threadId, pinned))
   }
 
-  sendText(thread: { id: string; status: ThreadStatus }, text: string) {
-    return this.guard(() => sendTextMessage(this.net, this.session, thread, text))
+  sendText(thread: { id: string; status: ThreadStatus }, text: string, ids?: SendIds) {
+    return this.guard(() => sendTextMessage(this.net, this.session, thread, text, ids))
   }
 
   /** Files a thread away; one with no latest run id here, so the server decides. */

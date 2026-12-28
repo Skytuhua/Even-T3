@@ -4,7 +4,7 @@ import type {
   EvenHubEvent,
   OsEventTypeList as EventType,
 } from '@evenrealities/even_hub_sdk'
-import { holdInput, startSendHold, type SendHold } from '../audio/hold'
+import { holdInput, startSendHold, type HoldResult, type SendHold } from '../audio/hold'
 import { speaker, type SpeakerState } from '../audio/speaker'
 import { MemoryStore, SpeechCache } from '../audio/speechCache'
 import { speechText } from '../t3/readAloud'
@@ -22,8 +22,8 @@ import { currentStep, emptyLive, type PendingRequest, type ThreadLive } from '..
 import { fitNote, isThreadPage, newThreadFor, sameModel, pagePrompt, PAGES, projectOn, readAloudFor, spokenText, threadPageId, voiceText, type NewThreadSettings, type Page, type PageUpdates, type ThreadPage } from '../settings'
 import { isMissing, RESET_TEXT, type Insights } from '../t3/insights'
 import { limitWarnings, visibleLimits, type LimitAccount } from '../t3/limits'
-import { VOICE_ANSWER } from '../t3/send'
-import { SCRATCH } from '../t3/launch'
+import { sendIds, VOICE_ANSWER, type SendIds } from '../t3/send'
+import { ReadOnlyError, SCRATCH } from '../t3/launch'
 import { newestReply, type Machine, type OpenThread } from '../t3/machine'
 import { coordinatorOf, isBusy, type GroupOfThreads } from '../t3/pinned'
 import { offered, type Suggestion } from '../t3/suggestion'
@@ -36,7 +36,7 @@ import {
 } from './layout'
 import { projectFromWords } from './voiceIntent'
 import {
-  age, alignRight, BAR_W, MARK, plainText, chatBar, chatLines, clock, FULL_W, levelGlyph, markFor, rowsH, rowY, scrollbar, standing, spinner,
+  MAX_MESSAGES, age, alignRight, BAR_W, MARK, plainText, chatBar, chatLines, clock, FULL_W, levelGlyph, markFor, rowsH, rowY, scrollbar, standing, spinner,
   buildRows, orderThreads, formatClock, groupCard, groupKey, listHeading, needYou, NEW_KEY, TEXT_W, THREAD_BODY_ROWS, threadCard, working,
   type GroupEntry, type ListEntry, type ListRow,
   answerShape, approvalView, DONE_KEY, MORE_KEY, questionView, SAY_KEY, type AnswerView,
@@ -48,7 +48,7 @@ import { contentChanged, initialScroll, jumpToBottom, scrollNewer, scrollOlder, 
 import { swipes } from './swipes'
 import { ALL, asks, CARD_ROWS, cardIds, cardLines, NEEDS, readableOnCard, type CardLine } from './cards'
 import { menuItems, MENU_NAMES, type MenuKey, type MenuName } from './menuOrder'
-import { fitMenu, lastPickFirst, listActionItems, listMenu, MENU_SETTLE, MENU_SNOOZE, MENU_STOP, MENU_UNDO_SETTLE, settleItem, sortMenu, stopItem, undoItem } from './menus'
+import { fitMenu, lastPickFirst, listActionItems, listMenu, MENU_SETTLE, MENU_SNOOZE, MENU_STOP, MENU_UNDO_SETTLE, sortMenu, stopItem, undoItem, type MenuItem } from './menus'
 import { snoozeUntilTomorrow } from '../t3/threadActions'
 import { APP_NAME } from '../name'
 
@@ -171,13 +171,24 @@ const MENU_AUTO_READ = 73
 const MENU_HEAR = 74
 /** Clear of the waiting threads (75 up). */
 const MENU_NEW_THREAD = 80
+/** How long the reason a message did not go out is shown before what to do about it, and how long the message is kept. */
+const FAILURE_MS = 4_000
+const RETRY_WAIT_SECONDS = 600
 /** Why the screen did not change: a recording waits to be sent or discarded. */
 const STAY_TEXT = 'Send or discard the recording first.'
 /** Why holding did nothing: one message at a time. */
+const DROPPED_TEXT = { cancelled: 'Cancelled. Nothing was sent.', expired: 'Voice message discarded (no action).' }
 const BUSY_TEXT = 'Still sending the last one. Then hold again.'
+/** The computer of what is open was removed or switched off on the phone. */
+const GONE_TEXT = 'That computer is not connected any more.'
 const BROKE_TEXT = 'The reading broke off.'
 /** A double tap this soon after the menu or a notification came or went was meant for that, not for us. */
 const COVERED_MS = 1000
+/** For this long, a quick reply picked again after it failed is the same message. */
+const SAME_MESSAGE_MS = 120_000
+/** With no glasses to draw on, the wait before trying again: it doubles up to the second number. */
+const CREATE_RETRY_MS = 1000
+const CREATE_RETRY_MAX_MS = 10_000
 /** What is at hand right now keeps its place at the top of the menu, and is not remembered as the last pick. */
 const MENU_URGENT = new Set([MENU_CANCEL_SEND, MENU_SEND_NOW, MENU_DISCARD, MENU_ALLOW, MENU_DENY, MENU_OPEN_ALERT, MENU_UNDO_SETTLE, MENU_STOP_READING, MENU_HEAR, ...Array.from({ length: ALERT_IDS }, (_, i) => MENU_ALERT_THREAD + i)])
 const MENU_KEYS: Partial<Record<number, MenuKey>> = {
@@ -188,6 +199,8 @@ const MENU_KEYS: Partial<Record<number, MenuKey>> = {
 
 /** A picture on a page: a PNG for the glasses' image container. */
 interface ImageSlot { /** Text can stand in for it if the glasses refuse it. */ optional?: boolean; key: string; x: number; y: number; w: number; h: number; png: Uint8Array }
+/** Its Allow comes with a warning, which only the open request shows. */
+const warns = (request: Extract<PendingRequest, { kind: 'approval' }>) => request.options.some(o => o.warning && o.decision === approvalDecisions(request).allow)
 const keyOf = (t: { machineId: string; id: string }) => `${t.machineId}:${t.id}`
 
 /**
@@ -272,6 +285,8 @@ export class GlassesController {
   private lastPicks = new Map<string, [number, string]>()
   private offered: { kind: string; menu: Array<[number, string]> } = { kind: '', menu: [] }
   private scroll: ScrollState = initialScroll()
+  /** The first message of the open thread that is in its lines. */
+  private chatFrom: ThreadMessage['id'] | null = null
   /** The open thread's pictures, and the viewer looking through them. */
   private pictures: ThreadImages | null = null
   private viewer: ImageViewer | null = null
@@ -287,6 +302,10 @@ export class GlassesController {
   private heard: string | null = null
   /** The countdown is over but the server is still turning the speech into text. */
   private awaitingWords = false
+  /** Why the message that waits to be sent again did not go out, in words shown for a moment. */
+  private failure: { text: string; until: number } | null = null
+  /** A reply was being read when you started to talk: it goes on when you are done. */
+  private quieted = false
   /** The grace period before a voice message goes out; tap, then hold (or Cancel voice send in the menu) cancels it. */
   private hold: SendHold | null = null
   /** Where the voice message in the grace period or being sent goes; the compose screen shows its settings. */
@@ -342,6 +361,15 @@ export class GlassesController {
   /** Whether it was pinned, or the task was on, when the menu opened: "Pin or unpin" means the other one. */
   private menuItemOn: boolean | null = null
   private menuUp = false
+  /** Without glasses: when to try to draw the first page again, and the wait before that. */
+  private createAt = 0
+  private createWait = 0
+  /** A quick reply that has not arrived, as far as is known. */
+  private unsent: { key: string; ids: SendIds; at: number } | null = null
+  /** The recording is ending: the microphone is being turned off. */
+  private releasing = false
+  /** When the glasses last reported anything. */
+  private heardAt = 0
   private pickedAt = 0
   private touchedAt = 0
   private tappedAt = 0
@@ -410,7 +438,9 @@ export class GlassesController {
   private alertCount = 0
   private alertTimer: ReturnType<typeof setTimeout> | undefined
   /** The live thread behind a thread page, while that page is showing. */
-  private pageStream: { id: string; handle: OpenThread } | null = null
+  private pageStream: { id: string; machine: Machine; handle: OpenThread } | null = null
+  /** The connection the open thread is read over: a computer that is paired again or switched back on has a new one. */
+  private openOn: Machine | null = null
   private pageLive: ThreadLive = emptyLive()
   /** Why the open page has not loaded yet, while it is tried again. */
   private pageProblem: string | null = null
@@ -470,7 +500,7 @@ export class GlassesController {
     // Plain words until the typeface is there, which it is at once: it comes with the app.
     void loadHeadings().then(drawn => { if (drawn) this.scheduleRender() })
     // One clock drives timers, the activity spinner and the record meter. It only redraws what changed.
-    setInterval(() => { this.tick++; this.refreshInsights(); void this.refresh() }, 1000)
+    setInterval(() => { this.tick++; this.refreshInsights(); this.unquiet(); void this.refresh() }, 1000)
     await this.onFleet(this.fleet.state)
   }
 
@@ -480,6 +510,10 @@ export class GlassesController {
     if (state.phase === 'loading') return this.showMessage(APP_NAME, 'Connecting…')
     if (state.phase === 'unpaired') {
       this.closeThreadStream()
+      this.closePageStream()
+      if (this.recorder.busy) void this.cancelRecording()
+      this.current = null
+      this.answer = null
       this.screen = 'status'
       return this.showMessage(APP_NAME, 'No computer connected yet.\n\nOpen this app on your phone and add a computer.\n\nTap to try the demo.')
     }
@@ -490,6 +524,12 @@ export class GlassesController {
     this.markFirstSeen()
     this.checkAlerts(state)
     if (this.jumpToAsk(state)) return
+    const on = this.current && this.machineOf(this.current)
+    if (this.current && on && this.openThread && on !== this.openOn) {
+      if (this.screen === 'image') this.screen = 'thread'
+      this.closeThreadStream()
+      this.readThread(this.current, on)
+    }
     if (this.screen === 'thread' && this.current) {
       const fresh = this.machineOf(this.current)?.thread(this.current.id)
       if (fresh) this.current = fresh
@@ -619,6 +659,7 @@ export class GlassesController {
       const frame = this.latest
       if (!frame) return
       this.latest = null
+      if (!this.created && Date.now() < this.createAt) return // no glasses yet: the next refresh asks again
       const { layout, boxes, menu, images } = frame
       if (layout === this.layout && this.created && !this.fullAgain(layout)) {
         // Each text is a message of its own over a slow link. Once a newer frame is waiting (another swipe),
@@ -686,7 +727,11 @@ export class GlassesController {
         // A reloaded WebView already owns a page; replace it instead.
         this.created = result === 0 || !!(await this.reply(this.bridge.rebuildPageContainer(new this.sdk.RebuildPageContainer(page))))
         shown = this.created
-        if (!this.created) console.error('[t3-code-glasses] could not create the glasses page', result)
+        if (!this.created) {
+          console.error('[t3-code-glasses] could not create the glasses page', result)
+          this.createWait = Math.min(CREATE_RETRY_MAX_MS, this.createWait * 2 || CREATE_RETRY_MS)
+          this.createAt = Date.now() + this.createWait
+        }
       } else {
         const result = await this.reply(this.bridge.rebuildPageContainer(new this.sdk.RebuildPageContainer(page)))
         shown = !!result
@@ -1134,8 +1179,8 @@ export class GlassesController {
     const thread = waiting[this.cursorAt]
     const request = input.request(thread)
     this.heldRequest = request?.requestId ?? (this.heldKey === before ? this.heldRequest : null)
-    // One that is cut off here is opened first, to be read.
-    const decisions = request?.kind === 'approval' && this.fleet.state.settings.dashboardActions && readableOnCard(request) ? approvalDecisions(request) : null
+    // One that is cut off here, or whose Allow comes with a warning, is opened first, to be read.
+    const decisions = request?.kind === 'approval' && this.fleet.state.settings.dashboardActions && readableOnCard(request) && !warns(request) ? approvalDecisions(request) : null
     return { thread, key: `${askKey(thread)}:${request?.requestId ?? ''}`, request, decisions, machine: this.machineOf(thread) }
   }
 
@@ -1402,12 +1447,11 @@ export class GlassesController {
     const meta = this.threadPage(page)
     const machine = meta && this.fleet.machine(meta.machineId)
     if (!meta || !machine) return this.drawPage('tpage', this.pageLabel(page), [{ text: 'The computer this page lives on is not connected here.', dim: true }], this.bottomLine({ text: 'tap, then hold: menu', brightness: DIM }), this.pageMenu())
-    if (this.pageStream?.id !== page) {
+    if (this.pageStream?.id !== page || this.pageStream.machine !== machine) {
+      if (this.pageStream?.id !== page) { this.pageLive = emptyLive(); this.pageImage = null }
       this.closePageStream()
-      this.pageLive = emptyLive()
-      this.pageImage = null
       this.pageProblem = null
-      this.pageStream = { id: page, handle: machine.openThread(meta.threadId, live => { this.pageLive = live; this.scheduleRender() }, problem => { this.pageProblem = problem; this.scheduleRender() }) }
+      this.pageStream = { id: page, machine, handle: machine.openThread(meta.threadId, live => { this.pageLive = live; this.scheduleRender() }, problem => { this.pageProblem = problem; this.scheduleRender() }) }
     }
     const thread = machine.thread(meta.threadId)
     const reply = this.pageLive.messages.findLast(m => m.role === 'assistant' && m.text.trim())
@@ -1591,6 +1635,16 @@ export class GlassesController {
     this.scroll = initialScroll()
     this.clearNotice()
     this.markSeen(thread)
+    this.readThread(thread, machine)
+    const shown = request ? this.openAnswer(request) : this.renderThread()
+    if (request) this.guardTaps(shown, byItself ? TAP_GUARD_MS : OPENED_GUARD_MS)
+    if (talk) return this.startRecording()
+    await shown
+  }
+
+  /** Follows the open thread over `machine`. */
+  private readThread(thread: PinnedThread, machine: Machine) {
+    this.openOn = machine
     const pictures = new ThreadImages(thread.id, itemId => machine.toolImages(thread.id, itemId), () => this.onPictures(pictures))
     this.pictures = pictures
     this.openThread = machine.openThread(thread.id, live => {
@@ -1614,10 +1668,6 @@ export class GlassesController {
         this.scheduleRender()
       })
     }
-    const shown = request ? this.openAnswer(request) : this.renderThread()
-    if (request) this.guardTaps(shown, byItself ? TAP_GUARD_MS : OPENED_GUARD_MS)
-    if (talk) return this.startRecording()
-    await shown
   }
 
   /** Ignores taps until `shown` is on the glasses, then a moment more: one may have been meant for the screen before. */
@@ -1724,7 +1774,8 @@ export class GlassesController {
     const lit = (text: string, side?: string): Status => ({ text, brightness: BRIGHT, ...(side ? { side } : {}) })
     // Said over the recording's own line, which would otherwise hide it.
     if (this.notice === STAY_TEXT && this.recordingWaits) return lit(STAY_TEXT)
-    if (this.notice === BUSY_TEXT && (this.sending || this.answering)) return lit(BUSY_TEXT)
+    if (this.notice === BUSY_TEXT && (this.sending || this.answering || this.hold)) return lit(BUSY_TEXT)
+    if (this.confirming && this.recorder.busy) return lit(this.reviews && !this.recorder.paused ? 'Stopping…' : 'Sending…', clock(this.recorder.elapsedMs))
     if (this.recorder.paused) {
       if (this.leftover) return lit('Answered elsewhere · tap: send anyway · double tap: discard')
       const at = clock(this.recorder.elapsedMs)
@@ -1738,6 +1789,7 @@ export class GlassesController {
       return lit(`● REC  ${this.levels.slice(this.latched ? 2 : 0).join('')}   ${next}`, clock(this.recorder.elapsedMs))
     }
     if (this.recorder.busy) return lit('● Opening the microphone…')
+    if (this.hold && this.failure) return lit(Date.now() < this.failure.until ? this.failure.text : 'Not sent · swipe: try again · hold: discard')
     if (this.hold?.waiting) return lit('Not sent yet · swipe: send · hold: cancel')
     if (this.hold && this.awaitingWords) return lit(`${spinner(this.tick)} Writing down your words… · tap, then hold: cancel`)
     if (this.hold) return lit(`Sending in ${this.hold.left} · swipe: now · tap, then hold: cancel`)
@@ -1770,7 +1822,12 @@ export class GlassesController {
   /** Chat lines, naming the sending thread for agent-to-agent messages. */
   private chat(spans?: Spans, others?: Set<number>) {
     const machine = this.current && this.machineOf(this.current)
-    return chatLines(this.live.messages, undefined, undefined, id => machine?.shell.threads.get(id)?.title, this.fleet.state.settings.density !== 'compact', fitNote(this.fleet.state.settings), spans, others)
+    // Scrolled up, the first message stays the first: dropping it would move the lines you are reading.
+    const said = this.live.messages.filter(m => m.role === 'user' || m.role === 'assistant')
+    const from = this.scroll.following ? -1 : said.findIndex(m => m.id === this.chatFrom)
+    const limit = from < 0 ? MAX_MESSAGES : Math.max(MAX_MESSAGES, said.length - from)
+    this.chatFrom = said.at(-Math.min(limit, said.length))?.id ?? null
+    return chatLines(this.live.messages, undefined, limit, id => machine?.shell.threads.get(id)?.title, this.fleet.state.settings.density !== 'compact', fitNote(this.fleet.state.settings), spans, others)
   }
 
   private renderThread() {
@@ -1819,7 +1876,7 @@ export class GlassesController {
         ...(this.pictures?.list.length ? [[MENU_PICTURES, 'View pictures'] as [number, string]] : []), ...this.readMenu(),
       ],
       this.quickMenu(),
-      [...(canOperate ? [settleItem()] : []), ...this.pinMenu(thread)],
+      ...this.awayMenu(thread, canOperate),
     ), head.images)
   }
 
@@ -1836,6 +1893,9 @@ export class GlassesController {
   private dropAnswered(): boolean {
     const id = this.answer?.request.requestId
     if (this.screen !== 'answer' || !id || !this.live.sequence || this.answering === this.answer || this.live.requests.some(r => r.requestId === id)) return false
+    // What you said to it is ending, being written down or counting down: that says what became of it.
+    if (this.releasing) { void this.closeAnswer(); return true }
+    if (this.hold && !this.queued) { this.hold.cancel(); void this.closeAnswer(); return true }
     if (!this.recorder.busy) { void this.closeAnswer('Answered somewhere else.'); return true }
     void this.closeAnswer()
     this.latched = false
@@ -1886,7 +1946,7 @@ export class GlassesController {
     if (this.recorder.paused) return this.voiceMenu()
     const operate = this.current && this.machineOf(this.current)?.canOperateTasks
     // Not another menu when you start to speak: it would mean drawing the page again.
-    return listMenu(this.alertMenu(), [], [...(operate ? listActionItems() : []), ...(operate ? [[MENU_PIN, 'Pin or unpin'] as [number, string]] : []), [MENU_NEW_THREAD, 'New thread']], this.pageMenu(true), [[MENU_RECORD, 'Record hands-free']])
+    return listMenu(this.alertMenu(), this.undoMenu(), [...(operate ? listActionItems() : []), ...(operate ? [[MENU_PIN, 'Pin or unpin'] as [number, string]] : []), [MENU_NEW_THREAD, 'New thread']], this.pageMenu(true), [[MENU_RECORD, 'Record hands-free']])
   }
 
   private renderAnswer() {
@@ -2009,7 +2069,8 @@ export class GlassesController {
   private async submitAnswer(response: Response, a = this.answer, thread = this.current) {
     const machine = thread && this.machineOf(thread)
     const arrived = () => { if (this.answering === a) this.answering = null }
-    if (!a || !thread || !machine) return arrived()
+    if (!a || !thread) return arrived()
+    if (!machine) { arrived(); return this.showNotice(GONE_TEXT, 4000) }
     this.answering = a
     // So the list has the next thread that needs you on the card, even if you go back before the answer has arrived.
     if (this.current === thread) this.answeredHere = true
@@ -2358,7 +2419,8 @@ export class GlassesController {
 
   private async undoSettleAction() {
     const undo = this.undoSettle
-    if (!undo || Date.now() >= undo.until) return
+    // The menu may have stood open past the seconds it is offered for.
+    if (!undo) return
     this.undoSettle = null
     const machine = this.fleet.machine(undo.machineId)
     if (!machine) return
@@ -2403,6 +2465,20 @@ export class GlassesController {
     return [[MENU_PIN, pinned ? 'Unpin thread' : 'Pin thread']]
   }
 
+  /**
+   * The rest of a thread's menu: what always has room, and what is there when room is left. The gesture for the
+   * menu starts with a tap, which opens the thread on the list's card, so this has what the list's menu is for.
+   */
+  private awayMenu(thread: PinnedThread, canOperate: boolean): [MenuItem[], MenuItem[]] {
+    const pages = this.pageMenu()
+    const [settle, snooze] = canOperate ? listActionItems() : []
+    const stays = this.recordingWaits || this.hold !== null
+    return [
+      [...(settle ? [settle] : []), ...this.pinMenu(thread), ...(stays ? [] : [[MENU_NEW_THREAD, 'New thread'] as MenuItem]), ...pages.slice(0, 1)],
+      [...(snooze && !stays ? [snooze] : []), ...pages.slice(1)],
+    ]
+  }
+
   private async togglePin(thread: PinnedThread) {
     const machine = this.machineOf(thread)
     if (!machine) return
@@ -2419,9 +2495,18 @@ export class GlassesController {
   private async sendQuick(text: string) {
     const thread = this.current
     const machine = thread && this.machineOf(thread)
-    if (!thread || !machine || this.screen !== 'thread') return
+    if (!thread || this.screen !== 'thread') return
+    if (!machine) return this.showNotice(GONE_TEXT, 4000)
+    // Picked again right after it failed, it goes as the same message: it may have arrived after all, and T3
+    // takes the same one only once.
+    const key = `${keyOf(thread)} ${text}`
+    const { unsent } = this
+    const again = unsent?.key === key && Date.now() - unsent.at < SAME_MESSAGE_MS && !this.live.messages.some(m => m.id === unsent.ids.messageId)
+    const ids = again ? unsent.ids : sendIds()
+    this.unsent = { key, ids, at: Date.now() }
     try {
-      await machine.sendText(thread, text)
+      await machine.sendText(thread, text, ids)
+      if (this.unsent?.ids === ids) this.unsent = null
       this.scroll = jumpToBottom(this.scroll)
       await this.showNotice(`Sent: ${text}`, 3000)
     } catch (error) {
@@ -2644,10 +2729,12 @@ export class GlassesController {
     return speaker.busy ? speaker.spokenOffset() ?? 0 : null
   }
 
-  /** Leaving a thread or page stops what is being read from it, and anything queued. */
+  /** Leaving a thread or page stops what is being read from it, and what is queued from it. Replies of other threads still follow. */
   private stopReadingFrom(origin: string) {
-    if (speaker.busy && this.readingOrigin === origin) speaker.stop()
-    this.readQueue = this.readQueue.filter(item => item.origin !== origin)
+    const others = this.readQueue.filter(item => item.origin !== origin)
+    if (speaker.busy && this.readingOrigin === origin) speaker.stop() // empties the queue
+    this.readQueue = others
+    this.readNext()
   }
 
   /** Spoken offset to shown line, worked out again only when the shown lines change. */
@@ -2700,9 +2787,15 @@ export class GlassesController {
     const onPage = this.screen === 'list' && this.page !== null && isThreadPage(this.page)
     if ((this.screen !== 'thread' && this.screen !== 'compose' && this.screen !== 'answer' && !onPage)) return
     if (this.recorder.busy && !this.recorder.paused) return
+    if (!this.voiceMachine()) return this.showNotice(GONE_TEXT, 4000)
     if (this.recorder.full) return // at the longest message: there is nothing to add
+    // Said now, not after you have spoken.
+    if (this.voiceMachine()?.canOperate === false) return this.showNotice(new ReadOnlyError(), 6000)
     const resuming = this.recorder.paused
+    const { finished } = this
     this.stopHearing()
+    // The glasses would hear the voice too, and take it for yours.
+    if (speaker.busy && !speaker.paused) { speaker.pause(); this.quieted = true }
     this.finished = false
     this.leftover = false
     this.resumed = resuming
@@ -2715,13 +2808,21 @@ export class GlassesController {
     const ok = await this.recorder.start(this.sdk.AudioInputSource.Glasses as AudioSource)
     await pending
     if (!ok) {
-      if (this.recorder.paused) this.spoken?.end()
-      else this.stopListening()
+      // Still the message you were checking, so a swipe goes on reading and does not throw it away.
+      if (this.recorder.paused) { this.spoken?.end(); if (this.recorder.refused) this.finished = finished }
+      else if (!this.recorder.busy) this.stopListening() // else a newer start is listening
       // Called off while it was opening, by a notification or an answer given elsewhere: nothing is wrong with it.
       return this.recorder.refused ? this.showNotice('Mic unavailable. Check the Even app permissions.') : this.refresh()
     }
     if (this.recorder.releasedWhileOpening) return this.finishRecording()
     await this.refresh()
+  }
+
+  /** Once your message is out of the way, the reply you talked over goes on. */
+  private unquiet() {
+    if (!this.quieted || this.recorder.busy || this.hold || this.sending) return
+    this.quieted = false
+    if (speaker.paused) speaker.resume().catch(error => void this.showNotice(error, 6000))
   }
 
   /** Has Deepgram write down what is about to be said, when a key is set. Without one, words come after you let go. */
@@ -2762,7 +2863,7 @@ export class GlassesController {
   /** The message waiting to go out was recorded on this screen. */
   private get queuedHere(): boolean {
     const { queued } = this
-    if (!queued) return false
+    if (!queued) return this.screen === 'answer' // a spoken answer
     if (queued.kind === 'new') return this.screen === 'compose' && queued.session === this.composeSession
     if (queued.kind === 'page') return this.screen === 'list' && this.page === queued.page.id
     return this.screen === 'thread' && this.current !== null && keyOf(this.current) === keyOf(queued.thread)
@@ -2781,28 +2882,56 @@ export class GlassesController {
    * if it was cancelled.
    */
   private async waitForWords(words: Promise<unknown>): Promise<boolean> {
-    const hold = startSendHold(() => void this.refresh(), 3600)
-    this.hold = hold
-    this.awaitingWords = true
-    void this.refresh()
-    let result = await Promise.race([hold.done, words.then(() => 'ready' as const)])
-    if (result === 'ready' && hold.waiting) result = await hold.done
-    hold.cancel()
+    let written = false
+    void words.then(() => { written = true })
+    let result: HoldResult | 'ready'
+    do {
+      const hold = startSendHold(() => void this.refresh(), 3600)
+      this.hold = hold
+      this.awaitingWords = true
+      void this.refresh()
+      result = await Promise.race([hold.done, words.then(() => 'ready' as const)])
+      if (result === 'ready' && hold.waiting) result = await hold.done
+      hold.cancel()
+      // Sent by a swipe before the words are there: it goes on waiting for them.
+    } while (result === 'sent' && !written)
     this.hold = null
     this.awaitingWords = false
     return result !== 'cancelled' && result !== 'expired'
   }
 
+  /**
+   * A moment to change your mind (set on the phone; 0 sends at once). A swipe sends now; tap, then hold cancels
+   * (as does Cancel voice send in the menu that gesture opens). A tap with nothing after it discards the message
+   * once the wait limit passes, so a stray tap cannot leave it queued for ever.
+   */
+  private async countDown(delay: number): Promise<HoldResult> {
+    if (delay <= 0) return 'sent'
+    const hold = startSendHold(() => void this.refresh(), delay)
+    this.hold = hold
+    void this.refresh() // the first tick came before `this.hold` was set
+    const result = await hold.done
+    if (this.hold === hold) this.hold = null
+    if (result !== 'sent') this.cancelledAt = Date.now()
+    return result
+  }
+
   private async stopAndSend() {
+    // Checked already: it goes at once.
+    const delay = this.reviews && this.finished ? 0 : this.fleet.state.settings.sendDelay
     this.latched = false
     this.finished = false
     this.leftover = false
     this.stopHearing()
     const { reviewed } = this
     this.reviewed = null
-    const recording = await this.recorder.release()
+    const asked = this.screen === 'answer' && this.answer?.request.kind === 'question' ? this.answer : null
+    this.releasing = true
+    const recording = await this.recorder.release().finally(() => { this.releasing = false })
     if (!recording) return this.refresh()
     const spoken = this.takeSpoken()
+    // Answered on another device as the microphone closed: these words were for the question, not for the thread.
+    if (asked && this.answer !== asked) { spoken?.cancel(); return this.showNotice('Answered somewhere else. Yours was not sent.', 4000) }
     // Nothing is uploaded unless it is audible speech.
     const problem = audioProblem(recording.pcm)
     if (problem) { spoken?.cancel(); return this.showNotice(AUDIO_PROBLEM_TEXT[problem]) }
@@ -2826,11 +2955,23 @@ export class GlassesController {
     // A spoken answer to the current question.
     if (this.screen === 'answer' && this.answer?.request.kind === 'question') {
       const a = this.answer
-      const q = this.answer.request.questions[a.q]
-      if (said === undefined && !(await this.waitForWords(words))) return this.showNotice('Cancelled.', 2000)
+      const { questions } = this.answer.request
+      const q = questions[a.q]
+      const waited = said !== undefined || await this.waitForWords(words)
+      const elsewhere = () => this.showNotice('Answered somewhere else. Yours was not sent.', 4000)
+      if (this.answer !== a) return elsewhere()
+      if (!waited) return this.showNotice('Cancelled. Nothing was sent.', 3000)
       const text = await words
-      if (this.answer !== a) return this.showNotice('Answered somewhere else. Yours was not sent.', 4000)
+      if (this.answer !== a) return elsewhere()
       if (text === '') return nothingHeard()
+      // The last answer sends them all, after the same moment to change your mind as any message.
+      if (a.q === questions.length - 1) {
+        this.heard = text
+        const result = await this.countDown(delay)
+        this.heard = null
+        if (this.answer !== a) return elsewhere()
+        if (result !== 'sent') return this.showNotice(DROPPED_TEXT[result], 3000)
+      }
       a.voiced[q.id] = text ?? wav
       delete a.chosen[q.id]
       return this.nextQuestion()
@@ -2840,43 +2981,45 @@ export class GlassesController {
     if (!target) return this.showNotice('This thread is no longer available.')
     this.queued = target
     try {
-      // A grace period to change your mind (set on the phone; 0 sends at once). A swipe sends now; tap, then
-      // hold cancels (as does Cancel voice send in the menu that gesture opens). A tap with nothing after it
-      // discards the message once the wait limit passes, so a stray tap cannot leave it queued for ever.
-      const delay = this.fleet.state.settings.sendDelay
-      if (delay > 0) {
-        const hold = startSendHold(() => void this.refresh(), delay)
-        this.hold = hold
-        this.heard = said || null
-        void this.refresh() // the first tick fired before `this.hold` was set
-        const result = await hold.done
-        if (this.hold === hold) this.hold = null
-        if (result !== 'sent') {
-          this.heard = null
-          this.cancelledAt = Date.now()
-          return this.showNotice(result === 'expired' ? 'Voice message discarded (no action).' : 'Cancelled. Nothing was sent.', 3000)
-        }
-      }
+      this.heard = said || null
+      const result = await this.countDown(delay)
+      if (result !== 'sent') { this.heard = null; return this.showNotice(DROPPED_TEXT[result], 3000) }
       if (said === undefined && !(await this.waitForWords(words))) { this.heard = null; return this.showNotice('Cancelled. Nothing was sent.', 3000) }
       const text = await words
       if (text === '') { this.heard = null; return nothingHeard() }
       this.heard = text
 
-      this.sending = true
-      await this.refresh()
-      try {
-        const voice = text === null ? { wav } : { text }
-        if (target.kind === 'new') await this.sendNewThread(target, voice)
-        else if (target.kind === 'page') await this.sendToPage(target.page, voice)
-        else await this.sendReply(target, voice, ms)
-      } catch (error) {
-        this.sending = false
-        this.heard = null
-        await this.showNotice(error, 8000)
+      const voice = text === null ? { wav } : { text }
+      const ids = sendIds()
+      for (;;) {
+        this.sending = true
+        await this.refresh()
+        try {
+          if (target.kind === 'new') return await this.sendNewThread(target, voice, ids)
+          if (target.kind === 'page') return await this.sendToPage(target.page, voice, ids)
+          return await this.sendReply(target, voice, ms, ids)
+        } catch (error) {
+          this.sending = false
+          if (!(await this.tryAgain(error))) return this.showNotice('Voice message discarded.', 3000)
+        }
       }
     } finally {
       if (this.queued === target) { this.queued = null; this.heard = null }
     }
+  }
+
+  /** The message did not go out. It is kept until you send it again with a swipe, or discard it with a hold. */
+  private async tryAgain(error: unknown): Promise<boolean> {
+    this.failure = { text: error instanceof Error ? error.message : String(error), until: Date.now() + FAILURE_MS }
+    const hold = startSendHold(() => void this.refresh(), 1, RETRY_WAIT_SECONDS)
+    this.hold = hold
+    hold.wait()
+    void this.refresh()
+    const result = await hold.done
+    if (this.hold === hold) this.hold = null
+    this.failure = null
+    if (result === 'cancelled') this.cancelledAt = Date.now()
+    return result === 'sent'
   }
 
   /** Where a voice message recorded on this screen goes, or null if there is nowhere to send it. */
@@ -2898,7 +3041,7 @@ export class GlassesController {
     return { kind: 'reply', machineId: thread.machineId, thread }
   }
 
-  private async sendReply(target: Extract<VoiceTarget, { kind: 'reply' }>, voice: Voice, ms: number) {
+  private async sendReply(target: Extract<VoiceTarget, { kind: 'reply' }>, voice: Voice, ms: number, ids: SendIds) {
     const machine = this.fleet.machine(target.machineId)
     if (!machine) {
       this.sending = false
@@ -2908,8 +3051,8 @@ export class GlassesController {
     // list), so send anyway; if the server has really lost it, it rejects the send and that error shows.
     const thread = machine.thread(target.thread.id) ?? target.thread
     const settings = this.fleet.state.settings
-    if ('text' in voice) await machine.sendText(thread, spokenText(voice.text, settings))
-    else await machine.sendVoice(thread, voice.wav, voiceText(settings))
+    if ('text' in voice) await machine.sendText(thread, spokenText(voice.text, settings), ids)
+    else await machine.sendVoice(thread, voice.wav, voiceText(settings), ids)
     this.sending = false
     const here = this.screen === 'thread' && this.current !== null && keyOf(this.current) === keyOf(thread)
     if (here) {
@@ -2921,7 +3064,7 @@ export class GlassesController {
   }
 
   /** A voice message to the thread behind a page: what to change on it. */
-  private async sendToPage(page: ThreadPage, voice: Voice) {
+  private async sendToPage(page: ThreadPage, voice: Voice, ids: SendIds) {
     const machine = this.fleet.machine(page.machineId)
     // A page removed meanwhile is discarded; its thread is sent to as in sendReply, even if not listed.
     if (!machine || !this.fleet.state.settings.threadPages.some(p => p.id === page.id)) {
@@ -2931,13 +3074,13 @@ export class GlassesController {
     const thread = machine.thread(page.threadId) ?? { id: page.threadId, status: 'idle' as const }
     const about = 'This is about the page you keep for my glasses: reply with the whole updated page.'
     const settings = this.fleet.state.settings
-    if ('text' in voice) await machine.sendText(thread, `${spokenText(voice.text, settings)}\n\n${about}`)
-    else await machine.sendVoice(thread, voice.wav, `${voiceText(settings)}\n\n${about}`)
+    if ('text' in voice) await machine.sendText(thread, `${spokenText(voice.text, settings)}\n\n${about}`, ids)
+    else await machine.sendVoice(thread, voice.wav, `${voiceText(settings)}\n\n${about}`, ids)
     this.sending = false
     await this.showNotice('Sent. The page will update.', 3000)
   }
 
-  private async sendNewThread(target: Extract<VoiceTarget, { kind: 'new' }>, voice: Voice) {
+  private async sendNewThread(target: Extract<VoiceTarget, { kind: 'new' }>, voice: Voice, ids: SendIds) {
     const machine = target.machineId ? this.fleet.machine(target.machineId) : undefined
     if (!machine) throw new Error('No T3 machine paired.')
     // Only what was captured when the recording stopped: the phone may have changed project or machine since.
@@ -2956,7 +3099,7 @@ export class GlassesController {
     const title = forPage ? (words ? `Glasses page: ${shorten(words, 40)}` : `Glasses page ${stamp}`) : words ? shorten(words, 60) : `Glasses ${stamp}`
     const said = 'text' in voice ? spokenText(voice.text, settings) : voiceText(settings)
     const threadId = await machine.launch({
-      settings, title, autoTitle: !forPage && words !== '', text: forPage ? `${pagePrompt(updates)}\n\n${said}` : said,
+      ids, settings, title, autoTitle: !forPage && words !== '', text: forPage ? `${pagePrompt(updates)}\n\n${said}` : said,
       ...('wav' in voice ? { attachment: { name: `voice-${Date.now()}.wav`, mimeType: 'audio/wav', bytes: voice.wav } } : {}),
     })
     // `sending` stays set until the screen is settled, so the phone cannot open a thread in between. Even so,
@@ -3112,6 +3255,12 @@ export class GlassesController {
     this.tapped = { undo, go, timer: setTimeout(() => this.keepTap(), MENU_GESTURE_MS) }
   }
 
+  /** A tap that ends a recording, and says so at once. */
+  private tapRecording(go: () => unknown) {
+    this.afterTap(() => this.refresh(), go)
+    void this.refresh()
+  }
+
   /** It was a tap and nothing else. */
   private keepTap() {
     const { tapped } = this
@@ -3135,9 +3284,7 @@ export class GlassesController {
     const { OsEventTypeList: T } = this.sdk
     if (event.audioEvent) {
       const chunk = new Uint8Array(event.audioEvent.audioPcm)
-      const kept = this.recorder.recording
-      this.recorder.push(chunk)
-      if (kept) this.spoken?.push(chunk)
+      if (this.recorder.push(chunk)) this.spoken?.push(chunk)
       if (this.recorder.recording) {
         this.levels = [...this.levels.slice(1 - LEVEL_SLOTS), levelGlyph(peak(chunk))]
         this.scheduleRender()
@@ -3159,6 +3306,14 @@ export class GlassesController {
       return
     }
     const now = Date.now()
+    // The phone's clock was set back: what came before must not look as if it was a moment ago until it catches up.
+    if (now < this.heardAt) {
+      this.tappedAt = this.touchedAt = this.pickedAt = this.coveredAt = 0
+      this.armed = null
+      if (this.ignoreTapsUntil !== Infinity) this.ignoreTapsUntil = 0
+    }
+    this.heardAt = now
+    this.createAt = 0 // someone is wearing them
     if (any(T.CLICK_EVENT) && now - this.tappedAt < TAP_REPEAT_MS) return
     const enter = any(T.FOREGROUND_ENTER_EVENT)
     const exit = any(T.FOREGROUND_EXIT_EVENT)
@@ -3276,7 +3431,8 @@ export class GlassesController {
     // does nothing, so one meant for a notification cannot cancel the message by accident.
     if (this.hold) {
       if (text === T.SCROLL_TOP_EVENT || text === T.SCROLL_BOTTOM_EVENT) { if (!this.awaitingWords || this.hold.waiting) holdInput(this.hold, 'swipe') }
-      else if (sys === T.LONG_PRESS_EVENT) holdInput(this.hold, 'longPress')
+      // On its own it is meant to say more. Only after a tap does it cancel.
+      else if (sys === T.LONG_PRESS_EVENT) { if (this.hold.waiting) holdInput(this.hold, 'longPress'); else void this.showNotice(BUSY_TEXT, 3000) }
       else if (covered) holdInput(this.hold, 'foregroundExit')
       else if (uncovered) holdInput(this.hold, 'foregroundEnter')
       else if (any(T.CLICK_EVENT)) holdInput(this.hold, 'tap')
@@ -3317,7 +3473,7 @@ export class GlassesController {
         // notification stays: more double taps are likely for more notifications.
         if (!this.finished || Date.now() - this.coveredAt < COVERED_MS) return
         // The first double tap stops a voice, yours or a reply's; the next one discards.
-        if (this.hearing || this.hearNote || speaker.busy) { this.stopHearing(); speaker.stop(); void this.refresh() }
+        if (this.hearing || this.hearNote || (speaker.busy && !speaker.paused)) { this.stopHearing(); speaker.stop(); void this.refresh() }
         else void this.cancelRecording('Recording discarded.')
       }
       else if (this.screen === 'status') void this.bridge.shutDownPageContainer(1) // nothing to go back to
@@ -3338,8 +3494,8 @@ export class GlassesController {
       return
     }
     if (sys === T.LONG_PRESS_EVENT) {
-      if (this.latched && !this.recorder.paused) return // hands-free: the touchpad is not held
       if (wasTapped) { this.takeBackTap(); return } // tap, then hold: the menu
+      if (this.latched && !this.recorder.paused) return // hands-free: the touchpad is not held
       this.latched = false // holding to continue a paused hands-free recording goes back to push-to-talk
       this.holding = true
       if (this.screen === 'list' && this.onCards) void this.talkDashboard()
@@ -3358,22 +3514,26 @@ export class GlassesController {
       return
     }
 
+    // A swipe straight after the tap that sends means to hurry it, not to throw the message away.
+    if (way && this.confirming && this.recorder.busy) { if (!repeat) this.keepTap(); return }
     if (this.recorder.paused) {
-      if (any(T.CLICK_EVENT)) { void this.stopAndSend(); return }
+      // The menu, with Discard in it, opens with a tap and a hold: that tap must not send.
+      if (any(T.CLICK_EVENT)) { if (!this.confirming) this.tapRecording(() => { if (this.recorder.paused) return this.stopAndSend() }); return }
       // With replies read aloud, a swipe reads the recording back to you.
       if (way && this.canHear) { if (!repeat) void this.hearRecording(); return }
       // In review, a swipe never discards: in a thread (or on a page) it scrolls so you can read back while you think.
       if (this.finished) {
         if (!way || (this.screen !== 'thread' && !(this.screen === 'list' && this.page && isThreadPage(this.page)))) return
       } else {
-        if (text === T.SCROLL_TOP_EVENT || text === T.SCROLL_BOTTOM_EVENT) void this.cancelRecording('Recording discarded.')
+        // One just after a notification was meant for that, like a double tap.
+        if (way && now - this.coveredAt >= COVERED_MS) void this.cancelRecording('Recording discarded.')
         return
       }
     }
 
     // A hands-free recording: tap sends, or stops it for review. Swipes are ignored so a stray one cannot lose it.
     if (this.latched && this.recorder.busy) {
-      if (any(T.CLICK_EVENT)) void this.finishRecording()
+      if (any(T.CLICK_EVENT) && !this.confirming) this.tapRecording(() => { if (this.latched && this.recorder.busy) return this.finishRecording() })
       return
     }
 
@@ -3404,7 +3564,18 @@ export class GlassesController {
         // A tap that bounced must not answer it unread.
         if (this.scroll.following && this.live.requests[0]) this.guardTaps(this.openAnswer(this.live.requests[0]), OPENED_GUARD_MS)
         else if (this.scroll.following && this.pictures?.list.length) this.openPictures(true)
-        else { this.scroll = jumpToBottom(this.scroll); void this.renderThread() }
+        else {
+          // A hold after it opens the menu, whose "Read from here" is about where you were.
+          const { scroll, current } = this
+          const back = () => {
+            if (this.screen !== 'thread' || !current || !this.current || keyOf(this.current) !== keyOf(current)) return
+            this.scroll = scroll
+            return this.renderThread()
+          }
+          this.afterTap(back)
+          this.scroll = jumpToBottom(this.scroll)
+          void this.renderThread()
+        }
       }
       return
     }

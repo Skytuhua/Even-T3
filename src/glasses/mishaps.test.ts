@@ -157,13 +157,13 @@ describe('a tap that turns out to open the menu', () => {
     await g.pick('Record hands-free')
     await g.speak()
     expect(g.text('status')).toMatch(/tap: send · double tap: pause +\d:\d\d$/)
-    await g.tap()
-    expect(text).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd2' }), expect.stringContaining('Something lighter'))
+    await g.confirm()
+    expect(text).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd2' }), expect.stringContaining('Something lighter'), expect.anything())
     await g.doubleTap()
     await g.open('Pick a charting')
     await g.pick('Record hands-free')
     await g.speak()
-    await g.tap()
+    await g.confirm()
     expect(g.text('head')).toContain('question 2 of 2')
   })
 })
@@ -367,10 +367,12 @@ describe('what you are saying', () => {
     expect(await g.fleet.openOnGlasses('demo', 'd3')).toBe('busy')
     written('The second one')
     await g.wait(1000)
+    expect(respond).not.toHaveBeenCalled() // the moment to change your mind
+    await g.wait(3000)
     expect(respond).toHaveBeenCalledExactlyOnceWith('d7', 'r-d7', { answers: { a: 'The second one' } })
   })
   it('does not become a message by itself when the question is answered elsewhere', async () => {
-    for (const next of ['tap', 'doubleTap'] as const) {
+    for (const next of ['confirm', 'doubleTap'] as const) {
       const g = await glasses({ settings: { sendDelay: 0 } })
       const sent = vi.spyOn(g.demo(), 'sendVoice')
       await g.choose('Pick a charting')
@@ -383,7 +385,7 @@ describe('what you are saying', () => {
       await g.wait(5000)
       expect(sent).not.toHaveBeenCalled()
       await g[next]()
-      expect(sent).toHaveBeenCalledTimes(next === 'tap' ? 1 : 0)
+      expect(sent).toHaveBeenCalledTimes(next === 'confirm' ? 1 : 0)
       expect(g.text('status')).not.toContain('Answered elsewhere')
     }
   })
@@ -473,7 +475,10 @@ describe('words too long for their place', () => {
       await g.speak()
       expect(g.flaws()).toEqual([])
       await g.release()
-      await g.wait(1000)
+      await g.wait(200)
+      expect(g.text('status')).toMatch(/^Sending in /)
+      expect(g.flaws()).toEqual([])
+      await g.down()
       expect(respond).toHaveBeenCalledExactlyOnceWith('d7', 'r-d7', { answers: { a: 'Ledger' } })
     }
   })

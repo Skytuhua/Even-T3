@@ -26,6 +26,8 @@ export class Recorder {
   /** Time recorded in earlier segments, before the current one started. */
   private bankedMs = 0
   private segmentStart = 0
+  /** Pausing: the microphone is being turned off, and what it heard until then still arrives. */
+  private closing = false
 
   constructor(
     private readonly bridge: EvenAppBridge,
@@ -44,6 +46,7 @@ export class Recorder {
   get empty() { return this.bytes === 0 }
   /** At the longest length, so it cannot be continued. */
   get full() { return this.bankedMs >= this.maxMs() || this.bytes >= (this.maxMs() / 1000) * BYTES_PER_SECOND }
+  private get wantsMic() { return this.state === 'opening' || this.state === 'recording' }
   get releasedWhileOpening() { return this.releaseRequested }
   /** The last start failed because the microphone would not open, not because it was called off meanwhile. */
   refused = false
@@ -54,6 +57,7 @@ export class Recorder {
     const resuming = this.state === 'paused'
     const generation = ++this.generation
     this.state = 'opening'
+    this.closing = false
     this.refused = false
     this.releaseRequested = false
     if (!resuming) {
@@ -68,7 +72,8 @@ export class Recorder {
       opened = false
     }
     if (generation !== this.generation) {
-      if (opened) await this.bridge.audioControl(false).catch(() => {})
+      // Unless a newer start has it: that one would go on without a microphone.
+      if (opened && !this.wantsMic) await this.bridge.audioControl(false).catch(() => {})
       return false
     }
     if (!opened) {
@@ -83,11 +88,13 @@ export class Recorder {
     return true
   }
 
-  push(chunk: Uint8Array) {
-    if (this.state !== 'recording') return
+  /** Adds what the microphone heard. False when no recording takes it. */
+  push(chunk: Uint8Array): boolean {
+    if (this.state !== 'recording' && !this.closing) return false
     this.chunks.push(chunk)
     this.bytes += chunk.byteLength
-    if (this.bytes >= (this.maxMs() / 1000) * BYTES_PER_SECOND) this.onLimit()
+    if (this.state === 'recording' && this.bytes >= (this.maxMs() / 1000) * BYTES_PER_SECOND) this.onLimit()
+    return true
   }
 
   /** Mic off, audio kept. No-op unless recording. */
@@ -102,7 +109,10 @@ export class Recorder {
     this.bankedMs += Date.now() - this.segmentStart
     clearTimeout(this.limitTimer)
     this.state = 'paused'
+    const { generation } = this
+    this.closing = true
     await this.bridge.audioControl(false).catch(() => {})
+    if (generation === this.generation) this.closing = false
     return true
   }
 
@@ -143,5 +153,6 @@ export class Recorder {
     this.bytes = 0
     this.bankedMs = 0
     this.releaseRequested = false
+    this.closing = false
   }
 }

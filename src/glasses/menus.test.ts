@@ -20,6 +20,13 @@ describe('thread action menu', () => {
     expect(ids(menu)).toEqual([3, 14, MENU_UNDO_SETTLE, MENU_STOP, 41, 42, 43, 44, MENU_SETTLE, 19])
   })
 
+  it('fills the room that is left, and only that, with the extra items', () => {
+    const extra = [[MENU_SNOOZE, 'Snooze until tomorrow'], [21, 'Usage'], [22, 'Scheduled tasks']] as Array<[number, string]>
+    const last: Array<[number, string]> = [settleItem(), [19, 'Pin thread'], [6, 'New thread'], [20, 'Dashboard']]
+    expect(ids(fitMenu([[3, 'Record hands-free']], quick.slice(0, 4), last, extra))).toEqual([3, 41, 42, 43, 44, MENU_SETTLE, 19, 6, 20, MENU_SNOOZE])
+    expect(ids(fitMenu([[3, 'Record hands-free'], stopItem()], quick, last, extra))).toEqual([3, MENU_STOP, 41, 42, 43, 44, MENU_SETTLE, 19, 6, 20])
+  })
+
   it('offers Undo settle as one item', () => {
     expect(undoItem()).toEqual([MENU_UNDO_SETTLE, 'Undo settle'])
   })

@@ -191,10 +191,10 @@ describe('menus', () => {
     expect(g.menu()).toContain('Threads')
   })
 
-  it('put Stop within reach on a running thread, and Settle and Pin after the quick replies', async () => {
+  it('put Stop within reach on a running thread, and what to do with it and where to go after the quick replies', async () => {
     const g = await glasses()
     await g.open('Fix flaky checkout')
-    expect(g.menu()).toEqual(['Record hands-free', 'Stop', 'Open: Migrate billing to v2 API', 'Continue', 'Ship it', 'Explain briefly', 'Stop and summarize', 'Settle', 'Unpin thread'])
+    expect(g.menu()).toEqual(['Record hands-free', 'Stop', 'Open: Migrate billing to v2 API', 'Continue', 'Ship it', 'Explain briefly', 'Settle', 'Unpin thread', 'New thread', 'Dashboard'])
   })
 })
 
@@ -227,12 +227,13 @@ describe('the menu remembers the last pick', () => {
     expect(g.menu().slice(0, 2)).toEqual(['Usage', 'New page by voice'])
     await g.open('Fix flaky checkout')
     // Open a thread waiting on you is not in the order saved, so it keeps its place after Stop.
-    const order = ['Unpin thread', 'Continue', 'Ship it', 'Explain briefly', 'Stop and summarize', 'Settle', 'Record hands-free', 'Stop', 'Open: Migrate billing to v2 API']
+    // So do the ones after Pin.
+    const order = ['Unpin thread', 'New thread', 'Dashboard', 'Continue', 'Ship it', 'Explain briefly', 'Settle', 'Record hands-free', 'Stop', 'Open: Migrate billing to v2 API']
     expect(g.menu()).toEqual(order)
     await g.pick('Continue')
     await g.wait(5000)
-    // The run has ended by now, and Stop with it.
-    expect(g.menu()).toEqual(order.filter(item => item !== 'Stop'))
+    // The run has ended by now, and Stop with it, which leaves room for the last quick reply.
+    expect(g.menu()).toEqual(['Unpin thread', 'New thread', 'Dashboard', 'Continue', 'Ship it', 'Explain briefly', 'Stop and summarize', 'Settle', 'Record hands-free', 'Open: Migrate billing to v2 API'])
   })
 
   it('leaves what is urgent on top', async () => {
@@ -612,7 +613,7 @@ describe('thread menu', () => {
     const sendText = vi.spyOn(g.demo(), 'sendText')
     await g.open('Release notes')
     await g.pick('Ship it')
-    expect(sendText).toHaveBeenCalledWith(expect.objectContaining({ id: 'd3' }), 'Ship it')
+    expect(sendText).toHaveBeenCalledWith(expect.objectContaining({ id: 'd3' }), 'Ship it', expect.anything())
     expect(g.text('status')).toContain('Sent: Ship it')
     expect(g.screen()).toContain('You: Ship it')
   })
@@ -738,7 +739,7 @@ describe('talking', () => {
     await g.speak()
     await g.down()
     expect(sendVoice).not.toHaveBeenCalled()
-    await g.tap()
+    await g.confirm()
     expect(sendVoice).toHaveBeenCalledOnce()
   })
 
@@ -813,8 +814,8 @@ describe('review before sending', () => {
     await g.wait(10_000)
     expect(g.text('status')).toMatch(/^tap: send · double tap: discard · hold: add/)
     expect(sent).not.toHaveBeenCalled()
-    await g.tap()
-    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), expect.stringContaining('Ship it on Friday'))
+    await g.confirm()
+    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), expect.stringContaining('Ship it on Friday'), expect.anything())
   })
 
   it('keeps the recording on a swipe, goes on recording on a hold, and discards on a double tap', async () => {
@@ -848,9 +849,9 @@ describe('review before sending', () => {
     await g.pick('Record hands-free')
     await g.speak()
     expect(g.text('status')).toContain('tap: stop and check')
-    await g.tap()
+    await g.confirm()
     expect(sent).not.toHaveBeenCalled()
-    await g.tap()
+    await g.confirm()
     expect(sent).toHaveBeenCalledOnce()
   })
 
@@ -865,14 +866,14 @@ describe('review before sending', () => {
     await g.press()
     expect(g.bridge.audioControl).toHaveBeenCalledTimes(opens) // the mic stays off
     expect(sent).not.toHaveBeenCalled()
-    await g.tap()
+    await g.confirm()
     expect(sent).toHaveBeenCalledOnce()
   })
 
   it('has nothing to review when nothing was recorded', async () => {
     const { g } = await reviewing()
     await g.pick('Record hands-free')
-    await g.tap()
+    await g.confirm()
     expect(g.text('status')).not.toContain('tap: send')
     expect(g.menu()).toContain('Record hands-free')
   })
@@ -907,8 +908,8 @@ describe('leaving while a recording waits', () => {
     await openOther()
     expect(g.text('status')).toContain('Send or discard the recording first.')
     expect(g.text('head')).toContain('Release notes')
-    await g.tap()
-    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), expect.stringContaining('Ship it on Friday'))
+    await g.confirm()
+    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), expect.stringContaining('Ship it on Friday'), expect.anything())
   })
 
   it('stays on a page, for another page or a new one, and sends to the page', async () => {
@@ -927,9 +928,9 @@ describe('leaving while a recording waits', () => {
     expect(g.text('status')).toContain('Send or discard the recording first.')
     await newPage()
     expect(g.text('body')).toContain('PRs waiting on review')
-    await g.tap()
+    await g.confirm()
     expect(launch).not.toHaveBeenCalled()
-    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'p1' }), expect.stringContaining('Add the staging deploys'))
+    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'p1' }), expect.stringContaining('Add the staging deploys'), expect.anything())
   })
 
   it('lets you move on once the send counts down, and still sends it where it was recorded', async () => {
@@ -943,7 +944,7 @@ describe('leaving while a recording waits', () => {
     await openOther()
     expect(g.text('head')).toContain('Migrate billing')
     await g.wait(4000)
-    expect(sendVoice).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), expect.anything(), expect.anything())
+    expect(sendVoice).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), expect.anything(), expect.anything(), expect.anything())
   })
 
   it('offers Send and Discard in review with reading aloud off', async () => {
@@ -1058,8 +1059,8 @@ describe('hearing a recording before it is sent', () => {
     player().end()
     await g.wait(400)
     expect(g.text('status')).toContain('tap: send')
-    await g.tap()
-    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), expect.stringContaining('Ship it on Friday'))
+    await g.confirm()
+    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), expect.stringContaining('Ship it on Friday'), expect.anything())
     expect(heard).toHaveBeenCalledOnce()
   })
 
@@ -1125,7 +1126,7 @@ describe('hearing a recording before it is sent', () => {
     await g.doubleTap()
     expect(speaker.busy).toBe(false)
     expect(g.text('status')).not.toContain('discarded')
-    await g.tap()
+    await g.confirm()
     expect(sent).toHaveBeenCalledOnce()
   })
 
@@ -1203,7 +1204,7 @@ describe('hearing a recording before it is sent', () => {
     player().dispatchEvent(new Event('error'))
     await g.wait(400)
     expect(g.text('status')).toContain('The reading broke off.')
-    await g.tap()
+    await g.confirm()
     expect(sent).toHaveBeenCalledOnce()
     function player() { return (speaker as unknown as { audio: FakeAudio }).audio }
   })
@@ -1245,7 +1246,7 @@ describe('the suggested reply', () => {
     expect(g.text('status')).toContain('next: “commit this”')
     expect(g.menu().slice(0, 4)).toEqual(['Record hands-free', 'Open: Migrate billing to v2 API', 'Send: commit this', 'Continue'])
     await g.pick('Send: commit this')
-    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), 'commit this')
+    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), 'commit this', expect.anything())
     await g.wait(15_000)
     expect(g.menu().join()).not.toContain('Send:')
   })

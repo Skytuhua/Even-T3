@@ -271,6 +271,7 @@ export class DemoMachine extends Machine {
     }
   }
   override get canReset() { return true }
+  override get canOperate() { return true }
   override get canOperateTasks() { return true }
   override async resetLimit(): Promise<{ outcome: ResetOutcome }> {
     if (!this.demoCredits) return { outcome: 'noCredit' }

@@ -53,6 +53,8 @@ export interface LaunchInput {
   autoTitle?: boolean
   text: string
   attachment?: Attachment
+  /** The same ones when a launch is tried again, so that it cannot start two threads. */
+  ids?: { commandId: string; messageId: string; threadId: string }
 }
 
 /** Starts a new thread using the saved defaults. Returns the new thread's id. */
@@ -64,10 +66,11 @@ export async function launchThread(net: Net, session: Session, input: LaunchInpu
     resolveProject(net, session, input.settings.projectId),
     input.attachment ? uploadFile(net, session, input.attachment) : Promise.resolve(null),
   ])
+  const ids = input.ids ?? { commandId: uuid(), messageId: uuid(), threadId: uuid() }
   const result = await rpc<{ threadId: string }>(net, session, 'orchestration.launchThread', {
-    commandId: uuid(),
+    commandId: ids.commandId,
     creationSource: 'mobile',
-    threadId: uuid(),
+    threadId: ids.threadId,
     projectId,
     title: input.title,
     generateTitle: input.autoTitle ?? false,
@@ -75,7 +78,7 @@ export async function launchThread(net: Net, session: Session, input: LaunchInpu
     runtimeMode: input.settings.runtimeMode,
     interactionMode: 'default',
     workspaceStrategy: { type: 'root' },
-    initialMessage: { messageId: uuid(), text: input.text, attachments: attachment ? [attachment] : [] },
+    initialMessage: { messageId: ids.messageId, text: input.text, attachments: attachment ? [attachment] : [] },
   })
   return result.threadId
 }

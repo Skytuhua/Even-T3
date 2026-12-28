@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeDeepgram } from '../../test/fakeDeepgram'
-import { DeepgramStream, transcribeRecording } from './deepgram'
+import { DeepgramStream, joinWords, transcribeRecording } from './deepgram'
 
 const options = { key: 'good-key', language: 'en', terms: ['Tailscale', 'T3 Code'] }
 const chunk = (n = 1) => new Uint8Array(3200).fill(n)
@@ -16,7 +16,7 @@ describe('live speech at Deepgram', () => {
     const url = new URL(sockets[0].url)
     expect(url.origin + url.pathname).toBe('wss://api.deepgram.com/v1/listen')
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
-      model: 'nova-3', language: 'en', encoding: 'linear16', sample_rate: '16000', channels: '1', interim_results: 'true', mip_opt_out: 'true',
+      model: 'nova-3', language: 'en', encoding: 'linear16', sample_rate: '16000', channels: '1', interim_results: 'true', mip_opt_out: 'true', redact_usage: 'true',
     })
     expect(url.searchParams.getAll('keyterm')).toEqual(['Tailscale', 'T3 Code'])
     expect(sockets[0].url).not.toContain('good-key')
@@ -105,6 +105,7 @@ describe('a whole recording at Deepgram', () => {
     const [url, init] = fetch.mock.calls[0]
     expect(url).toMatch(/^https:\/\/api\.deepgram\.com\/v1\/listen\?/)
     expect(url).toContain('mip_opt_out=true')
+    expect(url).toContain('redact_usage=true')
     expect(url).not.toContain('good-key')
     expect(init.headers).toEqual({ authorization: 'Token good-key', 'content-type': 'audio/wav' })
     expect(new TextDecoder().decode((init.body as unknown as Uint8Array).slice(0, 4))).toBe('RIFF')
@@ -124,4 +125,11 @@ describe('a whole recording at Deepgram', () => {
     await expect(transcribeRecording({ fetch: async () => new Response('{}') }, options, chunk())).rejects.toThrow('no words')
     await expect(transcribeRecording({ fetch: async () => { throw new TypeError('x') } }, options, chunk())).rejects.toThrow('cannot be reached')
   })
+})
+
+it('puts Japanese and Chinese together without spaces, and other languages with them', () => {
+  expect(joinWords(['ログインページの', '', 'テストを追加して'], 'ja')).toBe('ログインページのテストを追加して')
+  expect(joinWords(['修复', '登录'], 'zh-CN')).toBe('修复登录')
+  expect(joinWords(['run the', 'tests again'], 'en')).toBe('run the tests again')
+  expect(joinWords(['다시', '실행해'], 'ko')).toBe('다시 실행해')
 })

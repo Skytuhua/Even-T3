@@ -21,11 +21,12 @@ export function listActionItems(): MenuItem[] {
 export const undoItem = (): MenuItem => [MENU_UNDO_SETTLE, 'Undo settle']
 
 /**
- * The thread menu: what matters now (recording, an alert, undo, Stop), then quick replies, then Settle
- * and Pin. Past the ten-item limit only quick replies are dropped.
+ * The thread menu: what matters now (recording, an alert, undo, Stop), then quick replies, then what to do with
+ * the thread and where to go from it. Past the ten-item limit the `extra` items go first, then quick replies.
  */
-export function fitMenu(first: MenuItem[], replies: MenuItem[], last: MenuItem[]): MenuItem[] {
-  return [...first, ...replies.slice(0, Math.max(0, MENU_LIMIT - first.length - last.length)), ...last]
+export function fitMenu(first: MenuItem[], replies: MenuItem[], last: MenuItem[], extra: MenuItem[] = []): MenuItem[] {
+  const said = replies.slice(0, Math.max(0, MENU_LIMIT - first.length - last.length))
+  return [...first, ...said, ...last, ...extra.slice(0, Math.max(0, MENU_LIMIT - first.length - said.length - last.length))]
 }
 
 /**

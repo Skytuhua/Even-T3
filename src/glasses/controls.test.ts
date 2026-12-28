@@ -153,7 +153,7 @@ describe('how few movements it takes', () => {
     expect(g.text('head')).toContain('Release notes')
     await g.speak()
     await g.release()
-    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), expect.anything(), expect.anything())
+    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd3' }), expect.anything(), expect.anything(), expect.anything())
   })
   it('to start a new thread by voice: a swipe up and a hold', async () => {
     const g = await glasses({ settings: { sendDelay: 0 } })
@@ -184,7 +184,7 @@ describe('how few movements it takes', () => {
     await g.press()
     await g.speak()
     await g.release()
-    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd2' }), expect.anything(), expect.anything())
+    expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'd2' }), expect.anything(), expect.anything(), expect.anything())
   })
   it('to come back: a double tap, with the thread you left still on the card', async () => {
     const g = await glasses()
@@ -254,7 +254,7 @@ describe('the list while things change', () => {
       await g.press()
       await g.speak()
       await g.release()
-      if (led) expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'o2' }), expect.anything(), expect.anything())
+      if (led) expect(sent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 'o2' }), expect.anything(), expect.anything(), expect.anything())
       else expect(g.text('status')).toBe('Open the group first, then hold on a thread.')
     }
   })
@@ -319,7 +319,7 @@ describe('the menu, opened with a tap and then a hold', () => {
     await g.wait(2000)
     await g.system(T.FOREGROUND_ENTER_EVENT)
     expect(g.text('status')).toMatch(/^Paused/)
-    await g.tap()
+    await g.confirm()
     expect(sent).toHaveBeenCalledOnce()
   })
 })

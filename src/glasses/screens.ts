@@ -458,9 +458,10 @@ export function questionView(
   }
 }
 
-export function approvalView(what: string, detail: string, options: Array<{ decision: string; label: string }>): AnswerView {
+export function approvalView(what: string, detail: string, options: Array<{ decision: string; label: string; warning?: string }>): AnswerView {
   const prompt = [...wrapWidth(what, PROMPT_W), ...(detail ? wrapWidth(detail, PROMPT_W) : [])]
-  return { side: '', prompt, rows: options.map(o => ({ key: o.decision, label: o.label, mark: null })), full: prompt }
+  const warned = options.filter(o => o.warning).flatMap(o => ['', ...wrapWidth(`• ${o.label}: ${o.warning}`, PROMPT_W)])
+  return { side: '', prompt, rows: options.map(o => ({ key: o.decision, label: o.label, detail: o.warning, mark: null })), full: [...prompt, ...warned] }
 }
 
 const PROMPT_W = FULL_W - 20

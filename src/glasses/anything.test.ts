@@ -126,8 +126,10 @@ it.each(seeds)('survives anything you do: run %i', async seed => {
   expect(g.text('status')).not.toMatch(/Sending|Allowing|Opening the mic|REC/)
   // And it still works: a recording that waits is sent, then back to the list, and through its threads.
   await g.system(T.FOREGROUND_ENTER_EVENT)
-  if (g.text('status').includes('tap: send')) await g.tap()
+  if (g.text('status').includes('tap: send')) await g.confirm()
   await g.wait(20_000)
+  // One that did not go out is kept until you say so.
+  while (g.text('status').includes('swipe: try again')) { await g.down(); await g.wait(20_000) }
   for (let i = 0; i < 8; i++) { await g.doubleTap(); await g.wait(1500) }
   if (g.menu().includes('Threads')) await g.pick('Threads')
   await g.wait(9000)

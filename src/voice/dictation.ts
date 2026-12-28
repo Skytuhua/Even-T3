@@ -1,7 +1,7 @@
 import { BYTES_PER_SECOND } from '../audio/wav'
 import type { Net } from '../net'
 import type { Store } from '../t3/session'
-import { DeepgramError, DeepgramStream, transcribeRecording, type DeepgramOptions } from './deepgram'
+import { DeepgramError, DeepgramStream, joinWords, transcribeRecording, type DeepgramOptions } from './deepgram'
 
 const KEY_STORAGE = 't3g2.deepgramKey'
 
@@ -17,7 +17,7 @@ export class LiveWords {
   private stretches: DeepgramStream[] = []
   private current: DeepgramStream | null = null
 
-  constructor(private readonly connect: () => DeepgramStream) {}
+  constructor(private readonly connect: () => DeepgramStream, private readonly language = 'en') {}
 
   /** Opens the connection for the next stretch. Called before the microphone opens, so it is ready sooner. */
   begin() {
@@ -37,13 +37,13 @@ export class LiveWords {
   }
 
   /** What was heard so far, for the screen. */
-  get text() { return this.stretches.map(s => s.text).filter(Boolean).join(' ') }
+  get text() { return joinWords(this.stretches.map(s => s.text), this.language) }
 
   /** All the words, or null when a part of these `bytes` of audio was missed. */
   async words(bytes: number): Promise<string | null> {
     this.end()
     if (this.stretches.reduce((sum, s) => sum + s.bytes, 0) !== bytes) return null
-    try { return (await Promise.all(this.stretches.map(s => s.done))).filter(Boolean).join(' ') } catch { return null }
+    try { return joinWords(await Promise.all(this.stretches.map(s => s.done)), this.language) } catch { return null }
   }
 
   cancel() {
@@ -86,7 +86,7 @@ export class Dictation {
 
   /** Starts listening to a voice message; `terms` are names that may come up in it. */
   listen(terms: string[], onText: () => void): LiveWords {
-    return new LiveWords(() => new DeepgramStream(this.net, this.options(terms), onText))
+    return new LiveWords(() => new DeepgramStream(this.net, this.options(terms), onText), this.settings().voiceLanguage)
   }
 
   /** The words in a recording that was not, or not wholly, heard live. Null when Deepgram cannot say. */
