@@ -155,7 +155,7 @@ describe('an open thread', () => {
     const seen: ThreadLive[] = []
     const open = machine.openThread('a', live => seen.push(live))
     await settle()
-    expect(server.calls.find(c => c.tag === THREAD)?.payload).toEqual({ threadId: 'a', afterSequence: 5 })
+    expect(server.calls.find(c => c.tag === THREAD)?.payload).toEqual({ threadId: 'a', afterSequence: 5, acceptBoundedSnapshot: true })
     server.push(THREAD, { kind: 'event', sequence: 6, event: { type: 'message.updated', payload: say('2', 'Fixed') } })
     expect(seen.at(-1)?.messages.map(m => m.text)).toEqual(['Looking', 'Fixed'])
 
@@ -238,7 +238,7 @@ describe('an open thread', () => {
     await settle(THREAD_RETRY_MS[1])
     expect(live?.messages.map(m => m.text)).toEqual(['Here now'])
     expect(problems.at(-1)).toBeNull()
-    expect(server.calls.find(c => c.tag === THREAD)?.payload).toEqual({ threadId: 'a', afterSequence: 5 })
+    expect(server.calls.find(c => c.tag === THREAD)?.payload).toEqual({ threadId: 'a', afterSequence: 5, acceptBoundedSnapshot: true })
     open.close()
   })
 
@@ -386,9 +386,6 @@ describe('dashboard and usage data', () => {
     s.server.handlers['server.getUsageSummary'] = ({ untilDay }: { untilDay: string }) => ({ buckets: [
       { day: '2000-01-01', model: 'small', costUsd: 1, totals }, { day: untilDay, model: 'big', costUsd: 3, totals },
     ] })
-    s.server.handlers['scheduledTasks.list'] = () => ({ tasks: [
-      { id: 'paused', title: 'Paused', enabled: false, nextRunAt: null }, { id: 'soon', title: 'Soon', enabled: true, nextRunAt: NOW, lastRunStatus: 'failed' },
-    ] })
     return s
   }
 
@@ -397,12 +394,16 @@ describe('dashboard and usage data', () => {
     machine.refreshInsights()
     await settle()
     server.push('subscribeServerConfig', { type: 'snapshot', config: { providers: [] } }, { type: 'usageLimitSourcesUpdated', payload: { sources: [] } })
+    server.push('scheduledTasks.subscribe', { tasks: [
+      { id: 'paused', title: 'Paused', enabled: false, nextRunAt: null }, { id: 'soon', title: 'Soon', enabled: true, nextRunAt: NOW, lastRunStatus: 'failed' },
+    ] })
     await settle()
     expect(machine.insights.host).toEqual({ cpu: 0.5, usedMemoryBytes: 12, totalMemoryBytes: 16 })
     expect(machine.insights.usage).toMatchObject({ today: { costUsd: 3, tokens: 105, cachedShare: 0.8 }, week: { costUsd: 4 }, models: [{ model: 'big' }, { model: 'small' }] })
     expect((machine.insights.scheduled as Array<{ id: string }>).map(t => t.id)).toEqual(['soon', 'paused'])
     expect(machine.insights.limits).toEqual([])
     expect(server.socketFor('subscribeServerConfig')).toBeUndefined()
+    expect(server.socketFor('scheduledTasks.subscribe')).toBeUndefined()
   })
 
   it('does not refetch fresh data, and shows why a part is missing', async () => {

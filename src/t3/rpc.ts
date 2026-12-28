@@ -91,6 +91,7 @@ class RpcConnection {
     socket.onmessage = event => this.onFrame(String(event.data))
     socket.onclose = () => this.dropped(socket)
     socket.onerror = () => { /* onclose follows */ }
+    this.scheduleIdle()
     return socket
   }
 
@@ -113,7 +114,7 @@ class RpcConnection {
     this.socket = null
     for (const [id, waiter] of this.pending) {
       clearTimeout(waiter.timer)
-      waiter.reject(new Error('Connection to T3 dropped. Try again.'))
+      waiter.reject(new Error('The connection dropped before T3 answered.'))
       this.pending.delete(id)
     }
   }
@@ -135,7 +136,12 @@ class RpcConnection {
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id)
-        reject(new Error('T3 accepted the request but did not answer in time.'))
+        reject(new Error('T3 did not answer in time.'))
+        // The socket may be dead without saying so: the next call opens a new one. Others still waiting on this one may finish.
+        if (this.socket === socket) {
+          this.socket = null
+          setTimeout(() => { try { socket.close() } catch { /* closed */ } }, REQUEST_TIMEOUT_MS)
+        }
       }, REQUEST_TIMEOUT_MS)
       this.pending.set(id, { resolve: resolve as (value: unknown) => void, reject, timer })
       socket.send(JSON.stringify({ _tag: 'Request', id, tag, payload, headers: [] }))

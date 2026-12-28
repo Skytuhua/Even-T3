@@ -98,12 +98,23 @@ export async function keepSignedIn(net: Net, session: Session): Promise<boolean>
   return true
 }
 
-/** Where to open a live connection: a one-time ticket in the address, and with a key, a proof for it. */
-export async function socketUrl(net: Net, session: Session): Promise<string> {
+const TICKET_TIMEOUT_MS = 20_000
+
+/** Where to open a live connection. Bounded, as Even's native fetch may never answer. */
+export function socketUrl(net: Net, session: Session): Promise<string> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${new URL(session.origin).host} did not answer in time.`)), TICKET_TIMEOUT_MS)
+  })
+  return Promise.race([ticketUrl(net, session), late]).finally(() => clearTimeout(timer))
+}
+
+/** A one-time ticket in the address, and with a key, a proof for it. */
+async function ticketUrl(net: Net, session: Session): Promise<string> {
   const response = await authorizedFetch(net, session, `${session.origin}/api/auth/websocket-ticket`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}',
   })
-  if (response.status === 401 || response.status === 403) throw new AuthError()
+  if (response.status === 401) throw new AuthError()
   if (!response.ok) throw new Error(`T3 server returned ${response.status}.`)
   const { ticket } = await response.json() as { ticket: string }
   const query = new URLSearchParams({

@@ -124,7 +124,7 @@ New threads you start from the glasses use the **Auto** mode in T3. To change th
 
 ### How long it lasts
 
-With T3 0.1.18 or newer, a computer stays connected as long as you use the app at least every 30 days. [Details](Connections-and-privacy.md#how-long-a-pairing-lasts).
+With T3 0.1.11 or newer, a computer stays connected as long as you use the app at least every 30 days. [Details](Connections-and-privacy.md#how-long-a-pairing-lasts).
 
 ## Next
 

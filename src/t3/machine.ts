@@ -249,7 +249,9 @@ export class Machine {
     try {
       const snapshot = await fetchShell(this.net, session)
       if (this.stopped || session !== this.session) return
-      this.shell = shellFromSnapshot(snapshot)
+      const next = shellFromSnapshot(snapshot)
+      // Pushed updates that came while this was on its way are newer.
+      if (this.link !== 'live' || next.sequence >= this.shell.sequence) this.shell = next
       this.error = null
     } catch (error) {
       if (this.stopped || session !== this.session) return
@@ -449,7 +451,9 @@ export class Machine {
           new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('T3 took too long to answer.')), ms) }),
         ])
         loadedAt = Date.now()
-        if (!closed) emit(liveFromSnapshot(snapshot as never))
+        const next = liveFromSnapshot(snapshot as never)
+        // Pushed updates that came while this was on its way are newer.
+        if (!closed && !(streaming && live && next.sequence < live.sequence)) emit(next)
       } finally { clearTimeout(timer); loading = false }
     }
 
@@ -472,7 +476,7 @@ export class Machine {
         net: this.net,
         session: this.session,
         tag: 'orchestration.subscribeThread',
-        payload: () => ({ threadId, afterSequence: live?.sequence ?? 0 }),
+        payload: () => ({ threadId, afterSequence: live?.sequence ?? 0, acceptBoundedSnapshot: true }),
         onItem: item => { if (live) emit(applyEvent(live, item)) },
         onOpen: () => { open = true },
         onState: state => { streaming = state === 'live'; if (state === 'retrying') open = false },

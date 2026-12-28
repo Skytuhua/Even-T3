@@ -46,7 +46,7 @@ export function t3Server(origin = 'https://box.example.ts.net', environmentId = 
       settings: { defaultModelSelection: { instanceId: 'claude', model: 'big' }, defaultRuntimeMode: 'full-access' },
     }),
   }
-  /** `renews`: it can renew a pairing made with a key, like T3 since 0.1.18. `clock` is its own time. */
+  /** `renews`: it can renew a pairing made with a key, like T3 since 0.1.11. `clock` is its own time. */
   const state = { unauthorized: false, offline: false, socketsBlocked: false, renews: true, clock: () => Date.now() }
   /** One-time pairing codes `/oauth/token` accepts, and what each exchange asked for. */
   const codes = new Set<string>()
@@ -110,6 +110,7 @@ export function t3Server(origin = 'https://box.example.ts.net', environmentId = 
     receive(frame: unknown) { this.onmessage?.({ data: typeof frame === 'string' ? frame : JSON.stringify(frame) }) }
     send(raw: string) {
       const frame = JSON.parse(raw) as Frame
+      if (frame._tag === 'Ping') { if (!state.offline) this.receive({ _tag: 'Pong' }); return }
       if (frame._tag === 'Ack') { this.acks.push(String(frame.requestId)); return }
       const tag = frame.tag!
       calls.push({ tag, payload: frame.payload as Record<string, unknown> })

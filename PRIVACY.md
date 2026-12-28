@@ -71,7 +71,7 @@ Only builds you make yourself with your own widget bridge have these. The Even R
 ## Stored on your phone
 
 - Each paired address, its session ID when available, and its access token (issued by your server, revocable there at any time with `t3 auth session revoke`).
-- With T3 0.1.18 or newer, a key made for that pairing. Only its public half is sent to your server. The token is worth nothing without the key.
+- With T3 0.1.11 or newer, a key made for that pairing. Only its public half is sent to your server. The token is worth nothing without the key.
 - Your Deepgram key, if you added one. It is sent only to Deepgram, and the app never shows it again except for its last four characters.
 - Your settings, and which threads you have already seen.
 - With reading aloud on, the replies read aloud, also those you stopped partway: their text, the server's address, the audio and its word timings, at most 5 replies and 50 MB, so hearing one again does not make it again. Each is removed an hour after it was kept, the next time the app opens or reads aloud; turning reading aloud off removes them all at once.

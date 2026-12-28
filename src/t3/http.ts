@@ -9,7 +9,7 @@ import type { ShellSnapshot, ThreadBounded } from './types'
 export { AuthError }
 
 async function json<T>(response: Response): Promise<T> {
-  if (response.status === 401 || response.status === 403) throw new AuthError()
+  if (response.status === 401) throw new AuthError()
   if (!response.ok) throw new Error(`T3 server returned ${response.status}.`)
   return (await response.json()) as T
 }

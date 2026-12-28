@@ -236,7 +236,8 @@ export function main() {
     console.warn(`Warning: ${prefix ? 'BRIDGE_PATH is short' : 'BRIDGE_PATH is not set'}. Glasses pop-ups (/notify) carry no WIDGET_KEY, so anyone who can reach this bridge and knows your phone's Even ID can read them. Set BRIDGE_PATH to a random path (openssl rand -hex 16) and add it to VITE_WIDGET_ENDPOINT. See tools/bridge/bridge.env.example.`)
   }
   const server = createServer((req, res) => {
-    const url = new URL(req.url ?? '/', 'http://bridge')
+    const address = `http://bridge${req.url?.startsWith('/') ? req.url : '/'}`
+    const url = new URL(URL.canParse(address) ? address : 'http://bridge/')
     const send = (status: number, body: unknown) => {
       res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
       res.end(JSON.stringify(body))

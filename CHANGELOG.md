@@ -13,7 +13,7 @@ The first release of T3 Code for glasses, built on Thread Lens 1.2.4. What is ne
 - **Pictures.** See screenshots, attachments and picture files from your threads on the glasses, with zoom, and in colour on the phone.
 - **Your words while you speak**, with your own Deepgram key. Without one, T3 on your computer writes them down after you let go.
 - **Several computers at once.** Paste all their pairing links together.
-- **Computers stay connected.** With T3 0.1.18 or newer, a pairing lasts as long as you use the app at least every 30 days.
+- **Computers stay connected.** With T3 0.1.11 or newer, a pairing lasts as long as you use the app at least every 30 days.
 
 # Thread Lens history
 

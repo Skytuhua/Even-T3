@@ -28,9 +28,9 @@ afterEach(async () => { for (const fleet of paired.splice(0)) await fleet.remove
 const page = new JSDOM('', { url: 'https://glasses.example/' }).window
 const net = { fetch: globalThis.fetch, WebSocket: globalThis.WebSocket, inEven: false } as unknown as Net
 
-async function pair(permissions: PairPermissions = DEFAULT_PERMISSIONS, codeScopes = pairingScopes(permissions)) {
+async function pair(permissions: PairPermissions = DEFAULT_PERMISSIONS, codeScopes = pairingScopes(permissions), using: Net = net) {
   const data = new Map<string, string>()
-  const fleet = new Fleet(net, { get: async k => data.get(k) ?? null, set: async (k, v) => void data.set(k, v), remove: async k => void data.delete(k) }, 'live test')
+  const fleet = new Fleet(using, { get: async k => data.get(k) ?? null, set: async (k, v) => void data.set(k, v), remove: async k => void data.delete(k) }, 'live test')
   await fleet.init()
   await fleet.pair(t3.origin, await t3.code(codeScopes), permissions)
   paired.push(fleet)
@@ -104,6 +104,38 @@ describe('a real T3 server', () => {
     expect(new Set(ids).size).toBe(ids.length)
     expect(replies(again.live)).toHaveLength(3)
     again.close()
+  })
+
+  it('shows all of a thread that did a lot while the phone was asleep', async () => {
+    let asleep = false
+    const sockets = new Set<WebSocket>()
+    class PhoneSocket extends globalThis.WebSocket { constructor(url: string) { super(url); sockets.add(this) } }
+    const phoneNet = { inEven: false, WebSocket: PhoneSocket, fetch: (url: string, init?: RequestInit) => asleep ? Promise.reject(new Error('asleep')) : fetch(url, init) } as unknown as Net
+    const { machine: phone } = await pair(DEFAULT_PERMISSIONS, undefined, phoneNet)
+    const { machine: desk } = await pair()
+    const id = await start(desk, 'first')
+    const thread = open(phone, id)
+    const idle = () => until('the turn to end', () => desk.thread(id)?.status === 'completed')
+    await until('the first reply', () => replies(thread.live).some(t => t.includes('first')))
+    await idle()
+    asleep = true
+    for (const socket of sockets) socket.close()
+    // T3 replays up to 128 events that were missed; past that it sends the thread as it is now.
+    for (let i = 1; i <= 24; i++) {
+      await desk.sendText(desk.thread(id)!, `turn-${i}.`)
+      await until(`turn ${i}`, () => desk.thread(id)?.status !== 'completed')
+      await idle()
+    }
+    asleep = false
+    await until('the last reply on the phone', () => replies(thread.live).some(t => t.includes('turn-24.')), 30_000)
+    thread.close()
+  }, 110_000)
+
+  it('reads the scheduled tasks', async () => {
+    const { machine } = await pair()
+    machine.refreshInsights(true, ['scheduled'])
+    await until('the scheduled tasks', () => machine.insights.scheduled !== null)
+    expect(machine.insights.scheduled).toEqual([])
   })
 
   it('finds and loads the pictures a tool returned', async () => {

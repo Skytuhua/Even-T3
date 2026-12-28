@@ -19,7 +19,7 @@ If the connection changes just as you send something, check the thread before yo
 
 | T3 on the computer | How long it lasts |
 | --- | --- |
-| 0.1.18 or newer | As long as the app is used at least every 30 days. |
+| 0.1.11 or newer | As long as the app is used at least every 30 days. |
 | Older | 30 days, then pair it again. |
 
 With a newer T3, each pairing gets its own key, which stays on your phone. The access it gives lasts an hour at a time, and the app renews it. When it starts, and once an hour while it is open, it also renews any pairing that has not been renewed for a day. That includes computers you switched off in the app, so they stay paired too.

@@ -150,9 +150,17 @@ export async function readHost(net: Net, session: Session): Promise<HostResource
   return { cpu: r.cpuUtilization, usedMemoryBytes: r.totalMemoryBytes - r.availableMemoryBytes, totalMemoryBytes: r.totalMemoryBytes }
 }
 
+/** The first item of a subscription, which T3 sends at once; then hangs up. */
+function firstItem<T>(net: Net, session: Session, tag: string, timeoutMs = 15_000): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { handle.close(); reject(new Error('T3 did not answer in time.')) }, timeoutMs)
+    const handle = openStream<T>({ net, session, tag, payload: () => ({}), onItem: item => { clearTimeout(timer); handle.close(); resolve(item) } })
+  })
+}
+
 /** Every scheduled task: soonest first, paused ones last. */
 export async function readScheduled(net: Net, session: Session): Promise<ScheduledTask[]> {
-  const r = await rpc<{ tasks: Array<{ id: string; title: string; enabled: boolean; nextRunAt: string | null; lastRunAt?: string | null; lastRunStatus?: unknown }> }>(net, session, 'scheduledTasks.list', {})
+  const r = await firstItem<{ tasks: Array<{ id: string; title: string; enabled: boolean; nextRunAt: string | null; lastRunAt?: string | null; lastRunStatus?: unknown }> }>(net, session, 'scheduledTasks.subscribe')
   return sortTasks((r.tasks ?? []).map(t => ({
     id: t.id, title: t.title, enabled: t.enabled, nextRunAt: t.nextRunAt ?? null, lastRunAt: t.lastRunAt ?? null,
     lastRunStatus: typeof t.lastRunStatus === 'string' ? t.lastRunStatus : null,

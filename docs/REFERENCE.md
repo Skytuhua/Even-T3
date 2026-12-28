@@ -91,7 +91,7 @@ New threads started from the glasses use **Auto**. To change that, tap the machi
 
 ### How long a pairing lasts
 
-T3 0.1.18 and later can renew a pairing. The app then makes a key for it on the phone (DPoP, ES256) and T3 ties the pairing to that key. Each access token lasts an hour. The app renews it when it is due, and every renewal gives the pairing another 30 days. So it lasts as long as the glasses are used at least every 30 days.
+T3 0.1.11 and later can renew a pairing. The app then makes a key for it on the phone (DPoP, ES256) and T3 ties the pairing to that key. Each access token lasts an hour. The app renews it when it is due, and every renewal gives the pairing another 30 days. So it lasts as long as the glasses are used at least every 30 days.
 
 The app also checks all pairings when it starts and once an hour, and renews any that was last renewed more than a day ago. This includes second addresses that are not in use and computers turned off under **Machines**.
 
@@ -306,8 +306,8 @@ tools/calibrate.html   measures the firmware font's glyph widths in the simulato
 ### How it talks to T3
 
 - `POST /oauth/token` exchanges the one-time pairing code for a session, and renews it. On a T3 that can renew, every request carries a DPoP proof signed with the pairing's key; otherwise a bearer token. `POST /api/auth/websocket-ticket` gives a one-time ticket to open a WebSocket with.
-- `orchestration.subscribeShell` (thread list) and `orchestration.subscribeThread` (messages and activity) stream over WebSocket; it falls back to polling if sockets are blocked.
-- Dashboard, usage and tasks: `server.refreshProviders` (a machine's own provider limits), the `subscribeServerConfig` stream with `usageLimitSources` (accounts behind a limit source such as a proxy), `server.getUsageSummary` (spend and tokens), `server.getHostResources`, `scheduledTasks.list` / `runNow` / `setEnabled`, and `provider.consumeResetCredit` to reset a limit (for a source account, with the account and credit ids).
+- `orchestration.subscribeShell` (thread list) and `orchestration.subscribeThread` (messages and activity) stream over WebSocket; it falls back to polling if sockets are blocked. A stream that stays silent for 20 seconds after a `Ping` is opened again, and picks up where it was; after a long gap T3 sends the whole thread in one `snapshot` instead of every missed event.
+- Dashboard, usage and tasks: `server.refreshProviders` (a machine's own provider limits), the `subscribeServerConfig` stream with `usageLimitSources` (accounts behind a limit source such as a proxy), `server.getUsageSummary` (spend and tokens), `server.getHostResources`, `scheduledTasks.subscribe` (its first item, then the app hangs up) / `runNow` / `setEnabled`, and `provider.consumeResetCredit` to reset a limit (for a source account, with the account and credit ids).
 - Read aloud (T3 0.1.15 or later): `GET /api/voice/synthesis/<provider>/models` lists the voices, `POST /api/voice/synthesis/<provider>/stream` starts a voice and returns a token, the MP3 comes from `/api/voice/synthesis/audio?token=…`, and `POST /api/voice/synthesis/timings` gives the word timings.
 - Pictures: `assets.createUrl` gives a short-lived address on the paired computer, and the phone loads the picture from there. `orchestration.getTurnItem` counts the pictures a tool returned.
 - Voice uses Deepgram's `/v1/listen` with a key, else `/api/voice/transcribe` when enabled. For audio fallback, use `attachments.createUploadUrl`, upload the WAV, then `message.dispatch` with `deliveryIntent: steer`, or `orchestration.launchThread` for new threads.

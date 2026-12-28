@@ -243,12 +243,16 @@ export function fromSnapshot(snapshot: {
 
 export interface ThreadEvent {
   kind: string
+  /** On a `snapshot`, which T3 sends in place of a replay when too much was missed. */
+  snapshotSequence?: number
+  projection?: Parameters<typeof fromSnapshot>[0]['projection']
   sequence?: number
   event?: { type: string; payload?: unknown }
 }
 
 /** Applies one pushed stream item. Unknown events only advance the resume cursor. */
 export function applyEvent(live: ThreadLive, item: ThreadEvent): ThreadLive {
+  if (item.kind === 'snapshot' && item.projection) return fromSnapshot(item as Parameters<typeof fromSnapshot>[0])
   if (item.kind !== 'event' || !item.event) return live
   const sequence = Math.max(live.sequence, item.sequence ?? 0)
   const { type, payload } = item.event

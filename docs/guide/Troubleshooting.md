@@ -35,7 +35,7 @@ Start here: on the phone, open **Machines**, tap the computer and choose **Test 
 
 **“This phone's clock is more than 5 minutes off.”** Set the phone's date and time to automatic, then try again. If you paired while the clock was wrong, pair again so the pairing can be renewed.
 
-**“… rejected this device” or “session expired”.** The pairing ended. That happens when you revoke it, when the app has not reached the computer for 30 days, or after 30 days with a T3 older than 0.1.18. Make a new link.
+**“… rejected this device” or “session expired”.** The pairing ended. That happens when you revoke it, when the app has not reached the computer for 30 days, or after 30 days with a T3 older than 0.1.11. Make a new link.
 
 **The same computer shows twice.** The two addresses lead to two T3 installations with their own data. Remove the one you don't want.
 

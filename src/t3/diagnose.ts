@@ -34,7 +34,7 @@ export async function diagnose(net: Net, session: Session): Promise<DiagStep[]> 
 
   steps.push(await timed('Signed in', async () => {
     const response = await authorizedFetch(net, session, `${session.origin}/api/auth/session`, { signal: AbortSignal.timeout(8_000) })
-    if (response.status === 401 || response.status === 403) throw new AuthError()
+    if (response.status === 401) throw new AuthError()
     if (!response.ok) throw new Error(`Server returned ${response.status}`)
     return 'session accepted'
   }))
