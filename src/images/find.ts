@@ -52,7 +52,7 @@ export function imagePath(address: string): string | null {
 }
 
 const MARKDOWN_LINK = /(!?)\[((?:\\.|[^[\]\\])*)\]\(\s*(?:<((?:\\.|[^<>\\\n])*)>|((?:[^\s()]|\([^\s()]*\))+))(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/g
-const IMG_TAG = /<img\s[^>]*>/gi
+const IMG_TAG = /<img\s[^<>]*>/gi
 const altOf = (tag: string) => /\salt\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(tag)?.slice(1).find(Boolean)?.trim() ?? ''
 
 /** Puts a line of plain words where a message has a picture: the glasses show text and pictures apart. */

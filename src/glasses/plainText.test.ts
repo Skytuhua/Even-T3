@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { plainText } from './screens'
+import { extractSvg } from './svgImage'
 
 it.each([
   // Code keeps every character.
@@ -21,6 +22,7 @@ it.each([
   ['# Title\n## Next', 'Title\nNext'],
   ['one\n- [ ] todo\n- [x] done\n+ three\n* four', 'one\n□ todo\n√ done\n· three\n· four'],
   ['[docs](https://x.y/z_(q)) and [b](<c d> "e")', 'docs and b'],
+  ['an open [ before [a link](https://x.y)', 'an open [ before a link'],
   ['a\n---\nb', 'a\n\nb'],
   ['<details><summary>More</summary>\nhi<br>there</details>', 'More\nhi\nthere'],
   ['&lt;div&gt; R&amp;D', '<div> R&D'],
@@ -28,8 +30,15 @@ it.each([
   ['![Shot](a.png)', '[image: Shot]'],
 ])('reads %j as plain words', (markdown, plain) => { expect(plainText(markdown)).toBe(plain) })
 
-it('takes no time over odd text', () => {
-  const started = performance.now()
-  for (const text of ['[a '.repeat(20_000), '**a '.repeat(20_000), '`'.repeat(5_000), '`a '.repeat(20_000), '_a '.repeat(20_000), '```\n'.repeat(5_000), '<details '.repeat(5_000)]) plainText(text)
-  expect(performance.now() - started).toBeLessThan(2_000)
+it('takes no time over odd text, however long', () => {
+  const marks = ['[a ', '[a](', '[a](<', '[a](b "', '![a ', '![a](', '**a ', '__a ', '_a ', '*a ', '~~a ', '`', '`a ', '```\n', '~~~\n', '<details ', '<img ', '<img src="', '<svg ', '<svg>', '| a ', '- ', '# ', '\n', ' ', '&amp']
+  const slow = marks.filter(mark => {
+    const text = mark.repeat(20_000)
+    const started = performance.now()
+    plainText(text)
+    extractSvg(text)
+    // The slowest takes 10 ms. One that takes four times as long for twice the text takes a second here.
+    return performance.now() - started > 400
+  })
+  expect(slow).toEqual([])
 })

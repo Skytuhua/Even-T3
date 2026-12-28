@@ -327,10 +327,13 @@ export function formatClock(date: Date, format: 'off' | '12h' | '24h'): string {
 /** A block of code up to its closing fence, or to the end while it is still being written. */
 const FENCED = /^[ \t]*(`{3,}|~{3,})[^\n]*(?:\n|$)([\s\S]*?)(?:^[ \t]*\1[`~]*[ \t]*$\n?|$(?![\s\S]))/gm
 const CODE = /(?<!`)(`+)(?!`)([^\n]*?[^`\n])\1(?!`)/g
-const LINK = /\[([^\]\n]+)\]\((?:<[^>\n]*>|(?:[^()\s]|\([^()\s]*\))*)(?:\s+["'][^"'\n]*["'])?\)/g
+const LINK = /\[([^[\]\n]+)\]\((?:<[^<>\n]*>|(?:[^()\s]|\([^()\s]*\))*)(?:\s+["'][^"'\n]*["'])?\)/g
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" }
 
-/** Strips markdown markers the glasses can't render. Code keeps every character: `__init__` is not bold there. */
+/**
+ * Strips markdown markers the glasses can't render. Code keeps every character: `__init__` is not bold there.
+ * Each pattern stops at the next place it could start, so a long message full of loose marks takes no time.
+ */
 export function plainText(markdown: string): string {
   const code: string[] = []
   // Code is set aside behind a sign no text has, and put back at the end.
@@ -340,18 +343,18 @@ export function plainText(markdown: string): string {
     .replace(CODE, (_all, _ticks, body: string) => keep(body.length > 2 && /^ .* $/.test(body) ? body.slice(1, -1) : body))
   return imageMarks(text)
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/?(?:details|summary|kbd|sub|sup)\b[^>\n]*>/gi, '')
+    .replace(/<\/?(?:details|summary|kbd|sub|sup)\b[^<>\n]*>/gi, '')
     .replace(/^[ \t]*(?:-{3,}|\*{3,}|_{3,})[ \t]*$/gm, '')
-    .replace(/^#{1,6}\s+/gm, '')
-    .replace(/^\s*[-*+]\s+(?=\S|$)/gm, '· ')
+    .replace(/^#{1,6}[ \t]+/gm, '')
+    .replace(/^[ \t]*[-*+][ \t]+(?=\S|$)/gm, '· ')
     .replace(/^· \[ \]\s/gm, '□ ')
     .replace(/^· \[[xX]\]\s/gm, '√ ')
     .replace(LINK, '$1')
     .replace(/\*\*(.+?)\*\*/g, '$1')
-    .replace(/(?<![\w_])__(?=\S)(.+?)(?<=\S)__(?![\w_])/g, '$1')
+    .replace(/(?<![\w_])__(?=\S)((?:(?!__).)+)(?<=\S)__(?![\w_])/g, '$1')
     .replace(/(?<![\w*])\*(?=[^\s*])([^*\n]+?)(?<=[^\s*])\*(?![\w*])/g, '$1')
     .replace(/(?<![\w_])_(?=[^\s_])([^_\n]+?)(?<=[^\s_])_(?![\w_])/g, '$1')
-    .replace(/~~(?=\S)(.+?)(?<=\S)~~/g, '$1')
+    .replace(/~~(?=\S)((?:(?!~~).)+)(?<=\S)~~/g, '$1')
     .replace(/&(amp|lt|gt|quot|apos|nbsp|#39);/g, (_all, name: string) => ENTITIES[name])
     .replace(/\ue000(\d+)\ue001/g, (_all, at: string) => code[Number(at)])
 }

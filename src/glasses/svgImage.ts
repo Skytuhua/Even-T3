@@ -9,15 +9,17 @@ const IMAGE_MIN = 20
 
 /** Splits a reply into its text and the first inline SVG (fenced or bare), if there is one. */
 export function extractSvg(reply: string): { text: string; svg: string | null } {
-  const fenced = /```(?:svg|xml|html)?\s*\n?(<svg[\s\S]*?<\/svg>)\s*\n?```/i.exec(reply)
-  const bare = fenced ?? /(<svg[\s\S]*?<\/svg>)/i.exec(reply)
-  if (!bare) {
-    // Still being written: its first half is no use as text.
-    const start = reply.search(/(?:```(?:svg|xml|html)?\s*\n?)?<svg[\s>]/i)
-    return { text: start < 0 ? reply : reply.slice(0, start).trimEnd(), svg: null }
-  }
-  const svg = bare[1]
-  return { text: (reply.slice(0, bare.index) + reply.slice(bare.index + bare[0].length)).replace(/\n{3,}/g, '\n\n').trim(), svg }
+  const start = reply.search(/<svg[\s>]/i)
+  if (start < 0) return { text: reply, svg: null }
+  const before = reply.slice(0, start)
+  const fence = /```(?:svg|xml|html)?\s*$/i.exec(before)
+  const length = reply.slice(start).search(/<\/svg>/i) + '</svg>'.length
+  // Still being written: its first half is no use as text.
+  if (length < '</svg>'.length) return { text: before.slice(0, fence?.index).trimEnd(), svg: null }
+  const after = reply.slice(start + length)
+  const closed = fence && /^\s*```/.exec(after)
+  const text = closed ? before.slice(0, fence.index) + after.slice(closed[0].length) : before + after
+  return { text: text.replace(/\n{3,}/g, '\n\n').trim(), svg: reply.slice(start, start + length) }
 }
 
 /** Drawing tags a chart needs. Anything else, including the tags that fetch or run code, is rejected. */
