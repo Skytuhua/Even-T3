@@ -61,7 +61,7 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.77.0",
-    "vite": "^7.3.8",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "description": "Unofficial T3 Code client for Even G2 glasses: follow your agents on every computer, see their images and answer by voice.",
