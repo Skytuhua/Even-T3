@@ -109,7 +109,7 @@ export function headingText({ left, right }: Heading): { left: string; right: st
   return { left: say(left), right: say(right) }
 }
 
-const FONT = 'Foreman Heading'
+const FONT = 'Glasses Heading'
 let ready: Promise<boolean> | null = null
 let pen: Pen | null = null
 let last: { key: string; tiles: HeadTile[] } | null = null

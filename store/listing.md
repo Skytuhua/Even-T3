@@ -1,6 +1,6 @@
-# Even Hub store listing: Foreman
+# Even Hub store listing: T3 Code for glasses
 
-**Name** (matches `app.json` and the portal exactly): Foreman
+**Name** (matches `app.json` and the portal exactly): T3 Code
 
 **Tagline:** T3 Code threads and voice replies on G2
 
@@ -34,7 +34,7 @@
 
 See what your T3 Code agents are doing on all your computers, and answer them from your glasses.
 
-Foreman is an unofficial client for T3 Code, the open source app for running coding agents. It connects your phone straight to your own computers. There is no server in between.
+This is an unofficial client for T3 Code, the open source app for running coding agents. It connects your phone straight to your own computers. There is no server in between.
 
 - All your computers in one list, with what needs you first, then what is working
 - What each agent is doing, in plain words, and its replies as they are written
@@ -45,25 +45,25 @@ Foreman is an unofficial client for T3 Code, the open source app for running cod
 - Short alerts when a thread needs you, finishes or fails. All optional
 - Replies read aloud through your headphones. Optional
 
-You need T3 Code on a computer that your phone can reach through T3 Connect or Tailscale. In T3, open Settings, then Sharing & access, and create a link for each computer. Paste the links into Foreman, several at once if you like.
+You need T3 Code on a computer that your phone can reach through T3 Connect or Tailscale. In T3, open Settings, then Sharing & access, and create a link for each computer. Paste the links into the app, several at once if you like.
 
 Deepgram is optional and is a separate service with its own account and prices.
 
 No computer at hand? Choose Try the demo on the phone. It has sample threads.
 
-Foreman has no accounts, analytics or tracking of its own.
+This app has no accounts, analytics or tracking of its own.
 
-Built on Thread Lens by Aaron Storrer and contributors, which grew from T3 Code G2 by Raj Sharma. Both are open source (MIT). They did not make Foreman. Foreman is not made or endorsed by T3 Tools, Even Realities or Deepgram.
+Built on Thread Lens by Aaron Storrer and contributors, which grew from T3 Code G2 by Raj Sharma. Both are open source (MIT). They did not make this app. It is not made or endorsed by T3 Tools, Even Realities or Deepgram.
 
 ## Privacy
 
-**Policy:** `[BLANK: public address of PRIVACY.md, needed before a store review]`
+**Policy:** https://github.com/Skytuhua/Even-T3/blob/main/PRIVACY.md
 
-**Source code:** `[BLANK: public address of this repository]`
+**Source code:** https://github.com/Skytuhua/Even-T3
 
 **Access permissions:** Microphone (voice messages), network (your paired T3 servers, and Deepgram with your own key)
 
-**Data collection:** AI technology used. Messages go to your own T3 Code server, where your AI coding agent handles them. Voice recordings go to Deepgram if you add your own Deepgram key, and otherwise to your own T3 server. With Read aloud on, reply text is sent to that server to make the voice. The developer of Foreman receives nothing.
+**Data collection:** AI technology used. Messages go to your own T3 Code server, where your AI coding agent handles them. Voice recordings go to Deepgram if you add your own Deepgram key, and otherwise to your own T3 server. With Read aloud on, reply text is sent to that server to make the voice. The developer of this app receives nothing.
 
 **Connections:** Traffic to a paired T3 Connect address passes through T3's tunnel.
 
@@ -80,7 +80,7 @@ wss is needed because threads and speech arrive live.
 
 ## Release notes (1.0.0)
 
-The first release of Foreman, built on Thread Lens 1.2.4. New here: pictures from your threads on the glasses, with zoom, and in colour on the phone. Your words appear while you speak, with your own Deepgram key. Connect several computers at once by pasting their links. What needs you and what is working comes first, in plain words. With T3 0.1.18 or newer, a computer stays connected as long as you use Foreman at least every 30 days.
+The first release, built on Thread Lens 1.2.4. New here: pictures from your threads on the glasses, with zoom, and in colour on the phone. Your words appear while you speak, with your own Deepgram key. Connect several computers at once by pasting their links. What needs you and what is working comes first, in plain words. With T3 0.1.18 or newer, a computer stays connected as long as you use the app at least every 30 days.
 
 ## Reviewer notes
 
@@ -92,5 +92,5 @@ No account or server is needed to review. On the phone page, choose **Try the de
 - Network: each person's computers have their own addresses, which is why the whitelist has a wildcard for Tailscale (ts.net) and one for T3 Connect (t3coderelay.com). The app contacts only paired computers. We run no server.
 - Pairing asks T3 for permission to read files on the user's computer. T3 has no narrower permission for pictures. The app uses it only to open picture files, and it can be turned off before pairing.
 - Read aloud is off by default and needs a paired T3 server to make the voice. In the demo it only shows a note.
-- The phone page has one outside link, to the Thread Lens project on GitHub, under Help. It opens in the browser only when tapped.
-- The app is based on Thread Lens, which is also on Even Hub, under its MIT license. The name, icon and cover are Foreman's own. The license and credits are inside the package.
+- The phone page has two outside links under Help, to this project's guide and to the Thread Lens project, both on GitHub. They open only when tapped.
+- The app is based on Thread Lens, which is also on Even Hub, under its MIT license. The name, icon and cover are the app's own; the icon spells T3 in a pair of glasses and is not T3's logo. The license and credits are inside the package.

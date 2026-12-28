@@ -1,4 +1,4 @@
-# Maintaining Foreman
+# Maintaining T3 Code for glasses
 
 ## Triage
 
@@ -14,7 +14,7 @@ Inspect the diff before approving a first-time contributor workflow. Pay particu
 
 ## Release review
 
-- Check the run of [Foreman checks](../.github/workflows/checks.yml) under **Actions** for the intended commit. Confirm the package ID, version, SDK floor and expected network and microphone permissions.
+- Check the run of [Checks](../.github/workflows/checks.yml) under **Actions** for the intended commit. Confirm the package ID, version, SDK floor and expected network and microphone permissions.
 - Review the **Security** page, dependency update PRs and outstanding private reports before a release. Record decisions privately where appropriate. Review branch rules and repository access when maintainers change.
 - Test demo navigation, read-only pairing, pictures, live words with a Deepgram key and without one, cancelling a voice message, switching threads, reconnecting and unpairing. Report which checks used G2 hardware.
 - Follow the [Even Hub release procedure](RELEASING.md). Keep published versions traceable to one commit and package checksum.
@@ -35,7 +35,7 @@ Fix the app first, then raise the pinned version in `test/live/package.json` and
 
 ## Thread Lens updates
 
-Foreman keeps the history of [Thread Lens](https://github.com/astorrer/threadlens), so its fixes can be merged. Pictures and live words live in their own folders (`src/images`, `src/voice`) to keep conflicts small. Keep the credits in [NOTICE](../NOTICE) and the README.
+This repository keeps the history of [Thread Lens](https://github.com/astorrer/threadlens), so its fixes can be merged. Pictures and live words live in their own folders (`src/images`, `src/voice`) to keep conflicts small. Keep the credits in [NOTICE](../NOTICE) and the README.
 
 ## Once the repository is public
 

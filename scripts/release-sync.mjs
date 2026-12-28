@@ -7,7 +7,7 @@
 import { execFileSync } from 'node:child_process'
 import { syncPlan } from './release-lib.mjs'
 
-const PACKAGE_ID = 'dev.foreman.glasses'
+const PACKAGE_ID = 'io.github.skytuhua.t3codeglasses'
 const dry = process.argv.includes('--dry-run')
 const run = (cmd, argv) => execFileSync(cmd, argv, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] })
 

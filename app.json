@@ -1,7 +1,7 @@
 {
-  "package_id": "dev.foreman.glasses",
+  "package_id": "io.github.skytuhua.t3codeglasses",
   "edition": "202601",
-  "name": "Foreman",
+  "name": "T3 Code",
   "version": "1.0.0",
   "min_sdk_version": "0.0.16",
   "entrypoint": "index.html",

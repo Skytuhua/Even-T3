@@ -1,12 +1,12 @@
 # First run with real glasses
 
-Foreman was tested with a real T3 server and the Even Hub simulator, but some things can only be seen on real glasses. Work through this list the first time.
+The app was tested with a real T3 server and the Even Hub simulator, but some things can only be seen on real glasses. Work through this list the first time.
 
-Use a thread that doesn't matter. Write down your phone, the glasses firmware, the Even Realities app version and the Foreman version.
+Use a thread that doesn't matter. Write down your phone, the glasses firmware, the Even Realities app version and the version of this app.
 
 ## Before you start
 
-- [ ] **Foreman opens.** You should see the first screen on the glasses and the Foreman page on the phone. If not, check [how you installed it](Install-and-pair.md#1-put-foreman-on-your-phone). A private build opens from the phone app only.
+- [ ] **The app opens.** You should see the first screen on the glasses and its page on the phone. If not, check [how you installed it](Install-and-pair.md#1-put-the-app-on-your-phone). A private build opens from the phone app only.
 - [ ] **The demo works.** On the phone, choose **Try the demo**. You should see sample threads on the glasses. If not, stop here: the problem is not your computers or your network.
 
 ## Connection
@@ -14,9 +14,9 @@ Use a thread that doesn't matter. Write down your phone, the glasses firmware, t
 - [ ] **Tailscale address.** Pair a computer with its `.ts.net` link. You should see **Connected** under **Machines**. If **Reach server** fails in **Test connection** while the address opens in the phone's browser, the Even app is probably blocking it. See [If an address is blocked](#if-an-address-is-blocked).
 - [ ] **T3 Connect address.** Do the same with a `.t3coderelay.com` link. Expect the same, with the same fix.
 - [ ] **Live updates.** Send a message to a thread from your computer. The reply should appear on the glasses by itself. If not, look at **Live connection** in **Test connection**.
-- [ ] **Still paired after a restart.** Close the Even Realities app completely and open Foreman again. Your computers should still be there. If they are gone, the phone did not keep the data. Note it down and pair again.
-- [ ] **Changing networks.** With a thread open, go from Wi-Fi to mobile data. Updates should return without you doing anything. If not, close Foreman and open it again, and note how long you waited.
-- [ ] **Locked phone.** Lock the phone for 5 minutes while an agent works. Look at the glasses, then unlock it. Best case, updates never stop. If they stop, they should return after you unlock. If they don't, open Foreman again.
+- [ ] **Still paired after a restart.** Close the Even Realities app completely and open this app again. Your computers should still be there. If they are gone, the phone did not keep the data. Note it down and pair again.
+- [ ] **Changing networks.** With a thread open, go from Wi-Fi to mobile data. Updates should return without you doing anything. If not, close the app and open it again, and note how long you waited.
+- [ ] **Locked phone.** Lock the phone for 5 minutes while an agent works. Look at the glasses, then unlock it. Best case, updates never stop. If they stop, they should return after you unlock. If they don't, open the app again.
 
 ## Screen
 
@@ -30,7 +30,7 @@ Use a thread that doesn't matter. Write down your phone, the glasses firmware, t
 
 ## Pictures
 
-- [ ] **A picture arrives whole.** Ask an agent for a screenshot and open it. It should fill the screen. Foreman sends it in four parts. If a part is missing, go to the next picture and back, and note which part it was.
+- [ ] **A picture arrives whole.** Ask an agent for a screenshot and open it. It should fill the screen. The app sends it in four parts. If a part is missing, go to the next picture and back, and note which part it was.
 - [ ] **Ten in a row.** Look through ten pictures. Each should replace the last completely. Note how long one takes, and whether parts of two pictures mix.
 - [ ] **Brightness.** Open a screenshot of a white web page, then a photo. The page should show light text on a dark background and not glare. If it looks wrong, change **Display → Swap light and dark on bright pictures** and note which picture it was.
 - [ ] **On the phone.** While a picture is open on the glasses, the phone should show it in colour.
@@ -50,21 +50,21 @@ Use a thread that doesn't matter. Write down your phone, the glasses firmware, t
 
 ## After a day
 
-- [ ] **Still signed in.** Open Foreman the next day. Every computer should connect without a new link. If one asks to be paired again, note its T3 version.
-- [ ] **Battery.** Note how much the phone and the glasses used in an hour with Foreman open.
+- [ ] **Still signed in.** Open the app the next day. Every computer should connect without a new link. If one asks to be paired again, note its T3 version.
+- [ ] **Battery.** Note how much the phone and the glasses used in an hour with the app open.
 
 ## If an address is blocked
 
-Foreman asks the Even app to allow every address that ends in `.ts.net` or `.t3coderelay.com`. Whether the app accepts that for your build could not be tested without glasses. If it doesn't, make your own build with your exact addresses:
+The app asks the Even app to allow every address that ends in `.ts.net` or `.t3coderelay.com`. Whether the Even app accepts that for your build could not be tested without glasses. If it doesn't, make your own build with your exact addresses:
 
-1. In the Foreman folder, create a file named `.env.personal.local` with your addresses, separated by commas:
+1. In the project folder, create a file named `.env.personal.local` with your addresses, separated by commas:
 
    ```sh
    VITE_T3_CANDIDATES=https://my-computer.my-tailnet.ts.net,https://my-other-computer.my-tailnet.ts.net
    ```
 
 2. Raise the version in `app.json`, `package.json` and `package-lock.json`.
-3. Run `npm run pack:personal` and upload the new `foreman.ehpk` as a private build.
+3. Run `npm run pack:personal` and upload the new `t3-code-glasses.ehpk` as a private build.
 
 Keep that build to yourself. It contains the names of your computers.
 

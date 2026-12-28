@@ -7,7 +7,7 @@ You can talk to a thread without any setup beyond T3. With a Deepgram key, you a
 | When you see your words | While you speak | After you stop |
 | Who writes them down | Deepgram, over the internet | T3 on your own computer |
 | What it needs | A Deepgram account and key | A speech model in T3 (**Settings → Voice**) |
-| Cost | Paid from your Deepgram credit | None from Foreman or Deepgram |
+| Cost | Paid from your Deepgram credit | None from this app or Deepgram |
 
 How to record, send and cancel is in [Glasses controls](Glasses-controls.md).
 
@@ -16,9 +16,9 @@ How to record, send and cancel is in [Glasses controls](Glasses-controls.md).
 <img src="../../assets/screenshots/phone-voice.png" width="320" alt="The Voice page on the phone with a field for a Deepgram key and a Save and test button">
 
 1. Sign up at [console.deepgram.com](https://console.deepgram.com). You don't need a card.
-2. There, open **Settings → API Keys** and choose **Create a New API Key**. Make one just for Foreman, so you can delete it without affecting anything else.
+2. There, open **Settings → API Keys** and choose **Create a New API Key**. Make one just for this app, so you can delete it without affecting anything else.
 3. Copy the key right away. Deepgram shows it only once.
-4. In Foreman on your phone, open **Voice** and paste it under **See your words as you speak**.
+4. In the app on your phone, open **Voice** and paste it under **See your words as you speak**.
 5. Tap **Save and test**.
 
 You see one of these:
@@ -50,21 +50,21 @@ New Deepgram accounts get $200 of credit that does not expire. These were the pr
 
 | | Per minute |
 | --- | --- |
-| Live speech in one language, as Foreman uses it | about $0.0048 |
+| Live speech in one language, as the app uses it | about $0.0048 |
 | Help with names (project names and similar) | about $0.0013 |
 | **Together** | **about $0.006** |
 
-At that price, $200 is more than 500 hours of talking. Deepgram's multilingual price is about $0.0058 a minute, but Foreman asks for one language at a time.
+At that price, $200 is more than 500 hours of talking. Deepgram's multilingual price is about $0.0058 a minute, but the app asks for one language at a time.
 
 ## If Deepgram can't be reached
 
-Your recording is not lost. Foreman tries these in order:
+Your recording is not lost. The app tries these in order:
 
 1. It sends the whole recording to Deepgram once more.
 2. T3 on your computer writes it down, if a speech model is installed there.
 3. The recording goes to the thread as a sound file, and the agent writes it down if it can.
 
-If the key is refused or the credit is used up, Foreman says so on the glasses and on the **Voice** page. It then uses T3 until you fix it and tap **Test**.
+If the key is refused or the credit is used up, the app says so on the glasses and on the **Voice** page. It then uses T3 until you fix it and tap **Test**.
 
 ## What Deepgram gets
 

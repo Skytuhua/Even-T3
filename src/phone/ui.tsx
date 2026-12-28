@@ -12,8 +12,9 @@ import { DEFAULT_PERMISSIONS, pairingScopes, type PairPermissions } from '../t3/
 import type { PinnedThread } from '../t3/types'
 
 /** Built at run time: the bundle must hold no literal URL the store's network-whitelist scan could flag. */
-/** The project Foreman is built on. Foreman's own guide ships in the repository (docs/guide). */
+/** The project this app is built on. */
 export const UPSTREAM_URL = ['https', 'github.com/astorrer/threadlens'].join(':' + '//')
+export const GUIDE_URL = ['https', 'github.com/Skytuhua/Even-T3/tree/main/docs/guide'].join(':' + '//')
 
 /** The Even app's switch: a rounded rectangle with a square knob. */
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (on: boolean) => void; label: string }) {

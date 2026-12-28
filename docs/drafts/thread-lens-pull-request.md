@@ -4,8 +4,8 @@ Two pull requests, because Thread Lens asks for one change in each. Send the fix
 
 Before sending:
 
-- Make each branch from the current Thread Lens `main`, not from Foreman. The commit `4c84267` holds both changes and a few others, so split it.
-- Leave out Foreman's name, package id, icon, Deepgram code and screenshots.
+- Make each branch from the current Thread Lens `main`, not from this repository. The commit `4c84267` holds both changes and a few others, so split it.
+- Leave out this app's name, package id, icon, Deepgram code and screenshots.
 - Run `npm run check` and `npm run coverage:diff -- upstream/main` on each branch, and fill in the blanks.
 - Try the pictures on real glasses first, and say what you saw.
 
@@ -62,7 +62,7 @@ They open full screen, newest first. You can go through them and zoom in to read
 
 Pictures attached to messages or returned by tools need nothing new. Image files on the computer need `filesystem:read`. T3 has nothing narrower, so the permission covers every file T3 can read there. The app only opens pictures with it.
 
-In Foreman it is on by default as **Show image files** when pairing, and can be turned off. For Thread Lens you may prefer it off by default. Without it, attached and returned pictures still work, and the viewer says what to do for the others.
+In this app it is on by default as **Show image files** when pairing, and can be turned off. For Thread Lens you may prefer it off by default. Without it, attached and returned pictures still work, and the viewer says what to do for the others.
 
 **How I tested it**
 

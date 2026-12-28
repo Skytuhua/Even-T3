@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
+import { fillIn } from './fill-in.mjs'
 
 const read = path => readFileSync(path, 'utf8')
 const manifest = JSON.parse(read('app.json'))
@@ -17,12 +18,14 @@ function field(label, value, limit) {
 }
 
 assert.deepEqual(JSON.parse(read('build/app.json')), manifest, 'Use the public manifest')
-assert.equal(manifest.package_id, 'dev.foreman.glasses')
+assert.equal(manifest.package_id, 'io.github.skytuhua.t3codeglasses')
 assert.equal(manifest.version, JSON.parse(read('package.json')).version)
 const lock = JSON.parse(read('package-lock.json'))
 assert.equal(manifest.version, lock.version)
 assert.equal(manifest.version, lock.packages[''].version)
-assert.equal(manifest.name, 'Foreman')
+field('Name', manifest.name, 20)
+assert(listing.includes(`**Name** (matches \`app.json\` and the portal exactly): ${manifest.name}\n`), 'Use the name from app.json in the listing')
+assert(read('index.html').includes(`<title>${manifest.name}</title>`), 'Use the name from app.json as the page title')
 assert(listing.includes(`## Release notes (${manifest.version})`), 'Update the release notes for this version')
 const tagline = field('Tagline', listing.match(/^\*\*Tagline:\*\* (.+)$/m)?.[1]?.trim(), 50)
 const about = field('Description', listing.match(/^## About[^\n]*\n([\s\S]*?)\n## Privacy/m)?.[1]?.trim(), 2000)
@@ -33,9 +36,9 @@ add('changelog.txt', notes)
 add('app.json', read('app.json'))
 add('listing.md', listing)
 add('LICENSE.txt', read('dist/LICENSE.txt'))
-const pkg = readFileSync('foreman.ehpk')
+const pkg = readFileSync('t3-code-glasses.ehpk')
 assert.equal(pkg.toString('ascii', 0, 4), 'EHPK')
-add('foreman.ehpk', pkg)
+add('t3-code-glasses.ehpk', pkg)
 
 // Use a fixed 12×12 grid of 2×2 pixels, a subset of the CLI's raster block rules.
 const icon = readFileSync('store/icon.png')
@@ -71,6 +74,7 @@ for (let i = 0; i < cover.data.length; i += 4) {
   assert(cover.data[i] === cover.data[i + 1] && cover.data[i] === cover.data[i + 2], 'The cover must be greyscale')
 }
 add('cover.png', readFileSync('store/cover.png'))
+add('fill-in.html', fillIn(listing, shots.map(([, name]) => name)))
 mkdirSync(output + '/screenshots', { recursive: true })
 const sums = []
 for (const [name, bytes] of files) {
@@ -78,4 +82,4 @@ for (const [name, bytes] of files) {
   sums.push(createHash('sha256').update(bytes).digest('hex') + '  ' + name)
 }
 writeFileSync(output + '/SHA256SUMS', sums.join('\n') + '\n')
-console.log(`Even Hub candidate ${manifest.version} with ${shots.length} screenshots staged in ${output}`)
+console.log(`Even Hub candidate ${manifest.version} with ${shots.length} screenshots staged in ${output}. Open ${output}/fill-in.html to copy each field into the portal.`)

@@ -23,7 +23,7 @@ export function changelogSection(changelog, version) {
 /** The GitHub Release text: the changes, then what identifies the build. */
 export function releaseBody({ notes, sha, ehpkSha256 }) {
   const build = [`Commit: ${sha}`]
-  build.push(ehpkSha256 ? `foreman.ehpk SHA-256: ${ehpkSha256}` : 'The package for this version was not kept.')
+  build.push(ehpkSha256 ? `t3-code-glasses.ehpk SHA-256: ${ehpkSha256}` : 'The package for this version was not kept.')
   return `${notes}\n\n---\n\n${build.join('\n')}\n`
 }
 

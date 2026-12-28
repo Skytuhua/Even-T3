@@ -1,4 +1,4 @@
-## What changes for someone using Foreman?
+## What changes for someone using the app?
 
 <!-- Link the issue or original patch if there is one. -->
 

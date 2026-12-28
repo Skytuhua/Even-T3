@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { StatusDot } from 'even-toolkit/web/status-dot'
 import { IcChevronBack, IcFeatAccessControl, IcFeatLearnExplore, IcFeatNotification, IcFeatTranscribe, IcStatusFaqs, IcStatusGlasses } from 'even-toolkit/web/icons/svg-icons'
 import type { Fleet, FleetState } from '../fleet'
+import { APP_NAME } from '../name'
 import { AlertsTab } from './tabs/AlertsTab'
 import { DisplayTab } from './tabs/DisplayTab'
 import { HelpTab } from './tabs/HelpTab'
@@ -90,7 +91,7 @@ export function App({ fleet }: { fleet: Fleet }) {
           )
           : (
             <>
-              <h1 className="m-0 flex flex-1 items-center gap-2 px-1 text-[20px] font-normal tracking-[-0.4px]"><img src={icon} width="24" height="24" alt="" className="[image-rendering:pixelated] dark:invert" />Foreman</h1>
+              <h1 className="m-0 flex flex-1 items-center gap-2 px-1 text-[20px] font-normal tracking-[-0.4px]"><img src={icon} width="24" height="24" alt="" className="[image-rendering:pixelated] dark:invert" />{APP_NAME}</h1>
               <span className="flex items-center gap-2 px-1 text-[13px] text-text-dim">
                 <StatusDot connected={state.machines.length > 0 && live === state.machines.length} />
                 {state.phase === 'loading' ? 'Starting…' : status}

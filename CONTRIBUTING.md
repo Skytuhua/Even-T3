@@ -1,8 +1,8 @@
-# Contributing to Foreman
+# Contributing to T3 Code for glasses
 
-Foreman is a T3 Code client for Even Realities G2. We welcome changes that make it easier to start, read, steer or finish a T3 thread on glasses. Keep those everyday tasks usable without extra services or accounts.
+T3 Code for glasses is an unofficial T3 Code client for Even Realities G2. We welcome changes that make it easier to start, read, steer or finish a T3 thread on glasses. Keep those everyday tasks usable without extra services or accounts.
 
-Foreman is built on [Thread Lens](https://github.com/astorrer/threadlens). A fix that is just as useful there is worth offering there too.
+It is built on [Thread Lens](https://github.com/astorrer/threadlens). A fix that is just as useful there is worth offering there too.
 
 [Glasses controls](docs/guide/Glasses-controls.md) · [Reference](docs/REFERENCE.md) · [Maintaining](docs/MAINTAINING.md)
 
@@ -13,8 +13,8 @@ Report a bug or propose a feature under this repository's **Issues**, once it is
 Use npm with Node 22 (22.13 or later) or Node 24+. Fork this repository on GitHub, once it is public, and put the address of your fork in the first line.
 
 ```sh
-git clone <address of your fork> foreman
-cd foreman
+git clone <address of your fork> even-t3
+cd even-t3
 git switch -c improve-thread-reader
 npm ci
 npm run dev
@@ -68,7 +68,7 @@ If you change a tested glasses screen on purpose, run `npm run screenshots` on x
 
 Start a short-lived branch from current `main`. Use a descriptive name such as `fix/voice-countdown` or `feat/thread-reader`. Open one PR per change. Keep it current with `main`, resolve review threads and pass `test-and-pack`. First-time contributors may need a maintainer to approve the workflow run.
 
-Maintainers review changes before merging. GitHub does not require a second reviewer while the project has one maintainer. Prefer squash for a single change and a merge commit when preserving individual authors. Tag the exact tested commit after the version ships. See [Maintaining Foreman](docs/MAINTAINING.md).
+Maintainers review changes before merging. GitHub does not require a second reviewer while the project has one maintainer. Prefer squash for a single change and a merge commit when preserving individual authors. Tag the exact tested commit after the version ships. See [Maintaining the app](docs/MAINTAINING.md).
 
 Use [private reporting](SECURITY.md) for security concerns.
 

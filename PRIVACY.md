@@ -1,15 +1,15 @@
-# Privacy policy: Foreman
+# Privacy policy: T3 Code for glasses
 
 _Last updated: 2026-12-28_
 
-Foreman is a client for [T3 Code](https://github.com/pingdotgg/t3code) servers that you run yourself. It has no backend of its own, no accounts, no analytics and no tracking.
+T3 Code for glasses is an unofficial client for [T3 Code](https://github.com/pingdotgg/t3code) servers that you run yourself. It has no backend of its own, no accounts, no analytics and no tracking.
 
 ## What the app connects to
 
 - **Your T3 Code servers**, at the addresses you enter or approve. A T3 Connect address passes through T3's tunnel. When a computer has two addresses, the app checks which one answers and switches by itself.
 - **Deepgram**, only if you add your own Deepgram key. See [Voice recordings](#voice-recordings).
 
-Nothing else. The people who make Foreman receive nothing. The Help page has a link to the Thread Lens project on GitHub, which opens only when you tap it.
+Nothing else. The people who make this app receive nothing. The Help page has links to this project and to Thread Lens on GitHub, which open only when you tap them.
 
 **What it reads from your servers:** your threads, the pictures in them when you look at a thread, the next message T3 suggests (if you turned that on in T3), the models on offer and the names of linked computers. For the Dashboard and Usage pages it also reads the computer's CPU and memory, usage limits for each account a server reports (including accounts behind a usage-limit proxy, shown by email), scheduled tasks and token spend. If the pairing allows it, the phone asks a computer for its own T3 Connect address so it can offer it. It shows all this on your glasses and phone. What it keeps is listed under [Stored on your phone](#stored-on-your-phone).
 
@@ -76,9 +76,9 @@ Only builds you make yourself with your own widget bridge have these. The Even R
 - Your settings, and which threads you have already seen.
 - With reading aloud on, the replies read aloud, also those you stopped partway: their text, the server's address, the audio and its word timings, at most 5 replies and 50 MB, so hearing one again does not make it again. Each is removed an hour after it was kept, the next time the app opens or reads aloud; turning reading aloud off removes them all at once.
 
-Foreman uses both Even Hub storage and the embedded browser’s local storage on your phone. Neither is a special vault for secrets, so anyone who can get into your unlocked phone or its app data may be able to use them.
+The app uses both Even Hub storage and the embedded browser’s local storage on your phone. Neither is a special vault for secrets, so anyone who can get into your unlocked phone or its app data may be able to use them.
 
-Removing a computer deletes its tokens and keys from the phone. To end the access on the server too, run the commands shown after removal, or revoke Foreman in T3 under **Settings → Sharing & access**. **Remove** on the Voice page deletes the Deepgram key from the phone. To cancel it, delete it at Deepgram.
+Removing a computer deletes its tokens and keys from the phone. To end the access on the server too, run the commands shown after removal, or revoke **T3 Code for glasses** in T3 under **Settings → Sharing & access**. **Remove** on the Voice page deletes the Deepgram key from the phone. To cancel it, delete it at Deepgram.
 
 ## Contact
 

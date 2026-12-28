@@ -1,5 +1,5 @@
 {
-  "name": "foreman",
+  "name": "t3-code-glasses",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -23,6 +23,7 @@
     "screenshots": "node scripts/screenshots.mjs",
     "coverage:diff": "node scripts/coverage-diff.mjs",
     "release:sync": "node scripts/release-sync.mjs",
+    "brand": "node scripts/brand.mjs",
     "screenshots:phone": "node scripts/phoneScreenshots.mjs"
   },
   "dependencies": {

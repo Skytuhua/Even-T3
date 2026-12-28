@@ -1,6 +1,7 @@
 import type { Net } from './net'
 import { DEFAULT_SETTINGS, loadSettings, newThreadFor, normalizePages, projectOn, pagePrompt, readAloudFor, saveSettings, UPDATE_RULE, threadPageId, sameModel, type FavoriteModel, type NewThreadDefaults, type NewThreadSettings, type Page, type PageUpdates, type ReadAloudSettings, type ThreadPage } from './settings'
 import { CANDIDATE_ORIGINS } from './config'
+import { CLIENT_NAME } from './name'
 import { diagnose, type DiagStep } from './t3/diagnose'
 import { AuthError, keepSignedIn } from './t3/auth'
 import { exchangePairing, fetchConnectOrigin, fetchDescriptor, findServer, sessionIdForRemoval, type Descriptor } from './t3/http'
@@ -367,7 +368,7 @@ export class Fleet {
       this.state = { ...this.state, notice: [
         'Removed from this phone. Revoke access on ' + record.label + ' using the commands below.',
         ...commands.filter(Boolean),
-        ...(commands.includes(null) ? ['Find any remaining Foreman sessions and run t3 auth session revoke <session-id> for each.'] : []),
+        ...(commands.includes(null) ? [`Find any remaining “${CLIENT_NAME}” sessions and run t3 auth session revoke <session-id> for each.`] : []),
       ].join('\n') }
     }
     if (id === DEMO_ID) await this.store.remove(DEMO_KEY)

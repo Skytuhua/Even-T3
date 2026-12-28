@@ -1,8 +1,10 @@
-# <img src="assets/icon.png" width="24" alt=""> Foreman
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/icon-light.svg"><img src="assets/icon.svg" width="96" alt="A pair of glasses with a T in one lens and a 3 in the other"></picture>
+
+# T3 Code for glasses
 
 **T3 Code on Even Realities G2 glasses.** See what your coding agents are doing on all your computers, look at the pictures they make, and answer them by voice.
 
-Foreman is an unofficial app, built on the open source [Thread Lens](https://github.com/astorrer/threadlens). It runs inside the Even Realities phone app and talks straight to your own computers. There is no server in between.
+T3 Code for glasses is an unofficial app, built on the open source [Thread Lens](https://github.com/astorrer/threadlens). It runs inside the Even Realities phone app and talks straight to your own computers. There is no server in between.
 
 [Install it](docs/guide/Install-and-pair.md) · [Glasses controls](docs/guide/Glasses-controls.md) · [Voice](docs/guide/Voice.md) · [If something is wrong](docs/guide/Troubleshooting.md) · [Full reference](docs/REFERENCE.md) · [Privacy](PRIVACY.md)
 
@@ -25,13 +27,13 @@ Foreman is an unofficial app, built on the open source [Thread Lens](https://git
 
 ## Set it up
 
-1. **Put it on your glasses.** Upload `foreman.ehpk` to your own Even Hub account as a private build, then install it from the Even Realities app. No store review is needed. [Step by step](docs/guide/Install-and-pair.md#1-put-foreman-on-your-phone)
-2. **Connect your computers.** In T3 on each computer, open **Settings → Sharing & access** and choose **Create link**. Paste the links into Foreman, all at once if you like. [Step by step](docs/guide/Install-and-pair.md#2-connect-your-computers)
+1. **Put it on your glasses.** Download `t3-code-glasses.ehpk` from the [releases](https://github.com/Skytuhua/Even-T3/releases) and upload it to your own Even Hub account as a private build, then install it from the Even Realities app. No store review is needed. [Step by step](docs/guide/Install-and-pair.md#1-put-the-app-on-your-phone)
+2. **Connect your computers.** In T3 on each computer, open **Settings → Sharing & access** and choose **Create link**. Paste the links into the app, all at once if you like. [Step by step](docs/guide/Install-and-pair.md#2-connect-your-computers)
 3. **Turn on live words** (optional). Paste a Deepgram key under **Voice** on the phone. [Step by step](docs/guide/Voice.md)
 
 Want to look first? Choose **Try the demo** on the phone. It needs no computer and no account.
 
-**Why links and not one sign-in?** T3 accepts account sign-in only from its own apps, so another app can’t offer it today. Each computer is linked once instead, and a link lasts as long as you use the glasses at least every 30 days. If your computers are linked to each other in T3, Foreman can [find the others](docs/REFERENCE.md#linked-machines) from one.
+**Why links and not one sign-in?** T3 accepts account sign-in only from its own apps, so another app can’t offer it today. Each computer is linked once instead, and a link lasts as long as you use the glasses at least every 30 days. If your computers are linked to each other in T3, the app can [find the others](docs/REFERENCE.md#linked-machines) from one.
 
 ## On your phone
 
@@ -47,14 +49,14 @@ With Node 22 (22.13 or later) or Node 24+:
 npm ci
 npm run dev        # the phone page, at http://localhost:5173/#demo for sample threads
 npm run simulate   # the glasses, in another terminal
-npm run pack       # writes foreman.ehpk
+npm run pack       # writes t3-code-glasses.ehpk
 ```
 
 `npm run check` runs every check a release needs. [How to contribute](CONTRIBUTING.md) · [Releases](docs/RELEASING.md) · [Design](docs/DESIGN.md) · [Changelog](CHANGELOG.md)
 
 ## Credits
 
-Foreman stands on the work of the people who made Thread Lens and T3 Code G2 before it. They did not make Foreman and are not responsible for it.
+This app stands on the work of the people who made Thread Lens and T3 Code G2 before it. They did not make this app and are not responsible for it.
 
 | Contributor | Work included here |
 | --- | --- |

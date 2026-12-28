@@ -1,18 +1,18 @@
-# Release Foreman to Even Hub
+# Release T3 Code for glasses to Even Hub
 
 Only the Even Hub account holder publishes. GitHub Actions prepares a public package without an Even Hub login. Even Hub does not watch this repository: a build reaches it only when you upload it with `npx evenhub upload` while signed in to the Even Realities account. Pull requests run the same checks without uploading artifacts. Never release a personal build or a package supplied by a contributor.
 
 ## 1. Prepare a candidate
 
-For a new version, open a short-lived release branch. Update the version in `app.json`, `package.json` and the root lockfile entries together. Update the release notes heading and text in [the store listing](../store/listing.md), and the [changelog](../CHANGELOG.md). If screens changed, run `npm run screenshots`. It saves the README’s images on black and the store’s on a transparent background. Keep the package ID `dev.foreman.glasses`. Run `npm ci` and `npm run check`, then merge the reviewed PR.
+For a new version, open a short-lived release branch. Update the version in `app.json`, `package.json` and the root lockfile entries together. Update the release notes heading and text in [the store listing](../store/listing.md), and the [changelog](../CHANGELOG.md). If screens changed, run `npm run screenshots`. It saves the README’s images on black and the store’s on a transparent background. Keep the package ID `io.github.skytuhua.t3codeglasses`. Run `npm ci` and `npm run check`, then merge the reviewed PR.
 
-Choose the green [Foreman checks](../.github/workflows/checks.yml) run on **main** for the intended commit. Download the artifact named `foreman-<full commit SHA>` within seven days. In a clean checkout of that commit, install dependencies with `npm ci`. Extract the artifact into an empty `build/release/` directory. Run these commands from the checkout root.
+Choose the green [Checks](../.github/workflows/checks.yml) run on **main** for the intended commit. Download the artifact named `t3-code-glasses-<full commit SHA>` within seven days. In a clean checkout of that commit, install dependencies with `npm ci`. Extract the artifact into an empty `build/release/` directory. Run these commands from the checkout root.
 
 ```sh
 (cd build/release && sha256sum -c SHA256SUMS)
 cmp app.json build/release/app.json
 npx evenhub self-check
-npx evenhub ls dev.foreman.glasses --verbose
+npx evenhub ls io.github.skytuhua.t3codeglasses --verbose
 ```
 
 Use `shasum -a 256 -c SHA256SUMS` on macOS. Run `npx evenhub login` locally if needed. Keep account details and tester emails private. Confirm you are using the correct account and version. The checksum checks file integrity. Verify the run and commit separately.
@@ -21,11 +21,15 @@ If the artifact expired, build from the same clean checkout with `npm run check`
 
 ## 2. Upload one private build
 
+To do this in the [developer portal](https://hub.evenrealities.com/) instead of a terminal, open `build/release/fill-in.html`: it has every field with a **Copy** button, and the images in order.
+
 **First registration only.** If the app is absent, confirm the account and package ID in the [developer portal](https://hub.evenrealities.com/). A lookup error alone cannot establish ownership. Create the app once.
 
+The review for the public store rejects names with “Even” in them and copies of existing app names. T3 has its own app called T3 Code, so expect a question or a rejection about the name there. Private and beta builds have no such review. To change the name, edit `name` in `app.json`, the page title in `index.html` and the name in [the store listing](../store/listing.md), then run `npm run brand` for a new cover.
+
 ```sh
-npx evenhub create build/release/foreman.ehpk \
-  --name "Foreman" \
+npx evenhub create build/release/t3-code-glasses.ehpk \
+  --name "T3 Code" \
   --tagline "$(cat build/release/tagline.txt)" \
   --description-file build/release/description.txt \
   --icon build/release/icon.png
@@ -34,11 +38,11 @@ npx evenhub create build/release/foreman.ehpk \
 **Existing app.** Upload a higher, unused version instead. An existing version needs verification before reuse. Never assume a matching version means matching bytes.
 
 ```sh
-npx evenhub upload build/release/foreman.ehpk \
+npx evenhub upload build/release/t3-code-glasses.ehpk \
   --changelog "$(cat build/release/changelog.txt)"
 ```
 
-Confirm the version and status with `npx evenhub ls dev.foreman.glasses --verbose`. Resolve any account, icon or version error before continuing. The store uses the block-based [store icon](../store/icon.png). The phone header uses the same drawing in dark, in `assets/`.
+Confirm the version and status with `npx evenhub ls io.github.skytuhua.t3codeglasses --verbose`. Resolve any account, icon or version error before continuing. The store uses the block-based [store icon](../store/icon.png). The phone header uses the same drawing in dark, in `assets/`.
 
 ## 3. Test and promote
 
@@ -48,7 +52,7 @@ Test the private build on G2 hardware with the [first-run checklist](guide/Hardw
 npx evenhub testers
 VERSION=$(node -p "require('./app.json').version")
 npx evenhub promote "$VERSION" --to beta
-npx evenhub ls dev.foreman.glasses --verbose
+npx evenhub ls io.github.skytuhua.t3codeglasses --verbose
 ```
 
 Promotion makes the build available to active testers. Invite testers, yourself included, with `npx evenhub testers add` or under **Testing group** in the portal, and only with their consent. Private and beta builds need no review. Record build, firmware, phone OS and results in the release checklist.
@@ -59,7 +63,7 @@ In the [Even Hub portal](https://hub.evenrealities.com/), select the tested buil
 
 ## 5. GitHub Releases
 
-Every version that reaches main is recorded for you. Once the checks pass there, [Record release](../.github/workflows/release.yml) tags the commit `vX.Y.Z` and creates a GitHub pre-release with that version's changelog section, the commit, the package's checksum, `foreman.ehpk` and `SHA256SUMS`. A version is recorded once, and an uploaded version is never replaced, so each tag names exactly one package. The release's package is the same file as the checks artifact, so you can upload it from either.
+Every version that reaches main is recorded for you. Once the checks pass there, [Record release](../.github/workflows/release.yml) tags the commit `vX.Y.Z` and creates a GitHub pre-release with that version's changelog section, the commit, the package's checksum, `t3-code-glasses.ehpk` and `SHA256SUMS`. A version is recorded once, and an uploaded version is never replaced, so each tag names exactly one package. The release's package is the same file as the checks artifact, so you can upload it from either.
 
 GitHub cannot see Even Hub, so after each publication run this, signed in to Even Hub:
 

@@ -46,10 +46,10 @@ T3's free plan [links up to 3 computers](https://github.com/pingdotgg/t3code/blo
 | 2. Start from nothing | Full control of the design | Redoes fixes that already exist, for no gain you would see |
 | 3. Contribute to Thread Lens only | Least to maintain | Its maintainer decides whether and when your features land |
 
-My pick is 1, and then offering the image viewer back to Thread Lens. The app needs its own name and must say it is unofficial, because T3's licence doesn't cover its name or logo. Even also bans "Even" in app names. Working name: **Foreman**.
+My pick is 1, and then offering the image viewer back to Thread Lens. The app must say it is unofficial, because T3's licence doesn't cover its name or logo, and its icon is its own. Even's public store rejects names with "Even" in them and names of existing apps. Name: **T3 Code** on the phone and glasses, and **T3 Code for glasses (unofficial)** in writing and in T3's list of connected apps.
 
 ```
- G2 glasses  <--Bluetooth-->  Foreman, inside the Even phone app
+ G2 glasses  <--Bluetooth-->  this app, inside the Even phone app
  display, mic, touch            |                      |
                                 | Tailscale or         | your voice,
                                 | T3 Connect           | only while recording
@@ -63,7 +63,7 @@ No server of ours sits in the middle.
 
 **Home: every computer in one list, with what needs you on top**
 ```
- Foreman                      3 computers   14:02
+ T3 Code                      3 computers   14:02
  > ! Fix login redirect     Studio   needs OK
    * Add CSV export         Laptop   running 4m
    * Upgrade database       Studio   running 1m
@@ -186,7 +186,7 @@ I searched the code of all five T3 projects. None requests T3's images, and none
 | Tap in a thread opens a list of actions | Tap does the one thing you would want there: answer, see the pictures, or go to the latest. Stop, replies and the rest are in the glasses' own menu. |
 | A tap answers at once | It answers 0.7 seconds later, because the glasses' menu opens with a tap and then a hold, and that tap must not allow a command. The screen says **Sending…** straight away, and you can go on without waiting. |
 | Text in the glasses' own font | The glasses have one font in one size that apps cannot change. Headings are drawn in Barlow and sent as pictures. Everything else stays text, because text follows a swipe at once and a picture does not. |
-| A pairing lasts 30 days | With T3 0.1.18 or newer, it is renewed as long as you use Foreman at least every 30 days. |
+| A pairing lasts 30 days | With T3 0.1.18 or newer, it is renewed as long as you use the app at least every 30 days. |
 | Step 6: post the image viewer and the question about sign-in | Both are drafted in `docs/drafts` and not sent. |
 
 ## Sources

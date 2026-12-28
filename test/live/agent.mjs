@@ -53,7 +53,7 @@ async function prompt({ sessionId, prompt: blocks }) {
 const methods = {
   initialize: () => ({
     protocolVersion: 1,
-    agentInfo: { name: 'foreman-stand-in', version: '1.0.0' },
+    agentInfo: { name: 't3-code-glasses-stand-in', version: '1.0.0' },
     agentCapabilities: { loadSession: false, promptCapabilities: { image: true } },
     authMethods: [],
   }),

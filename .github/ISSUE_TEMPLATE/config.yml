@@ -1,6 +1,5 @@
 blank_issues_enabled: true
-# GitHub needs a full address here. Once this repository is public, add:
-# contact_links:
-#   - name: Report a security concern privately
-#     url: <address of this repository>/security/advisories/new
-#     about: Keep sensitive details out of public issues.
+contact_links:
+  - name: Report a security concern privately
+    url: https://github.com/Skytuhua/Even-T3/security/policy
+    about: Keep sensitive details out of public issues.

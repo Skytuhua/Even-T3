@@ -1,6 +1,7 @@
 import { readBootHash } from './boot'
 import { DEFAULT_SETTINGS } from './settings'
 import './phone/theme.css'
+import { CLIENT_NAME } from './name'
 import { resolveNet } from './net'
 
 // Capture the browser transports before the SDK replaces them.
@@ -21,7 +22,7 @@ const bridge = await Promise.race([
   new Promise<null>(resolve => setTimeout(() => resolve(null), 2500)),
 ])
 const store = bridge ? bridgeStore(bridge) : browserStore
-const fleet = new Fleet(net, store, 'Foreman')
+const fleet = new Fleet(net, store, CLIENT_NAME)
 
 createRoot(root).render(createElement(App, { fleet }))
 await fleet.init()

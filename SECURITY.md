@@ -1,10 +1,10 @@
-# Foreman security policy
+# T3 Code for glasses security policy
 
-Report security concerns privately: on this repository's GitHub page, open **Security** and choose **Report a vulnerability**. This works once the repository is public and private reporting is turned on. For a problem that is also in Thread Lens, the app Foreman is built on, tell its maintainers too, in the same private way.
+Report security concerns privately: on this repository's GitHub page, open **Security** and choose **Report a vulnerability**. This works once private reporting is turned on. For a problem that is also in Thread Lens, the app this one is built on, tell its maintainers too, in the same private way.
 
 Include the affected version, platform, observed behavior and potential impact. Use sample data and redact addresses, pairing links, tokens, Deepgram keys, private conversations, logs and audio. Avoid posting sensitive details in issues or pull requests.
 
-If a phone is lost or a session may have been exposed, revoke its Foreman sessions on the T3 server, and delete the Deepgram key it held in the Deepgram Console. [Revocation instructions](docs/guide/Connections-and-privacy.md#revoke-access).
+If a phone is lost or a session may have been exposed, revoke its “T3 Code for glasses” sessions on the T3 server, and delete the Deepgram key it held in the Deepgram Console. [Revocation instructions](docs/guide/Connections-and-privacy.md#revoke-access).
 
 If you self-host the optional widget bridge with glasses pop-ups, keep it private to your tailnet or VPN and set `BRIDGE_PATH` to a random secret path prefix (matching `VITE_WIDGET_ENDPOINT`) so `/notify` polls require that secret in addition to the phone's Even ID.
 

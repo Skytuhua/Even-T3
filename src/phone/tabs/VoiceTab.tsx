@@ -135,7 +135,7 @@ function QuickReplies({ fleet, saved }: { fleet: Fleet; saved: string[] }) {
   return (
     <Section
       label="Quick replies"
-      note={`Up to ${MAX_QUICK_REPLIES}, in the menu of each thread on the glasses. To see T3’s own suggestion above them, turn on Suggest next prompt in T3 under Settings → Labs, then reopen Foreman.`}
+      note={`Up to ${MAX_QUICK_REPLIES}, in the menu of each thread on the glasses. To see T3’s own suggestion above them, turn on Suggest next prompt in T3 under Settings → Labs, then reopen this app.`}
       action={items.join() !== DEFAULT_QUICK_REPLIES.join() && <ResetButton onClick={() => setItems([...DEFAULT_QUICK_REPLIES])} />}
     >
       {items.map((text, i) => (

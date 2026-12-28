@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeDeepgram } from '../../test/fakeDeepgram'
 import { DeepgramStream, transcribeRecording } from './deepgram'
 
-const options = { key: 'good-key', language: 'en', terms: ['Foreman', 'T3 Code'] }
+const options = { key: 'good-key', language: 'en', terms: ['Tailscale', 'T3 Code'] }
 const chunk = (n = 1) => new Uint8Array(3200).fill(n)
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms)
 
@@ -18,7 +18,7 @@ describe('live speech at Deepgram', () => {
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
       model: 'nova-3', language: 'en', encoding: 'linear16', sample_rate: '16000', channels: '1', interim_results: 'true', mip_opt_out: 'true',
     })
-    expect(url.searchParams.getAll('keyterm')).toEqual(['Foreman', 'T3 Code'])
+    expect(url.searchParams.getAll('keyterm')).toEqual(['Tailscale', 'T3 Code'])
     expect(sockets[0].url).not.toContain('good-key')
     expect(sockets[0].protocols).toEqual(['token', 'good-key'])
   })

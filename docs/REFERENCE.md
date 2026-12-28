@@ -1,4 +1,4 @@
-# Foreman reference
+# T3 Code for glasses reference
 
 [Quick start](guide/Install-and-pair.md) · [Guide](guide/README.md) · [Contributing](../CONTRIBUTING.md) · [Credits](../NOTICE)
 
@@ -21,7 +21,7 @@ The glasses have pages. Tap, then hold, to open the menu and switch. A double ta
 - **Thread actions**: with a thread in the box, the menu settles it, snoozes it until 8 a.m. tomorrow, or pins or unpins it. In the open thread you can also stop a running turn. The menu offers Undo settle for six seconds. Changes apply to T3 on all devices.
 - **Menu order**: under **Display** on the phone, move the items of each menu up or down (thread list, open thread, dashboard, Usage, Scheduled tasks, your pages). **Last pick first**, off by default, puts the item you picked last on that kind of screen at the top until the app closes; Stop is never moved up. While the page stays the same, the glasses open the menu where you left it, so the item moves up only when the page is next redrawn. An alert, Allow and Deny, Undo settle, and a recording or send in progress always stay above the rest.
 - **Quick replies**: in a thread, the menu has canned replies ("Continue", "Ship it", …) that you set on the phone; one pick sends it.
-- **Suggested reply**: with **Suggest next prompt** on in T3 (**Settings → Labs**), T3 predicts your next message when a Claude or Codex thread finishes. It shows in the bottom line of the thread and first among the quick replies as **Send: …**. Suggestions too long for that line are left out, and nothing is sent if it changed while the menu was open. Needs permission to send. Reopen Foreman after changing the setting.
+- **Suggested reply**: with **Suggest next prompt** on in T3 (**Settings → Labs**), T3 predicts your next message when a Claude or Codex thread finishes. It shows in the bottom line of the thread and first among the quick replies as **Send: …**. Suggestions too long for that line are left out, and nothing is sent if it changed while the menu was open. Needs permission to send. Reopen the app after changing the setting.
 - **Repeated swipes**: a second report of a swipe the same way within 220 ms counts as the same swipe, except when a thread scrolls by lines. **Help → Swipe check** on the phone lists the latest reports.
 
 - **List**: the thread that needs you most is in the box, with what it asks or what it last said (choose what the box shows with **On the highlighted thread**, under **Display** on the phone). Under it are the threads that come next, each with how it stands: `needs you`, `working 3m`, `new reply 2m`, `done 2h`, `failed 5h`. Threads that need you come first, then the ones at work, then pinned ones, then the rest, the newest first. Settled and snoozed threads are left out. **New thread** is above the first one: one swipe up. Until you swipe, a thread that starts to need you goes into the box by itself; after that, the box stays on what you chose, and a tap acts on what you saw, even if the list moved a moment before.
@@ -63,15 +63,15 @@ The [install guide](guide/Install-and-pair.md) has the short version, step by st
 
    **T3 Connect.** In T3, open **Settings → Sharing & access**, sign in and turn on **T3 Connect**, or run `t3 up --connect`. The computer gets a public address that ends in `.t3coderelay.com`. `t3 connect status` checks that others can reach it. Treat the address as public: keep codes short-lived (the default is 5 minutes) and revoke sessions you no longer use. T3 removes the tunnel of a computer that is offline and makes it again when the computer returns.
 2. Make a pairing link on each computer. In T3, open **Settings → Sharing & access** and choose **Create link** for that address. In a terminal, `t3 pair` prints a link and `t3 auth pairing create` prints a code. Each works once, for 5 minutes.
-3. Open Foreman in the Even Realities app, paste the links, all at once if you like, and tap **Connect**. The computers are paired one after another, each with its own result. The link of one that fails stays in the box.
+3. Open this app in the Even Realities app, paste the links, all at once if you like, and tap **Connect**. The computers are paired one after another, each with its own result. The link of one that fails stays in the box.
 
-Foreman reads links to the computer itself, links through T3's own site and links for the T3 app. To type an address and a code, choose **Use an address and a code instead**. The form shows the command to run, which changes with the permissions you pick. The default is:
+The app reads links to the computer itself, links through T3's own site and links for the T3 app. To type an address and a code, choose **Use an address and a code instead**. The form shows the command to run, which changes with the permissions you pick. The default is:
 
 ```sh
 t3 auth pairing create --scope orchestration:read --scope orchestration:operate --scope filesystem:read --scope relay:read
 ```
 
-The link that `t3 serve` prints as it starts is for a browser. It lasts an hour and cannot be renewed, so on a T3 that renews pairings Foreman turns it down and says so.
+The link that `t3 serve` prints as it starts is for a browser. It lasts an hour and cannot be renewed, so on a T3 that renews pairings the app turns it down and says so.
 
 ### Pairing permissions
 
@@ -79,7 +79,7 @@ The link that `t3 serve` prints as it starts is for a browser. It lasts an hour 
 |---|---|---|---|
 | Always | on | `orchestration:read` | Reading threads |
 | **Read only** off | on | `orchestration:operate` | Starting, steering and stopping threads, answers and approvals |
-| **Show image files** | on | `filesystem:read` | Opening picture files that replies and tools point at. T3 has nothing narrower, so it covers every file T3 can read there. Foreman only opens pictures. Attached pictures and pictures a tool returned don't need it. |
+| **Show image files** | on | `filesystem:read` | Opening picture files that replies and tools point at. T3 has nothing narrower, so it covers every file T3 can read there. The app only opens pictures. Attached pictures and pictures a tool returned don't need it. |
 | Always | on | `relay:read` | Looking up the computer's own T3 Connect address |
 | **Usage and diagnostics** | off | `diagnostics:read` | Spend and token use |
 | **Manage providers** | off | `providers:manage` | Spending reset credits |
@@ -91,21 +91,21 @@ New threads started from the glasses use **Auto**. To change that, tap the machi
 
 ### How long a pairing lasts
 
-T3 0.1.18 and later can renew a pairing. Foreman then makes a key for it on the phone (DPoP, ES256) and T3 ties the pairing to that key. Each access token lasts an hour. Foreman renews it when it is due, and every renewal gives the pairing another 30 days. So it lasts as long as the glasses are used at least every 30 days.
+T3 0.1.18 and later can renew a pairing. The app then makes a key for it on the phone (DPoP, ES256) and T3 ties the pairing to that key. Each access token lasts an hour. The app renews it when it is due, and every renewal gives the pairing another 30 days. So it lasts as long as the glasses are used at least every 30 days.
 
-Foreman also checks all pairings when it starts and once an hour, and renews any that was last renewed more than a day ago. This includes second addresses that are not in use and computers turned off under **Machines**.
+The app also checks all pairings when it starts and once an hour, and renews any that was last renewed more than a day ago. This includes second addresses that are not in use and computers turned off under **Machines**.
 
 With an older T3, the pairing is a plain token that ends after 30 days. The same happens when T3 rejects the phone's signature while pairing, for example because the phone's clock is wrong. Pair again after updating T3 or setting the clock.
 
-When T3 says that a pairing is over, Foreman removes that computer and asks you to pair it again.
+When T3 says that a pairing is over, the app removes that computer and asks you to pair it again.
 
 ### Automatic switching
 
-A computer can be paired at both its Tailscale and its T3 Connect address. In **Machines**, choose **Add T3 Connect for** the computer when Foreman offers it, or **Add a computer or another address** and paste a link for the second address. Use the same permissions for both. Each address keeps its own session. When the environment IDs match, the two appear as one machine. Pairing another address of the same kind replaces that route.
+A computer can be paired at both its Tailscale and its T3 Connect address. In **Machines**, choose **Add T3 Connect for** the computer when the app offers it, or **Add a computer or another address** and paste a link for the second address. Use the same permissions for both. Each address keeps its own session. When the environment IDs match, the two appear as one machine. Pairing another address of the same kind replaces that route.
 
-Foreman follows [T3’s route order](https://github.com/pingdotgg/t3code/blob/main/packages/client-runtime/src/connection/routes.ts) for the two HTTPS networks its whitelist allows. It prefers Tailscale, checks the T3 Connect address if Tailscale is unreachable and periodically checks for Tailscale recovery. Switching restarts subscriptions without replaying sends. Removing the machine forgets both sessions.
+The app follows [T3’s route order](https://github.com/pingdotgg/t3code/blob/main/packages/client-runtime/src/connection/routes.ts) for the two HTTPS networks its whitelist allows. It prefers Tailscale, checks the T3 Connect address if Tailscale is unreachable and periodically checks for Tailscale recovery. Switching restarts subscriptions without replaying sends. Removing the machine forgets both sessions.
 
-T3 accepts account sign-in only from its own apps, so Foreman cannot sign in to your T3 account or list its computers. Whether the Even app allows both kinds of address still has to be checked on real glasses ([checklist](guide/Hardware-checklist.md)).
+T3 accepts account sign-in only from its own apps, so the app cannot sign in to your T3 account or list its computers. Whether the Even app allows both kinds of address still has to be checked on real glasses ([checklist](guide/Hardware-checklist.md)).
 
 ### Linked machines
 
@@ -124,13 +124,13 @@ A linked machine can't be added when:
 - the link expired (link it again in T3);
 - the linked machine runs a T3 too old to make codes for linked clients, or refuses;
 - the main machine can't reach it now. A link shown as *Offline* can still be tried, for example after the machine wakes;
-- it has no `.ts.net` or `.t3coderelay.com` address, the only two kinds Foreman's whitelist allows.
+- it has no `.ts.net` or `.t3coderelay.com` address, the only two kinds the app's whitelist allows.
 
 Pairing by hand works as before.
 
 ### Removing a machine
 
-Tap the machine, then **Remove**, to close connections and forget both local tokens. T3 [prevents a session from revoking itself](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/auth/EnvironmentAuth.ts). Run the displayed commands on the host to finish revocation. For older pairings without a saved session ID, use `t3 auth session list` to identify the Foreman sessions, then `t3 auth session revoke <session-id>` for each. Turning a machine off keeps it paired.
+Tap the machine, then **Remove**, to close connections and forget both local tokens. T3 [prevents a session from revoking itself](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/auth/EnvironmentAuth.ts). Run the displayed commands on the host to finish revocation. For older pairings without a saved session ID, use `t3 auth session list` to identify the “T3 Code for glasses” sessions, then `t3 auth session revoke <session-id>` for each. Turning a machine off keeps it paired.
 
 ### Voice
 
@@ -143,7 +143,7 @@ The [voice guide](guide/Voice.md) shows how to set this up. The words in a recor
 
 Without a key, or with **Show words while I speak** off, it starts at step 3. No Even AI is involved.
 
-**The key.** Make one in the Deepgram Console under **Settings → API Keys**. **Save and test** sends half a second of silence before it keeps the key, then tries a live connection. Saving a key turns on **Review before sending**. When Deepgram refuses the key or the account is out of credit, Foreman says so and leaves Deepgram out until you tap **Test**, save another key or restart the app.
+**The key.** Make one in the Deepgram Console under **Settings → API Keys**. **Save and test** sends half a second of silence before it keeps the key, then tries a live connection. Saving a key turns on **Review before sending**. When Deepgram refuses the key or the account is out of credit, the app says so and leaves Deepgram out until you tap **Test**, save another key or restart the app.
 
 **What a request holds.** The recording, the language chosen under **I speak**, and up to 40 names: the project names on that machine, words that look like names in the thread titles there, and a few common ones such as GitHub. Each request carries `mip_opt_out=true`, which leaves it out of Deepgram's model improvement program.
 
@@ -153,7 +153,7 @@ A note on how many lines of reply fit the screen (fewer when comfortable, more w
 
 ### Read aloud
 
-Reading replies aloud needs **T3 server 0.1.15 or later**. Older servers have no speech API, so it does not work there. Foreman makes no audio itself: T3 makes the voice and the phone plays it.
+Reading replies aloud needs **T3 server 0.1.15 or later**. Older servers have no speech API, so it does not work there. The app makes no audio itself: T3 makes the voice and the phone plays it.
 
 1. In T3, open **Settings → Voice**. Download a local voice model, or add an API key for a cloud voice (Grok TTS, OpenRouter or ElevenLabs).
 2. On the phone, turn on **Voice → Read replies aloud**. With several machines paired, pick one under **Settings for**: everything under Read aloud (on or off, the voice, speed, skip code and auto-read) is that machine’s own, and a thread is read with the settings of the machine it is on. A machine you have not set up yet uses the settings from before 1.1.5. Pick **Voice from**, the model, the voice and the speed, then tap **Test the voice**.
@@ -185,11 +185,11 @@ npm run bridge:build          # writes build/bridge/server.js (one file, no node
 
 ```sh
 mkdir -p ~/.config
-cp tools/bridge/bridge.env.example ~/.config/foreman-bridge.env
-chmod 600 ~/.config/foreman-bridge.env
+cp tools/bridge/bridge.env.example ~/.config/t3-code-glasses-bridge.env
+chmod 600 ~/.config/t3-code-glasses-bridge.env
 ```
 
-Fill in `~/.config/foreman-bridge.env`:
+Fill in `~/.config/t3-code-glasses-bridge.env`:
 
 - `WIDGET_KEY`: a random secret of 16 characters or more, for example from `openssl rand -hex 24`.
 - `BRIDGE_PATH`: a second secret, the path the bridge answers under, for example `/` followed by `openssl rand -hex 16`. Glasses pop-ups (step 7) carry no `WIDGET_KEY`, so without it anyone who can reach the bridge and knows your phone's Even ID can read them. The bridge warns when it starts without one. The steps below write it as `/<path>`.
@@ -206,21 +206,21 @@ Fill in `~/.config/foreman-bridge.env`:
 To try it in the foreground:
 
 ```sh
-set -a; . ~/.config/foreman-bridge.env; set +a; npm run bridge
+set -a; . ~/.config/t3-code-glasses-bridge.env; set +a; npm run bridge
 curl "http://127.0.0.1:8790$BRIDGE_PATH/widget?key=$WIDGET_KEY"     # the widget's text, as JSON
 ```
 
-To keep it running on Linux, install the systemd user service (the steps are at the top of `tools/bridge/foreman-bridge.service`):
+To keep it running on Linux, install the systemd user service (the steps are at the top of `tools/bridge/t3-code-glasses-bridge.service`):
 
 ```sh
-mkdir -p ~/.local/share/foreman-bridge ~/.config/systemd/user
-cp build/bridge/server.js ~/.local/share/foreman-bridge/
-cp tools/bridge/foreman-bridge.service ~/.config/systemd/user/
-systemctl --user daemon-reload && systemctl --user enable --now foreman-bridge
+mkdir -p ~/.local/share/t3-code-glasses-bridge ~/.config/systemd/user
+cp build/bridge/server.js ~/.local/share/t3-code-glasses-bridge/
+cp tools/bridge/t3-code-glasses-bridge.service ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now t3-code-glasses-bridge
 loginctl enable-linger "$USER"     # keep it running while you are logged out
 ```
 
-After you pull a new version, run `npm run bridge:build`, copy `server.js` again, then `systemctl --user restart foreman-bridge`. On macOS, use a launchd agent or any process manager that loads the same settings.
+After you pull a new version, run `npm run bridge:build`, copy `server.js` again, then `systemctl --user restart t3-code-glasses-bridge`. On macOS, use a launchd agent or any process manager that loads the same settings.
 
 ### 4. Give it an HTTPS address
 
@@ -244,7 +244,7 @@ VITE_WIDGET_ENDPOINT=https://<machine>.<tailnet>.ts.net:8444/<path>/widget
 Then either:
 
 - **Preview:** run `npm run dev`. In the Even app, open **Developer hub → Widget preview** and scan a QR code of `http://<your computer's LAN or Tailscale IP>:5173`.
-- **Install:** run `npm run pack:personal`. It builds and packs `foreman.ehpk`, and it adds the bridge's origin to the network whitelist.
+- **Install:** run `npm run pack:personal`. It builds and packs `t3-code-glasses.ehpk`, and it adds the bridge's origin to the network whitelist.
 
 Without `VITE_WIDGET_ENDPOINT`, builds have no widget, as before.
 
@@ -253,18 +253,18 @@ Without `VITE_WIDGET_ENDPOINT`, builds have no widget, as before.
 1. On the phone, open **Display** in the app and paste the same `WIDGET_KEY` under **Dashboard widget**.
 2. Add the T3 Code widget to the glasses Dashboard in the Even app. Turn on **Expand widget** for the larger view.
 
-Until the key is set, the widget says "Set the widget key on the phone". If it shows "T3 offline", the bridge cannot reach T3: run `curl "https://…:8444/<path>/health?key=$WIDGET_KEY"` to see each machine, and `journalctl --user -u foreman-bridge` for errors.
+Until the key is set, the widget says "Set the widget key on the phone". If it shows "T3 offline", the bridge cannot reach T3: run `curl "https://…:8444/<path>/health?key=$WIDGET_KEY"` to see each machine, and `journalctl --user -u t3-code-glasses-bridge` for errors.
 
 ### 7. Glasses pop-ups
 
-The bridge can also send pop-ups that show while Foreman is closed: a thread asks something, a pinned thread finishes, a thread fails, a limit passes or today's spend passes your budget. The Even app asks the bridge for them about once a minute, and holds them while an Even Hub app is open on the glasses.
+The bridge can also send pop-ups that show while the app is closed: a thread asks something, a pinned thread finishes, a thread fails, a limit passes or today's spend passes your budget. The Even app asks the bridge for them about once a minute, and holds them while an Even Hub app is open on the glasses.
 
 1. Finish the widget setup above. A phone gets pop-ups only after it has loaded the widget with the right key.
-2. In the Even app, turn on glasses notifications for Foreman.
+2. In the Even app, turn on glasses notifications for T3 Code (this app).
 3. On the phone, open **Alerts → Glasses pop-ups** to choose what to hear about, quiet hours, and whether to show a short summary or only the thread's name.
 4. Send a test: `curl "https://…:8444/notify-test?key=$WIDGET_KEY"`. Add `&all=1` for one of each kind, or `&delay=30` to wait 30 seconds.
 
-If you proxy only `/widget`, also proxy `/notify`. Unlike `/widget`, `/notify` does not carry `WIDGET_KEY`: the Even app sends only your phone's Even ID, so anyone who can reach the bridge and knows that ID can read its waiting pop-ups and mark them as seen. Keep the bridge private to your tailnet or VPN, and set `BRIDGE_PATH` as in step 2, with `VITE_WIDGET_ENDPOINT=https://…:8444/<path>/widget`, so every route (including `/notify`) requires that secret path prefix. The bridge remembers the phones, their choices and the pop-ups each one already showed in `~/.local/state/foreman-bridge/notify.json` (set `NOTIFY_STATE` to move it).
+If you proxy only `/widget`, also proxy `/notify`. Unlike `/widget`, `/notify` does not carry `WIDGET_KEY`: the Even app sends only your phone's Even ID, so anyone who can reach the bridge and knows that ID can read its waiting pop-ups and mark them as seen. Keep the bridge private to your tailnet or VPN, and set `BRIDGE_PATH` as in step 2, with `VITE_WIDGET_ENDPOINT=https://…:8444/<path>/widget`, so every route (including `/notify`) requires that secret path prefix. The bridge remembers the phones, their choices and the pop-ups each one already showed in `~/.local/state/t3-code-glasses-bridge/notify.json` (set `NOTIFY_STATE` to move it).
 
 ## Develop
 
@@ -273,7 +273,7 @@ npm ci
 npm run dev            # http://localhost:5173
 npm run simulate       # Even Hub simulator (separate terminal)
 npm test
-npm run pack           # foreman.ehpk with the public manifest
+npm run pack           # t3-code-glasses.ehpk with the public manifest
 ```
 
 Open the simulator at `http://localhost:5173/#demo` for sample data, or `#server=<https origin>&token=<pairing code>` to pair in one step. Those hashes are read only by `npm run dev`. A packed build ignores them.

@@ -50,6 +50,7 @@ import { ALL, asks, CARD_ROWS, cardIds, cardLines, NEEDS, readableOnCard, type C
 import { menuItems, MENU_NAMES, type MenuKey, type MenuName } from './menuOrder'
 import { fitMenu, lastPickFirst, listActionItems, listMenu, MENU_SETTLE, MENU_SNOOZE, MENU_STOP, MENU_UNDO_SETTLE, settleItem, sortMenu, stopItem, undoItem } from './menus'
 import { snoozeUntilTomorrow } from '../t3/threadActions'
+import { APP_NAME } from '../name'
 
 type Sdk = typeof import('@evenrealities/even_hub_sdk')
 /** Rows at the bottom of a screen that the words you are saying may take. */
@@ -476,11 +477,11 @@ export class GlassesController {
   // --- state -------------------------------------------------------------------------------
 
   private async onFleet(state: FleetState) {
-    if (state.phase === 'loading') return this.showMessage('Foreman', 'Connecting…')
+    if (state.phase === 'loading') return this.showMessage(APP_NAME, 'Connecting…')
     if (state.phase === 'unpaired') {
       this.closeThreadStream()
       this.screen = 'status'
-      return this.showMessage('Foreman', 'No computer connected yet.\n\nOpen Foreman on your phone and add a computer.\n\nTap to try the demo.')
+      return this.showMessage(APP_NAME, 'No computer connected yet.\n\nOpen this app on your phone and add a computer.\n\nTap to try the demo.')
     }
     if (!this.page || !state.settings.pages.includes(this.page)) this.page = state.settings.startPage
     this.allPinned = state.threads
@@ -501,7 +502,7 @@ export class GlassesController {
     const unreachable = state.machines.length > 0 && state.machines.every(m => m.link !== 'live' && m.error)
     if (unreachable && !state.threads.length && !state.others.length) {
       this.screen = 'status'
-      return this.showMessage('Foreman', `Can't reach ${state.machines.length === 1 ? state.machines[0].label : 'your machines'}.\n\n${state.machines[0]?.error ?? ''}\n\nTrying again…`)
+      return this.showMessage(APP_NAME, `Can't reach ${state.machines.length === 1 ? state.machines[0].label : 'your machines'}.\n\n${state.machines[0]?.error ?? ''}\n\nTrying again…`)
     }
     if (this.screen !== 'list') { this.screen = 'list'; this.layout = '' }
     return this.renderList()
@@ -612,7 +613,7 @@ export class GlassesController {
       const at = boxes.findIndex(b => b.slot === slot)
       if (at >= 0) boxes.splice(at, 1)
     }
-    if (boxes.length > MAX_TEXT_BOXES) console.error('[foreman] too many containers on', nextLayout, boxes.length)
+    if (boxes.length > MAX_TEXT_BOXES) console.error('[t3-code-glasses] too many containers on', nextLayout, boxes.length)
     this.latest = { layout: signature, boxes, menu, images }
     this.rendering = this.rendering.catch(() => {}).then(async () => {
       const frame = this.latest
@@ -685,12 +686,12 @@ export class GlassesController {
         // A reloaded WebView already owns a page; replace it instead.
         this.created = result === 0 || !!(await this.reply(this.bridge.rebuildPageContainer(new this.sdk.RebuildPageContainer(page))))
         shown = this.created
-        if (!this.created) console.error('[foreman] could not create the glasses page', result)
+        if (!this.created) console.error('[t3-code-glasses] could not create the glasses page', result)
       } else {
         const result = await this.reply(this.bridge.rebuildPageContainer(new this.sdk.RebuildPageContainer(page)))
         shown = !!result
         refused = result === false // no answer at all says nothing about what is on the page
-        if (!shown) console.error('[foreman] page rebuild rejected', layout)
+        if (!shown) console.error('[t3-code-glasses] page rebuild rejected', layout)
       }
       if (refused) this.refusedPage = { layout, times: this.refusedPage.layout === layout ? this.refusedPage.times + 1 : 1 }
       else if (shown) this.refusedPage = { layout: '', times: 0 }
@@ -1400,7 +1401,7 @@ export class GlassesController {
   private renderThreadPage(page: ThreadPage['id']) {
     const meta = this.threadPage(page)
     const machine = meta && this.fleet.machine(meta.machineId)
-    if (!meta || !machine) return this.drawPage('tpage', this.pageLabel(page), [{ text: 'The computer this page lives on is not connected to Foreman.', dim: true }], this.bottomLine({ text: 'tap, then hold: menu', brightness: DIM }), this.pageMenu())
+    if (!meta || !machine) return this.drawPage('tpage', this.pageLabel(page), [{ text: 'The computer this page lives on is not connected here.', dim: true }], this.bottomLine({ text: 'tap, then hold: menu', brightness: DIM }), this.pageMenu())
     if (this.pageStream?.id !== page) {
       this.closePageStream()
       this.pageLive = emptyLive()

@@ -1,10 +1,10 @@
-Foreman
+T3 Code for glasses
 An unofficial T3 Code client for Even Realities G2, with images and live voice.
 
 Based on Thread Lens 1.2.4 (github.com/astorrer/threadlens), MIT.
-Foreman adds pictures from threads, live transcription with Deepgram and
+This app adds pictures from threads, live transcription with Deepgram and
 pairing several computers at once. The Thread Lens notice follows.
-Its authors did not make Foreman and are not responsible for it.
+Its authors did not make this app and are not responsible for it.
 
 ----
 

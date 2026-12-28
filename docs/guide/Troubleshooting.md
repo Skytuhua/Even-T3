@@ -11,7 +11,7 @@ Start here: on the phone, open **Machines**, tap the computer and choose **Test 
 
 ## Installing
 
-**Foreman is not on the glasses menu.** A private build opens only from the phone app. To get it on the glasses menu, [move it to beta](Install-and-pair.md#beta-open-it-from-the-glasses).
+**The app is not on the glasses menu.** A private build opens only from the phone app. To get it on the glasses menu, [move it to beta](Install-and-pair.md#beta-open-it-from-the-glasses).
 
 **I can't find Private builds in the phone app.** Turn on **Developer Mode** in the **Even Hub** tab. Check that the phone and the website use the same account.
 
@@ -35,7 +35,7 @@ Start here: on the phone, open **Machines**, tap the computer and choose **Test 
 
 **“This phone's clock is more than 5 minutes off.”** Set the phone's date and time to automatic, then try again. If you paired while the clock was wrong, pair again so the pairing can be renewed.
 
-**“… rejected this device” or “session expired”.** The pairing ended. That happens when you revoke it, when Foreman has not reached the computer for 30 days, or after 30 days with a T3 older than 0.1.18. Make a new link.
+**“… rejected this device” or “session expired”.** The pairing ended. That happens when you revoke it, when the app has not reached the computer for 30 days, or after 30 days with a T3 older than 0.1.18. Make a new link.
 
 **The same computer shows twice.** The two addresses lead to two T3 installations with their own data. Remove the one you don't want.
 
@@ -45,11 +45,11 @@ Start here: on the phone, open **Machines**, tap the computer and choose **Test 
 
 **A thread is missing.** Settled and snoozed threads are hidden. So are threads on a computer that is switched off under **Machines**.
 
-**A thread stopped updating.** Run **Test connection**. If all four steps pass, close Foreman and open it again.
+**A thread stopped updating.** Run **Test connection**. If all four steps pass, close the app and open it again.
 
-**“Open this app from the glasses to connect them.”** You tapped a thread on the phone while the glasses were not connected to Foreman. Open Foreman on the glasses. With a private build, open it from the phone app.
+**“Open this app from the glasses to connect them.”** You tapped a thread on the phone while the glasses were not connected to this app. Open it on the glasses. With a private build, open it from the phone app.
 
-**Foreman won't send, answer or stop.** The computer was paired as read only. Pair it again with **Read only** off.
+**The app won't send, answer or stop.** The computer was paired as read only. Pair it again with **Read only** off.
 
 ## Pictures
 
@@ -61,9 +61,9 @@ Start here: on the phone, open **Machines**, tap the computer and choose **Test 
 
 **“This phone can't open that kind of picture.”** Ask the agent to save it as a PNG or JPEG.
 
-**A picture in a reply does not show at all.** Foreman leaves out pictures from websites, because it only talks to your own computers. Ask the agent to save the picture on the computer first.
+**A picture in a reply does not show at all.** The app leaves out pictures from websites, because it only talks to your own computers. Ask the agent to save the picture on the computer first.
 
-**A picture looks wrong, with light and dark swapped.** Foreman does this to bright pages so they don't glare. Turn it off under **Display → Swap light and dark on bright pictures**.
+**A picture looks wrong, with light and dark swapped.** The app does this to bright pages so they don't glare. Turn it off under **Display → Swap light and dark on bright pictures**.
 
 ## Voice
 
@@ -77,12 +77,12 @@ Start here: on the phone, open **Machines**, tap the computer and choose **Test 
 
 **The words are wrong.** Check the language under **I speak**.
 
-**The agent gets a sound file instead of words.** Neither Deepgram nor T3 could write it down. Install a speech model in T3 under **Settings → Voice**, and turn on **Transcribe on my T3 machine** in Foreman.
+**The agent gets a sound file instead of words.** Neither Deepgram nor T3 could write it down. Install a speech model in T3 under **Settings → Voice**, and turn on **Transcribe on my T3 machine** in the app.
 
-**The microphone is unavailable.** Check the permissions for Foreman in the Even Realities app.
+**The microphone is unavailable.** Check the permissions for **T3 Code** in the Even Realities app.
 
-**Replies are not read aloud.** Phones play sound only after you touch the screen. Tap **Turn on sound** at the top of the phone page each time Foreman starts. Reading aloud needs T3 0.1.15 or newer with a voice under **Settings → Voice**.
+**Replies are not read aloud.** Phones play sound only after you touch the screen. Tap **Turn on sound** at the top of the phone page each time the app starts. Reading aloud needs T3 0.1.15 or newer with a voice under **Settings → Voice**.
 
 ## Still stuck?
 
-Note the Foreman version, your phone, the T3 version and what you did. Then open an issue in this repository, once it is public. Leave out links, codes, keys, addresses and the names of your computers.
+Note the version of this app, your phone, the T3 version and what you did. Then [open an issue](https://github.com/Skytuhua/Even-T3/issues). Leave out links, codes, keys, addresses and the names of your computers.

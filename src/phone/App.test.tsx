@@ -123,7 +123,8 @@ describe('phone in demo mode', () => {
     fireEvent.click(screen.getByText('Try the demo'))
     fireEvent.click(await screen.findByRole('button', { name: 'Help' }))
     expect(screen.getByText('Tap, then hold')).toBeTruthy()
-    expect(screen.getByRole('link', { name: /GitHub/ }).getAttribute('href')).toContain('github.com/astorrer/threadlens')
+    expect(screen.getByRole('link', { name: /Thread Lens/ }).getAttribute('href')).toContain('github.com/astorrer/threadlens')
+    expect(screen.getByRole('link', { name: /guide/ }).getAttribute('href')).toMatch(/docs\/guide$/)
   })
 
   it('shows under Help how the glasses report swipes', async () => {
@@ -145,7 +146,7 @@ describe('phone in demo mode', () => {
     expect(screen.queryByText('Pinned')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     await screen.findByText('Pinned')
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Foreman')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('T3 Code')
   })
 
   it('shows minimal scopes and supports read-only pairing without submitting', async () => {

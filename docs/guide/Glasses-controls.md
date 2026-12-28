@@ -141,7 +141,7 @@ Threads you grouped in T3 share one row. Tap it to open the group, and double ta
 
 ### T3's suggested reply
 
-In T3, turn on **Settings → Labs → Suggest next prompt**, then reopen Foreman. When a thread finishes, the suggestion shows in the bottom line. Open the menu and choose **Send: …**.
+In T3, turn on **Settings → Labs → Suggest next prompt**, then reopen the app. When a thread finishes, the suggestion shows in the bottom line. Open the menu and choose **Send: …**.
 
 ### Listen to replies
 

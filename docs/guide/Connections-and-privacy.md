@@ -2,12 +2,12 @@
 
 ## Choose how to connect
 
-Foreman runs on your phone and talks to T3 on each computer. No Foreman server sits in between. Two kinds of address work:
+The app runs on your phone and talks to T3 on each computer. No other server sits in between. Two kinds of address work:
 
 - **Tailscale** (ends in `.ts.net`) keeps the traffic between your own devices. The phone and the computer both need Tailscale on.
 - **T3 Connect** (ends in `.t3coderelay.com`) works from anywhere. The traffic passes through T3's tunnel, and the address can be reached from the internet. A pairing is what keeps others out.
 
-You can pair both for one computer. Foreman sees that they are the same computer and shows it once. It uses Tailscale first, switches to T3 Connect when Tailscale is out of reach, and goes back when Tailscale returns.
+You can pair both for one computer. The app sees that they are the same computer and shows it once. It uses Tailscale first, switches to T3 Connect when Tailscale is out of reach, and goes back when Tailscale returns.
 
 To add the second address, open **Machines**. If the computer reports a T3 Connect address, **Add T3 Connect for** that computer is already there. Otherwise choose **Add a computer or another address** and paste a link for it.
 
@@ -19,12 +19,12 @@ If the connection changes just as you send something, check the thread before yo
 
 | T3 on the computer | How long it lasts |
 | --- | --- |
-| 0.1.18 or newer | As long as Foreman is used at least every 30 days. |
+| 0.1.18 or newer | As long as the app is used at least every 30 days. |
 | Older | 30 days, then pair it again. |
 
-With a newer T3, each pairing gets its own key, which stays on your phone. The access it gives lasts an hour at a time, and Foreman renews it. When it starts, and once an hour while it is open, it also renews any pairing that has not been renewed for a day. That includes computers you switched off in Foreman, so they stay paired too.
+With a newer T3, each pairing gets its own key, which stays on your phone. The access it gives lasts an hour at a time, and the app renews it. When it starts, and once an hour while it is open, it also renews any pairing that has not been renewed for a day. That includes computers you switched off in the app, so they stay paired too.
 
-A computer has to be on and reachable for this. One that Foreman has not reached for 30 days needs a new link.
+A computer has to be on and reachable for this. One that the app has not reached for 30 days needs a new link.
 
 If your phone's clock was wrong when you paired, you get the plain 30 days. Set the clock to automatic and pair again. After updating an old T3, pair that computer again as well.
 
@@ -37,11 +37,11 @@ Under **Machines**, tap the computer and turn off **Use this machine**. Its thre
 **You still have the phone**
 
 1. Under **Machines**, tap the computer, then **Remove**. The phone forgets it.
-2. Foreman shows a command. Run it on that computer. T3 does not let an app end its own access, so this step is yours.
+2. The app shows a command. Run it on that computer. T3 does not let an app end its own access, so this step is yours.
 
 **You lost the phone, or the command is gone**
 
-In T3 on each computer, open **Settings → Sharing & access** and revoke Foreman there. In a terminal, use:
+In T3 on each computer, open **Settings → Sharing & access** and revoke **T3 Code for glasses** there. In a terminal, use:
 
 ```sh
 t3 auth session list
@@ -59,7 +59,7 @@ If you used a Deepgram key, delete it in the Deepgram Console too.
 | Your voice, without a key | The computer the thread is on |
 | Pairings, their keys and the Deepgram key | Stay on your phone |
 
-Foreman has no accounts, no tracking and no server of its own. Your agents and T3 still send data where they normally do. The [privacy policy](../../PRIVACY.md) has the full list.
+The app has no accounts, no tracking and no server of its own. Your agents and T3 still send data where they normally do. The [privacy policy](../../PRIVACY.md) has the full list.
 
 Never post pairing links, codes, keys or the names of your computers in a public issue.
 
