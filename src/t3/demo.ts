@@ -78,7 +78,7 @@ export class DemoMachine extends Machine {
         { ...message('user', 'CI on main is blocked on this test. Ping me when it is green so I can cut the release.', 4 * MIN), createdBy: 'agent', senderThreadId: 'd3' },
         message('assistant', 'Waiting on the iframe ready event instead. Running the suite 50 more times to confirm.', 3 * MIN),
       ],
-      steps: ['$ pnpm test:e2e checkout --repeat 50', 'Read tests/checkout.spec.ts', 'thinking', 'edit tests/checkout.spec.ts', 'edit src/payments/StripeFrame.tsx', '$ pnpm test:e2e checkout --repeat 50'],
+      steps: ['Running pnpm test:e2e checkout --repeat 50', 'Reading checkout.spec.ts', 'Thinking', 'Editing checkout.spec.ts', 'Editing StripeFrame.tsx', 'Running pnpm test:e2e checkout --repeat 50'],
     })
     add({
       shell: thread('d2', 'Migrate billing to v2 API', 'waiting', 'api', 4 * MIN, { pendingRuntimeRequest: { kind: 'approval' } }),

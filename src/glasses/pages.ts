@@ -151,13 +151,6 @@ export function usageLines(machines: PageMachine[], now: number, driver: string 
 
 export const askKey = (t: { machineId: string; id: string }) => `ask:${t.machineId}:${t.id}`
 
-/** A short phrase for what the agent is waiting on: "Run a command?" or the question itself. */
-export function requestSummary(request: PendingRequest | null | undefined): string {
-  if (!request) return ''
-  if (request.kind === 'approval') return [request.what, request.detail].filter(Boolean).join(' ')
-  return request.questions[0]?.question ?? 'a question'
-}
-
 /**
  * The decision id behind the dashboard's Allow and Deny.
  * Null when that exact word is not one of the options, so the glasses open the thread instead of guessing.

@@ -319,7 +319,7 @@ function normalizeThreadPages(raw: unknown): ThreadPage[] {
 export type ListField = 'activity' | 'reply' | 'project' | 'machine'
 
 export const LIST_FIELDS: Array<{ value: ListField; label: string; hint: string }> = [
-  { value: 'activity', label: 'What it is doing', hint: 'The step a running thread is on, like $ pnpm test or edit auth.ts.' },
+  { value: 'activity', label: 'What it is doing', hint: 'The step a working thread is on, like Running pnpm test or Editing auth.ts, and what a waiting one asks.' },
   { value: 'reply', label: 'Latest reply', hint: "The start of the agent's newest message." },
   { value: 'project', label: 'Project', hint: "The thread's project." },
   { value: 'machine', label: 'Machine', hint: 'Which machine it runs on, when you have more than one.' },

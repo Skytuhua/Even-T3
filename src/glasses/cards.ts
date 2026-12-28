@@ -1,9 +1,9 @@
-import type { PendingRequest } from '../t3/activity'
+import { requestSummary, type PendingRequest } from '../t3/activity'
 import { isMissing } from '../t3/insights'
 import { isBusy } from '../t3/pinned'
 import type { PinnedThread } from '../t3/types'
 import { charWidth, fitWidth, SAFETY_PX, textWidth } from './font'
-import { limitsText, meter, money, nextRun, requestSummary, todaySpend, until, type PageMachine } from './pages'
+import { limitsText, meter, money, nextRun, todaySpend, until, type PageMachine } from './pages'
 import { age, MARK } from './screens'
 
 /** The dashboard is a stack of cards, one at a time: what needs you, every machine, then each machine. */
@@ -35,7 +35,7 @@ export function cardIds({ threads, machines }: Pick<CardInput, 'threads' | 'mach
 export function sideLines({ threads, machines }: Pick<CardInput, 'threads' | 'machines'>, budget: number): string[] {
   const spent = todaySpend(machines)
   return [
-    `${MARK.ask} ${asks(threads).length} waiting`, `${MARK.run} ${running(threads).length} running`,
+    `${MARK.ask} ${asks(threads).length} need${asks(threads).length === 1 ? 's' : ''} you`, `${MARK.run} ${running(threads).length} working`,
     ...(spent === null ? [] : [budget > 0 ? `${money(spent)}/${budget}` : `${money(spent)} today`]),
   ]
 }
@@ -105,7 +105,7 @@ function machineCard({ threads, now, step }: CardInput, machine: PageMachine, ro
   const shown = active.length > room ? [...active.slice(0, room - 1), { left: `    ${active.length - room + 1} more`, tone: 'dim' as const }] : active
   return withFoot([
     { left: machine.label, right: [route, spent === null ? '' : `${money(spent)} today`].filter(Boolean).join(' · '), tone: 'bright' },
-    ...(shown.length ? shown : [{ left: 'Nothing running.' }]),
+    ...(shown.length ? shown : [{ left: 'Nothing is working right now.' }]),
   ], foot)
 }
 

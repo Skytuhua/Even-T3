@@ -107,26 +107,50 @@ function toolArgument(input: unknown): string {
   return ''
 }
 
-/** A short human label for what an item is doing, or null for items that are not activity. */
+/** Tools by what they do, in plain words. Agents name the same tool differently. */
+const TOOL_WORDS: Array<[RegExp, string]> = [
+  [/^(read|view|view_?image|read_?file|notebookread)$/i, 'Reading'],
+  [/^(write|write_?file|create_?file)$/i, 'Writing'],
+  [/^(edit|multiedit|notebookedit|str_?replace|apply_?patch)$/i, 'Editing'],
+  [/^(bash|shell|exec|exec_?command|run_?command)$/i, 'Running'],
+  [/^(grep|glob|search|search_?files|find)$/i, 'Searching for'],
+  [/^(ls|list|list_?dir|list_?files)$/i, 'Looking in'],
+  [/^web_?fetch$/i, 'Opening'],
+  [/^web_?search$/i, 'Searching the web for'],
+  [/^(task|agent)$/i, 'Helper working on'],
+  [/^todo_?write$/i, 'Planning'],
+]
+/** The words on their own, when nothing says which file or command. */
+const ALONE: Record<string, string> = { Reading: 'Reading a file', Writing: 'Writing a file', Editing: 'Editing a file', Running: 'Running a command', 'Searching for': 'Searching', 'Looking in': 'Looking around', Opening: 'Opening a web page', 'Searching the web for': 'Searching the web', 'Helper working on': 'Helper agent working' }
+
+const doing = (words: string, what: string) => (what ? `${words} ${what}` : ALONE[words] ?? words)
+
+/** `mcp__browser__take_screenshot` is "take screenshot". */
+const plainName = (tool: string) => tool.split('__').at(-1)!.replace(/_+/g, ' ').trim()
+
+/** What an item is doing, in words anyone can read, or null for items that are not activity. */
 export function labelFor(item: TurnItem): string | null {
   switch (item.type) {
-    case 'command_execution': return `$ ${oneLine(typeof item.input === 'string' ? item.input : '')}`.trim()
-    case 'file_change': return `edit ${base(item.fileName ?? 'file')}`
-    case 'file_search': return `search ${item.pattern ?? ''}`.trim()
-    case 'web_search': return `web ${item.patterns?.[0] ?? ''}`.trim()
+    case 'command_execution': return doing('Running', oneLine(typeof item.input === 'string' ? item.input : ''))
+    case 'file_change': return doing('Editing', item.fileName ? base(item.fileName) : '')
+    case 'file_search': return doing('Searching for', item.pattern ?? '')
+    case 'web_search': return doing('Searching the web for', item.patterns?.[0] ?? '')
     case 'dynamic_tool': {
-      const arg = toolArgument(item.input)
-      return `${item.toolName ?? 'tool'}${arg ? ' ' + arg : ''}`
+      const name = item.toolName?.trim() ?? ''
+      const known = TOOL_WORDS.find(([pattern]) => pattern.test(name))?.[1]
+      if (known === 'Planning') return known
+      if (known) return doing(known, toolArgument(item.input))
+      return name ? `Using ${plainName(name)}` : 'Using a tool'
     }
-    case 'reasoning': return 'thinking'
-    case 'assistant_message': return item.streaming ? 'writing reply' : null
-    case 'subagent': return 'subagent working'
+    case 'reasoning': return 'Thinking'
+    case 'assistant_message': return item.streaming ? 'Writing a reply' : null
+    case 'subagent': return 'Helper agent working'
     case 'todo_list': {
       const step = item.steps?.find(s => s.status === 'running') ?? item.steps?.find(s => s.status === 'pending')
-      return step ? `plan: ${oneLine(step.text)}` : null
+      return step ? `Plan: ${oneLine(step.text)}` : null
     }
-    case 'approval_request': return 'needs your approval'
-    case 'user_input_request': return 'asking you a question'
+    case 'approval_request': return 'Waiting for your OK'
+    case 'user_input_request': return 'Asking you a question'
     default: return null
   }
 }
@@ -239,3 +263,10 @@ export function applyEvent(live: ThreadLive, item: ThreadEvent): ThreadLive {
 }
 
 export const currentStep = (live: ThreadLive): Step | null => live.steps.findLast(s => s.status === 'running') ?? null
+
+/** A short phrase for what the agent is waiting on: "Run a command?" or the question itself. */
+export function requestSummary(request: PendingRequest | null | undefined): string {
+  if (!request) return ''
+  if (request.kind === 'approval') return [request.what, request.detail].filter(Boolean).join(' ')
+  return request.questions[0]?.question ?? 'a question'
+}

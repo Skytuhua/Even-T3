@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FakeAudio } from '../../test/fakeAudio'
 import { fakeDeepgram } from '../../test/fakeDeepgram'
@@ -7,6 +7,7 @@ import { network, NOW, t3Server } from '../../test/t3Server'
 import { speaker } from '../audio/speaker'
 import { speechCache } from '../audio/speechCache'
 import { Fleet } from '../fleet'
+import { onShow } from '../images/onShow'
 import type { Net } from '../net'
 import { DEFAULT_SETTINGS, newThreadFor, readAloudFor } from '../settings'
 import { App } from './App'
@@ -297,6 +298,24 @@ describe('Pages', () => {
 })
 
 describe('Display', () => {
+  it('swaps light and dark on bright pictures unless told not to', async () => {
+    await openTab('Display')
+    const swap = screen.getByRole('switch', { name: 'Swap light and dark on bright pictures' })
+    expect(swap.getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(swap)
+    await saved(() => expect(fleet.state.settings.invertBright).toBe(false))
+  })
+
+  it('shows on the phone, in colour, the picture open on the glasses', async () => {
+    await openTab('Display')
+    expect(screen.queryByRole('figure')).toBeNull()
+    act(() => onShow.set({ name: 'chart.png', url: 'blob:chart' }))
+    expect(screen.getByRole('img', { name: 'chart.png' }).getAttribute('src')).toBe('blob:chart')
+    expect(screen.getByRole('figure').textContent).toContain('On your glasses: chart.png')
+    act(() => onShow.set(null))
+    expect(screen.queryByRole('figure')).toBeNull()
+  })
+
   it('saves density, scrolling, clock and list details', async () => {
     await openTab('Display')
     await choose('Density', /compact/i)
@@ -444,6 +463,14 @@ describe('Machines', () => {
     fireEvent.change(screen.getByLabelText('Server address or pairing link'), { target: { value: 'prod-1.t3coderelay.com' } })
     fireEvent.click(screen.getByText('Connect'))
     await screen.findByText(/T3 Connect on/)
+  })
+
+  it('asks for picture files only while that is on', async () => {
+    const { exchange } = await unpaired()
+    fireEvent.click(screen.getByRole('switch', { name: 'Show image files' }))
+    pair('good-code')
+    await saved(() => expect(fleet.state.machines).toHaveLength(1))
+    expect(exchange.mock.lastCall![1]).not.toContain('filesystem')
   })
 
   it('copies the pairing command, and stays quiet when the web view refuses', async () => {

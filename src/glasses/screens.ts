@@ -3,8 +3,9 @@ import { isDenyDecision } from './decisions'
 import { charWidth, fitWidth, LINE_PX, SAFETY_PX, textWidth, wrapWidth } from './font'
 import { imageMarks } from '../images/find'
 import { FIT_NOTE_START, type ListField } from '../settings'
+import { requestSummary } from '../t3/activity'
 import type { Glance } from '../t3/machine'
-import { byGroup, byProject, coordinatorOf, isAsking, isBusy, NO_PROJECT, type GroupOfThreads } from '../t3/pinned'
+import { byGroup, byProject, coordinatorOf, isBusy, NO_PROJECT, type GroupOfThreads } from '../t3/pinned'
 import type { PinnedThread, ThreadMessage, ThreadStatus } from '../t3/types'
 
 /**
@@ -62,6 +63,19 @@ export function clock(ms: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }
 
+/** How long something has been going, in words: it changes once a minute, not every second. */
+export function spell(ms: number): string {
+  const min = Math.floor(ms / 60_000)
+  if (min < 1) return 'under 1 min'
+  if (min < 60) return `${min} min`
+  const h = Math.floor(min / 60)
+  return h < 24 ? `${h} h${min % 60 ? ` ${min % 60} min` : ''}` : `${Math.floor(h / 24)} d${h % 24 ? ` ${h % 24} h` : ''}`
+}
+
+/** "Working 3 min", for a thread that is at work. */
+export const working = (runStartedAt: string | null | undefined, now: number) =>
+  `Working${runStartedAt ? ` ${spell(now - Date.parse(runStartedAt))}` : ''}`
+
 export function age(iso: string, now: number): string {
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000))
   if (s < 60) return 'now'
@@ -85,18 +99,26 @@ export interface ListRow {
   key: string
   mark: Mark | 'add' | 'sep'
   title: string
-  /** Right column: run timer, or how long ago it changed. */
+  /** Right column: how it ended and how long ago, or which machine it is on. */
   side: string
   /** Shown after the title, dimmer in meaning if not in colour; dropped first when space is short. */
   detail: string
+  /** Its own line under the title: what a thread at work is doing, or what one asks of you. */
+  note?: string
   /** Set in from the left: a thread under its open group. */
   indent?: boolean
 }
 
-export function threadRow(t: PinnedThread, unread: boolean, now: number, detail = ''): ListRow {
+/** What a thread's row says besides its title. `note` is its second line; without one the row takes one line. */
+export type RowText = Pick<ListRow, 'detail' | 'note'> & { side?: string }
+
+/** How a thread that is not at work stands, said in words so the marks need no learning. */
+const ENDED: Partial<Record<Mark, string>> = { new: 'new reply', done: 'done', fail: 'failed', stop: 'stopped' }
+
+export function threadRow(t: PinnedThread, unread: boolean, now: number, { detail, note, side }: RowText = { detail: '' }): ListRow {
   const mark = markFor(t.status, t.needsInput, unread)
-  const side = mark === 'run' && t.runStartedAt ? clock(now - Date.parse(t.runStartedAt)) : mark === 'ask' ? 'you' : age(t.updatedAt, now)
-  return { key: `${t.machineId}:${t.id}`, mark, title: t.title, side, detail }
+  const said = mark === 'ask' ? 'needs you' : mark === 'run' ? working(t.runStartedAt, now).toLowerCase() : [ENDED[mark], age(t.updatedAt, now)].filter(Boolean).join(' ')
+  return { key: `${t.machineId}:${t.id}`, mark, title: t.title, side: note ? side ?? '' : said, detail, note }
 }
 
 /** What the user chose to see beside a thread's title, in a fixed order, as one line. */
@@ -110,20 +132,33 @@ export function listDetail(fields: readonly ListField[], t: PinnedThread, glance
   return parts.filter(Boolean).join(' · ')
 }
 
+/**
+ * What a row says about its thread. One that is working or needs you gets a second line that says so in
+ * full; the rest stay on one line. With `oneLine` (the Compact density) every thread does.
+ */
+export function rowText(fields: readonly ListField[], t: PinnedThread, glance: Glance | undefined, now: number, { several, oneLine }: { several: boolean; oneLine: boolean }): RowText {
+  const mark = markFor(t.status, t.needsInput, false)
+  if (oneLine || (mark !== 'ask' && mark !== 'run')) return { detail: listDetail(fields, t, glance, several) }
+  const rest = listDetail(fields.filter(f => f !== 'machine' && !(mark === 'ask' && f === 'activity')), t, glance, several)
+  const request = mark === 'ask' ? requestSummary(glance?.request).replace(/\s+/g, ' ') : ''
+  const state = mark === 'ask' ? `Needs you: ${request || 'tap to see what'}` : working(t.runStartedAt, now)
+  return { detail: '', note: [state, rest].filter(Boolean).join(' · '), side: several && fields.includes('machine') ? t.machineLabel : '' }
+}
+
 /** A heading in the list, such as the one before the threads that are not pinned. Not selectable. */
 export const SEP_KEY = 'sep'
 const headingRow = (title: string): ListRow => ({ key: SEP_KEY, mark: 'sep', title: `── ${fitWidth(title, 320)} ──`, side: '', detail: '' })
 
-/** 0 waits on you, 1 has a new reply, 2 is the rest. */
+/** 0 waits on you, 1 is working, 2 has a new reply, 3 is the rest. */
 function attention(t: PinnedThread, unread: (t: PinnedThread) => boolean): number {
   const mark = markFor(t.status, t.needsInput, unread(t))
-  return mark === 'ask' ? 0 : mark === 'new' ? 1 : 2
+  return mark === 'ask' ? 0 : mark === 'run' ? 1 : mark === 'new' ? 2 : 3
 }
 
 const sortBy = <T,>(list: T[], rank: (item: T) => number): T[] =>
   list.map((item, i) => ({ item, i, r: rank(item) })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.item)
 
-/** Threads waiting on you first, then ones with a new reply, then the rest. Each group keeps its order. */
+/** Threads waiting on you first, then the working ones, then ones with a new reply, then the rest. Each group keeps its order. */
 export const attentionFirst = (threads: PinnedThread[], unread: (t: PinnedThread) => boolean): PinnedThread[] => sortBy(threads, t => attention(t, unread))
 
 /** A T3 group's row. Open, its threads follow it, each as a `member`. */
@@ -142,9 +177,10 @@ export interface ThreadOrder { threads: PinnedThread[]; entries: ListEntry[]; he
 export interface Grouping { projects: boolean; openGroups: ReadonlySet<string> | null }
 
 /**
- * Pinned threads, then the rest, each with what needs you and what is new on top. A T3 group moves as one
- * and ranks as its most urgent thread; its coordinator is always first in it. Grouped by project, everything that needs you comes first, then the
- * pinned threads, then the groups (they can span projects), then each project under its name.
+ * Everything that needs you, then everything that is working, pinned or not. After those the pinned threads,
+ * then the rest, each with new replies on top; grouped by project, the rest is the groups (they can span
+ * projects), then each project under its name. A T3 group moves as one and ranks as its most urgent thread;
+ * its coordinator is always first in it.
  */
 export function orderThreads(pinned: PinnedThread[], others: PinnedThread[], unread: (t: PinnedThread) => boolean, { projects, openGroups }: Grouping): ThreadOrder {
   const { groups, rest } = openGroups ? byGroup(others) : { groups: [], rest: others }
@@ -167,18 +203,19 @@ export function orderThreads(pinned: PinnedThread[], others: PinnedThread[], unr
     }
   }
   const heading = (title: string) => order.headings.set(order.entries.length, title)
-  const urgentFirst = (list: Unit[]) => sortBy(list, u => Math.min(...threadsOf(u).map(t => attention(t, unread))))
+  const rank = (u: Unit) => Math.min(...threadsOf(u).map(t => attention(t, unread)))
+  const urgentFirst = (list: Unit[]) => sortBy(list, rank)
+  const active = (u: Unit) => rank(u) < 2
 
+  add(urgentFirst([...pinned, ...units].filter(active)))
+  const quietPinned = pinned.filter(t => !active(t))
+  const quiet = units.filter(u => !active(u))
+  add(urgentFirst(quietPinned))
   if (!projects) {
-    add(urgentFirst(pinned))
-    if (pinned.length && others.length) heading('Other threads')
-    add(urgentFirst(units))
+    if (quietPinned.length && quiet.length) heading('Other threads')
+    add(urgentFirst(quiet))
     return order
   }
-  const asks = (u: Unit) => threadsOf(u).some(isAsking)
-  add([...pinned.filter(isAsking), ...units.filter(asks)])
-  add(urgentFirst(pinned.filter(t => !isAsking(t))))
-  const quiet = units.filter(u => !asks(u))
   const quietGroups = quiet.filter(u => 'threads' in u)
   if (quietGroups.length) heading('Groups')
   add(urgentFirst(quietGroups))
@@ -192,20 +229,22 @@ export function orderThreads(pinned: PinnedThread[], others: PinnedThread[], unr
 
 export const groupKey = (id: string) => `group ${id}`
 /** The most telling mark of a group's threads stands for all of them. */
-const GROUP_MARKS: Mark[] = ['ask', 'fail', 'new', 'run', 'stop', 'done', 'idle']
+const GROUP_MARKS: Mark[] = ['ask', 'run', 'fail', 'new', 'stop', 'done', 'idle']
 
-export function groupRow({ group, open }: GroupEntry, unread: (t: PinnedThread) => boolean): ListRow {
+export function groupRow({ group, open }: GroupEntry, unread: (t: PinnedThread) => boolean, oneLine = false): ListRow {
   const marks = group.threads.map(t => markFor(t.status, t.needsInput, unread(t)))
-  const count = (mark: Mark) => marks.filter(m => m === mark).length
-  const ask = count('ask')
-  const run = count('run')
+  const of = (mark: Mark) => group.threads.filter((_, i) => marks[i] === mark)
+  const ask = of('ask')
+  const run = of('run')
+  const counts = [ask.length ? `${ask.length} ${ask.length === 1 ? 'needs' : 'need'} you` : '', run.length ? `${run.length} working` : ''].filter(Boolean).join(' · ')
   return {
     key: groupKey(group.id),
     mark: GROUP_MARKS.find(m => marks.includes(m))!,
     title: group.name,
     side: `${group.threads.length} threads`,
     // Open, its threads say this themselves.
-    detail: open ? '' : [ask ? `${ask} ${ask === 1 ? 'needs' : 'need'} you` : '', run ? `${run} running` : ''].filter(Boolean).join(' · '),
+    detail: open || !oneLine ? '' : counts,
+    ...(!open && !oneLine && counts ? { note: `${counts}: ${[...ask, ...run].map(t => t.title).join(', ')}` } : {}),
   }
 }
 
@@ -219,16 +258,21 @@ export function buildRows(
   entries: ListEntry[],
   unread: (t: PinnedThread) => boolean,
   now: number,
-  detail: (t: PinnedThread) => string = () => '',
+  text: (t: PinnedThread) => RowText = () => ({ detail: '' }),
   loaded: number = PAGE_SIZE,
   /** Headings by the index of the entry they go before. One shows once that entry is loaded. */
   headings: Map<number, string> = new Map(),
+  oneLine = false,
 ): ListRow[] {
+  const member = ({ member: t, coordinator }: MemberEntry): ListRow => {
+    const said = text(t)
+    return { ...threadRow(t, unread(t), now, { ...said, detail: [coordinator ? 'coordinator' : '', said.detail].filter(Boolean).join(' · ') }), indent: true }
+  }
   return [NEW_ROW, ...entries.slice(0, loaded).flatMap((entry, i) => {
     const heading = headings.get(i)
-    const row = 'group' in entry && 'open' in entry ? groupRow(entry, unread)
-      : 'member' in entry ? { ...threadRow(entry.member, unread(entry.member), now, [entry.coordinator ? 'coordinator' : '', detail(entry.member)].filter(Boolean).join(' · ')), indent: true }
-      : threadRow(entry, unread(entry), now, detail(entry))
+    const row = 'group' in entry && 'open' in entry ? groupRow(entry, unread, oneLine)
+      : 'member' in entry ? member(entry)
+      : threadRow(entry, unread(entry), now, text(entry))
     return heading === undefined ? [row] : [headingRow(heading), row]
   })]
 }
@@ -255,35 +299,44 @@ export function titleWithDetail(title: string, detail: string, room: number): st
   return shownTitle + DETAIL_SEP + fitWidth(detail, spare)
 }
 
+/** Lines a row takes on the screen. */
+export const rowHeight = (row: ListRow) => (row.note ? 2 : 1)
+const linesIn = (rows: ListRow[]) => rows.reduce((sum, row) => sum + rowHeight(row), 0)
+
 /**
- * The list as two overlaid layers with identical line positions: every row except the selected one on
- * a dim layer, and only the selected row on a bright layer. Selection is shown by brightness alone, so
- * no column is spent on a cursor, and moving it is an in-place text update, never a page rebuild.
- * Each row is one line: mark, title, and the right-aligned side value.
+ * The list as three overlaid layers with identical line positions, from faint to bright: the quiet threads,
+ * the ones that are working or need you, and the selected row. Moving the selection is an in-place text
+ * update, never a page rebuild. A row is its mark, title and right-aligned side value, and under them its note.
  */
 export function listLayers(rows: ListRow[], cursor: number, start: number, widthPx: number, visibleRows = LIST_ROWS) {
-  const shown = rows.slice(start, start + visibleRows)
-  const lines = shown.map(row => {
-    const prefix = row.mark === 'sep' ? '' : `${row.indent ? '    ' : ''}${row.mark === 'add' ? '+' : MARK[row.mark]} `
+  const layers = { quiet: [] as string[], active: [] as string[], bright: [] as string[] }
+  for (const [i, row] of rows.slice(start).entries()) {
+    if (layers.quiet.length >= visibleRows) break
+    const indent = row.indent ? '    ' : ''
+    const prefix = row.mark === 'sep' ? '' : `${indent}${row.mark === 'add' ? '+' : MARK[row.mark]} `
     const side = row.side ? `  ${row.side}` : ''
     const room = widthPx - textWidth(prefix) - textWidth(side) - 6
     const left = prefix + titleWithDetail(row.title, row.detail, room)
-    return side ? left + alignRight(side, widthPx - textWidth(left) - 4) : left
-  })
-  const selected = cursor - start
-  return {
-    dim: lines.map((line, i) => (i === selected ? '' : line)).join('\n'),
-    bright: lines.map((line, i) => (i === selected ? line : '')).join('\n'),
+    const lines = [side ? left + alignRight(side, widthPx - textWidth(left) - 4) : left]
+    // Under the title, past the mark.
+    if (row.note) lines.push(`${indent}     ${fitWidth(row.note, widthPx - textWidth(`${indent}     `))}`)
+    const mine = start + i === cursor ? 'bright' : row.note || row.mark === 'ask' || row.mark === 'run' ? 'active' : 'quiet'
+    for (const line of lines) for (const layer of ['quiet', 'active', 'bright'] as const) layers[layer].push(layer === mine ? line : '')
   }
+  const text = (lines: string[]) => lines.slice(0, visibleRows).join('\n')
+  return { quiet: text(layers.quiet), active: text(layers.active), bright: text(layers.bright) }
 }
 
-/** Keeps the cursor inside the window, moving the window as little as possible. */
-export function listStart(count: number, cursor: number, previous: number, visibleRows = LIST_ROWS): number {
-  let start = Math.max(0, Math.min(previous, Math.max(0, count - visibleRows)))
-  if (cursor < start) start = cursor
-  else if (cursor >= start + visibleRows) start = cursor - visibleRows + 1
+/** The first row to show: moves as little as possible, with all of the cursor's row on screen and no gap at the end. */
+export function listStart(rows: ListRow[], cursor: number, previous: number, visibleRows = LIST_ROWS): number {
+  let start = Math.min(Math.max(0, previous), cursor)
+  while (start < cursor && linesIn(rows.slice(start, cursor + 1)) > visibleRows) start++
+  while (start > 0 && linesIn(rows.slice(start - 1)) <= visibleRows) start--
   return start
 }
+
+/** Where the window is, in lines, for the scrollbar. `unloaded` threads count as one line each. */
+export const listSpan = (rows: ListRow[], start: number, unloaded: number) => ({ total: linesIn(rows) + unloaded, start: linesIn(rows.slice(0, start)) })
 
 export interface HeaderMachine { label: string; connected: boolean }
 
@@ -296,7 +349,7 @@ export function listHeader(threads: PinnedThread[], machines: HeaderMachine[]): 
   const run = threads.filter(t => markFor(t.status, t.needsInput, false) === 'run').length
   const parts: string[] = []
   if (ask) parts.push(`${MARK.ask} ${ask} ${ask === 1 ? 'needs' : 'need'} you`)
-  if (run) parts.push(`${MARK.run} ${run} running`)
+  if (run) parts.push(`${MARK.run} ${run} working`)
   const left = parts.length ? parts.join('   ') : threads.length ? 'All quiet' : 'No open threads'
 
   const online = machines.filter(m => m.connected).length
@@ -375,9 +428,7 @@ export function displayText(message: Pick<ThreadMessage, 'role' | 'text' | 'atta
  * another agent are one line starting with `▷` and the sending thread's name; turns are separated by a blank line; a reply
  * still being written ends with `…`. Only the last few messages are used.
  */
-export const AGENT_MARK = '▷'
-
-/** A message one agent sent another: shown as one line, `▷ sender: message`. */
+/** A message one agent sent another: shown as one line, `From sender: message`. */
 export const isFromAgent = (m: Pick<ThreadMessage, 'role' | 'createdBy' | 'senderThreadId'>) =>
   m.role === 'user' && (m.createdBy === 'agent' || Boolean(m.senderThreadId))
 
@@ -393,14 +444,14 @@ export function chatLines(
 ): string[] {
   const lines: string[] = []
   const recent = messages.filter(m => m.role === 'user' || m.role === 'assistant').slice(-limit)
-  const youPrefix = '> '
+  const youPrefix = 'You: '
   for (const message of recent) {
     const text = displayText(message, note)
     if (!text) continue
     if (gap && lines.length) lines.push('')
     if (isFromAgent(message)) {
-      const from = (message.senderThreadId && senderName(message.senderThreadId)) || 'agent'
-      lines.push(fitWidth(`${AGENT_MARK} ${from}: ${text.replace(/\s+/g, ' ')}`, widthPx))
+      const from = (message.senderThreadId && senderName(message.senderThreadId)) || 'another agent'
+      lines.push(fitWidth(`From ${from}: ${text.replace(/\s+/g, ' ')}`, widthPx))
     } else if (message.role === 'user') {
       // Your own messages take one line: you know what you said, the reply is what matters.
       lines.push(youPrefix + fitWidth(text, widthPx - textWidth(youPrefix)))
@@ -419,12 +470,11 @@ export function chatBar(total: number, rows: number, fromBottom: number) {
   return scrollbar(total, Math.max(0, total - rows - fromBottom), rows)
 }
 
-export function titleBadge(mark: Mark, runMs: number | null): string {
-  if (mark === 'run' && runMs !== null) return `${MARK.run} ${clock(runMs)}`
-  if (mark === 'ask') return `${MARK.ask} needs you`
-  if (mark === 'fail') return `${MARK.fail} failed`
-  if (mark === 'stop') return `${MARK.stop} stopped`
-  return `${MARK.done} ready`
+/** How a thread stands, for its title row. At work it is just the mark: the line under the chat says it in words. */
+export function titleBadge(mark: Mark): string {
+  if (mark === 'run') return MARK.run
+  const words: Partial<Record<Mark, string>> = { ask: 'needs you', fail: 'failed', stop: 'stopped', done: 'done' }
+  return `${MARK[mark]} ${words[mark] ?? 'ready'}`
 }
 
 // --- answering questions and approvals --------------------------------------------------------

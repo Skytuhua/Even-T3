@@ -9,25 +9,37 @@ const event = (type: string, payload: unknown, sequence = 1) => ({ kind: 'event'
 
 describe('labelFor', () => {
   it('describes shell commands on one line', () => {
-    expect(labelFor(item({ id: 'a', type: 'command_execution', input: 'npm test\n  --run' }))).toBe('$ npm test --run')
+    expect(labelFor(item({ id: 'a', type: 'command_execution', input: 'npm test\n  --run' }))).toBe('Running npm test --run')
   })
   it('shows only the file name for edits', () => {
-    expect(labelFor(item({ id: 'a', type: 'file_change', fileName: '/x/y/layout.ts' }))).toBe('edit layout.ts')
+    expect(labelFor(item({ id: 'a', type: 'file_change', fileName: '/x/y/layout.ts' }))).toBe('Editing layout.ts')
   })
   it('pulls the useful argument out of tool input', () => {
-    expect(labelFor(item({ id: 'a', type: 'dynamic_tool', toolName: 'Read', input: { file_path: '/a/b/c.ts' } }))).toBe('Read c.ts')
-    expect(labelFor(item({ id: 'a', type: 'dynamic_tool', toolName: 'Grep', input: { pattern: 'foo' } }))).toBe('Grep foo')
-    expect(labelFor(item({ id: 'a', type: 'dynamic_tool', toolName: null, input: {} }))).toBe('tool')
+    expect(labelFor(item({ id: 'a', type: 'dynamic_tool', toolName: 'Read', input: { file_path: '/a/b/c.ts' } }))).toBe('Reading c.ts')
+    expect(labelFor(item({ id: 'a', type: 'dynamic_tool', toolName: 'Grep', input: { pattern: 'foo' } }))).toBe('Searching for foo')
+    expect(labelFor(item({ id: 'a', type: 'dynamic_tool', toolName: null, input: {} }))).toBe('Using a tool')
+  })
+  it('says what other tools do in words, whatever the agent calls them', () => {
+    const tool = (toolName: string, input: unknown = {}) => labelFor(item({ id: 'a', type: 'dynamic_tool', toolName, input }))
+    expect(tool('Bash', { command: 'git status' })).toBe('Running git status')
+    expect(tool('MultiEdit', { file_path: '/a/b.ts' })).toBe('Editing b.ts')
+    expect(tool('WebSearch', { query: 'g2 sdk' })).toBe('Searching the web for g2 sdk')
+    expect(tool('Task', { description: 'check the docs' })).toBe('Helper working on check the docs')
+    expect(tool('TodoWrite', { description: 'x' })).toBe('Planning')
+    expect(tool('Read')).toBe('Reading a file')
+    expect(tool('mcp__browser__take_screenshot')).toBe('Using take screenshot')
+    expect(labelFor(item({ id: 'a', type: 'command_execution' }))).toBe('Running a command')
+    expect(labelFor(item({ id: 'a', type: 'web_search', patterns: ['x'] }))).toBe('Searching the web for x')
   })
   it('labels reasoning, streaming replies and approvals', () => {
-    expect(labelFor(item({ id: 'a', type: 'reasoning' }))).toBe('thinking')
-    expect(labelFor(item({ id: 'a', type: 'assistant_message', streaming: true }))).toBe('writing reply')
+    expect(labelFor(item({ id: 'a', type: 'reasoning' }))).toBe('Thinking')
+    expect(labelFor(item({ id: 'a', type: 'assistant_message', streaming: true }))).toBe('Writing a reply')
     expect(labelFor(item({ id: 'a', type: 'assistant_message', streaming: false }))).toBeNull()
-    expect(labelFor(item({ id: 'a', type: 'approval_request' }))).toBe('needs your approval')
+    expect(labelFor(item({ id: 'a', type: 'approval_request' }))).toBe('Waiting for your OK')
   })
   it('follows the active plan step', () => {
     const steps = [{ text: 'one', status: 'completed' }, { text: 'two', status: 'running' }]
-    expect(labelFor(item({ id: 'a', type: 'todo_list', steps }))).toBe('plan: two')
+    expect(labelFor(item({ id: 'a', type: 'todo_list', steps }))).toBe('Plan: two')
   })
   it('ignores items that are not activity', () => {
     expect(labelFor(item({ id: 'a', type: 'checkpoint' }))).toBeNull()
@@ -49,10 +61,10 @@ describe('applyEvent', () => {
   })
   it('tracks a step from running to done without moving it', () => {
     let live = applyEvent(emptyLive(), event('turn-item.updated', item({ id: 's', type: 'command_execution', input: 'ls', ordinal: 5 })))
-    expect(currentStep(live)).toMatchObject({ label: '$ ls', status: 'running' })
+    expect(currentStep(live)).toMatchObject({ label: 'Running ls', status: 'running' })
     live = applyEvent(live, event('turn-item.updated', item({ id: 's', type: 'command_execution', input: 'ls', status: 'completed', ordinal: 9 }), 2))
     expect(currentStep(live)).toBeNull()
-    expect(live.steps).toEqual([{ id: 's', label: '$ ls', status: 'done', ordinal: 5 }])
+    expect(live.steps).toEqual([{ id: 's', label: 'Running ls', status: 'done', ordinal: 5 }])
   })
   it('marks failures', () => {
     const live = applyEvent(emptyLive(), event('turn-item.updated', item({ id: 's', type: 'command_execution', input: 'x', status: 'completed', exitCode: 1 })))
@@ -87,7 +99,7 @@ describe('snapshot and trail', () => {
     expect(live.messages).toHaveLength(1)
   })
   it('finds what is running now', () => {
-    expect(currentStep(live)?.label).toBe('$ npm test')
+    expect(currentStep(live)?.label).toBe('Running npm test')
   })
 })
 

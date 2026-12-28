@@ -21,7 +21,7 @@ import { createServer, type IncomingMessage } from 'node:http'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { PageMachine } from '../glasses/pages'
-import { requestSummary } from '../glasses/pages'
+import { requestSummary } from '../t3/activity'
 import type { Net } from '../net'
 import { fromSnapshot } from '../t3/activity'
 import { fetchShell, fetchThread } from '../t3/http'
@@ -281,7 +281,7 @@ export function main() {
     if (recipientOf(req) && !notifier.knows(recipientOf(req))) console.log(`notify: linked phone ${recipientOf(req).slice(0, 6)}`)
     notifier.bind(recipientOf(req), parsePrefs(url.searchParams.get('prefs')))
     try {
-      build() // timers ("running 3:12") move on between refreshes
+      build() // timers ("working 3:12") move on between refreshes
     } catch (error) {
       console.error(`build: ${error instanceof Error ? error.message : error}`)
     }

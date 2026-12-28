@@ -6,7 +6,7 @@ import { Textarea } from 'even-toolkit/web/textarea'
 import { IcCheck, IcEditPin, IcEditUnpin, IcGuideChevronSmallDrillDown, IcGuideChevronSmallDrillIn } from 'even-toolkit/web/icons/svg-icons'
 import { DEFAULT_SERVER } from '../config'
 import type { Fleet } from '../fleet'
-import { clock, markFor, MARK } from '../glasses/screens'
+import { markFor, MARK, spell } from '../glasses/screens'
 import type { DiagStep } from '../t3/diagnose'
 import { DEFAULT_PERMISSIONS, pairingScopes, type PairPermissions } from '../t3/pairing'
 import type { PinnedThread } from '../t3/types'
@@ -148,21 +148,21 @@ export const ago = (iso: string) => {
   return `${Math.floor(s / 86400)}d ago`
 }
 
-const MARK_LABEL = { run: 'Running', ask: 'Needs you', new: 'New reply', done: 'Done', idle: 'Idle', fail: 'Failed', stop: 'Stopped' } as const
+const MARK_LABEL = { run: 'Working', ask: 'Needs you', new: 'New reply', done: 'Done', idle: 'Idle', fail: 'Failed', stop: 'Stopped' } as const
 
 /** A thread: tap the row to open it on the glasses, or the pin to pin or unpin it. */
 export function ThreadRow({ thread, multi, pinned, onOpen, onPin }: { thread: PinnedThread; multi: boolean; pinned: boolean; onOpen: () => void; onPin?: () => Promise<void> }) {
   const [busy, setBusy] = useState(false)
   const mark = markFor(thread.status, thread.needsInput, false)
   const live = mark === 'run' || mark === 'ask'
-  const trailing = mark === 'run' && thread.runStartedAt ? clock(Date.now() - Date.parse(thread.runStartedAt)) : ago(thread.updatedAt)
+  const trailing = mark === 'run' && thread.runStartedAt ? spell(Date.now() - Date.parse(thread.runStartedAt)) : ago(thread.updatedAt)
   const Pin = pinned ? IcEditUnpin : IcEditPin
   return (
     <div className="flex items-stretch bg-surface">
       <button type="button" onClick={onOpen} className={`flex min-w-0 flex-1 cursor-pointer items-center gap-4 py-4 pl-4 text-left ${onPin ? '' : 'pr-4'}`}>
         <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[15px] ${mark === 'ask' ? 'bg-accent-warning text-on-warning' : live ? 'text-text' : 'text-text-dim'}`} aria-hidden>{MARK[mark]}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] tracking-[-0.15px]">{thread.title}</span>
+          <span className={`text-[15px] tracking-[-0.15px] ${live ? 'line-clamp-2' : 'block truncate'}`}>{thread.title}</span>
           <span className="mt-1 block truncate text-[13px] text-text-dim">{[MARK_LABEL[mark], multi ? thread.machineLabel : '', thread.project || 'No project'].filter(Boolean).join(' · ')}</span>
         </span>
         <span className={`shrink-0 text-[13px] tabular-nums ${live ? 'text-text' : 'text-text-dim'}`}>{trailing}</span>

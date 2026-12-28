@@ -43,10 +43,10 @@ function markOf(t: PinnedThread): string {
   return MARK.done
 }
 
-/** "waiting 4m", "running 3:12", "done 2h ago". */
+/** "waiting 4m", "working 3:12", "done 2h ago". */
 function stateOf(t: PinnedThread, now: number, waitingOn = ''): string {
   if (needsYou(t)) return waitingOn || `waiting ${age(t.updatedAt, now)}`
-  if (isRunning(t)) return t.runStartedAt ? `running ${clock(now - Date.parse(t.runStartedAt))}` : 'running'
+  if (isRunning(t)) return t.runStartedAt ? `working ${clock(now - Date.parse(t.runStartedAt))}` : 'working'
   const ago = age(t.updatedAt, now)
   return `${t.status} · ${ago === 'now' ? 'just now' : `${ago} ago`}`
 }
@@ -72,7 +72,7 @@ export function widgetData({ threads, machines, waitingOn = () => '', now }: Sum
 
   const counts = [
     asking.length ? `${MARK.ask} ${asking.length} ${asking.length === 1 ? 'needs' : 'need'} you` : '',
-    running.length ? `${MARK.run} ${running.length} running` : '',
+    running.length ? `${MARK.run} ${running.length} working` : '',
   ].filter(Boolean)
   const status = offline.length === machines.length && machines.length
     ? `${MARK.fail} T3 offline`

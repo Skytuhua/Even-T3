@@ -1,22 +1,22 @@
 import { useState } from 'react'
 import { ListItem } from 'even-toolkit/web/list-item'
 import type { Fleet, FleetState } from '../../fleet'
-import { byGroup, byProject, coordinatorOf, isAsking, NO_PROJECT } from '../../t3/pinned'
+import { byGroup, byProject, coordinatorOf, isAsking, isBusy, NO_PROJECT } from '../../t3/pinned'
 import type { PinnedThread } from '../../t3/types'
 import { Section, ThreadRow, useTick, type Toast } from '../ui'
 
 /** Each list shows this many threads until you ask for the rest. */
 const LIMIT = 5
 
-function ThreadList({ title, note, empty, threads, multi, pinned, onOpen, pin }: { title: string; note?: string; empty: string; threads: PinnedThread[]; multi: boolean; pinned: boolean; onOpen: (t: PinnedThread) => void; pin: (t: PinnedThread) => (() => Promise<void>) | undefined }) {
+function ThreadList({ title, note, empty, threads, multi, pinned, limit = LIMIT, onOpen, pin }: { title: string; note?: string; empty: string; threads: PinnedThread[]; multi: boolean; pinned: (t: PinnedThread) => boolean; limit?: number; onOpen: (t: PinnedThread) => void; pin: (t: PinnedThread) => (() => Promise<void>) | undefined }) {
   const [all, setAll] = useState(false)
   return (
     <Section label={title} note={note}>
       {threads.length
         ? (
           <>
-            {(all ? threads : threads.slice(0, LIMIT)).map(t => <ThreadRow key={`${t.machineId}:${t.id}`} thread={t} multi={multi} pinned={pinned} onOpen={() => onOpen(t)} onPin={pin(t)} />)}
-            {threads.length > LIMIT && <ListItem title={all ? 'Show fewer' : `Show ${threads.length - LIMIT} more`} onPress={() => setAll(v => !v)} />}
+            {(all ? threads : threads.slice(0, limit)).map(t => <ThreadRow key={`${t.machineId}:${t.id}`} thread={t} multi={multi} pinned={pinned(t)} onOpen={() => onOpen(t)} onPin={pin(t)} />)}
+            {threads.length > limit && <ListItem title={all ? 'Show fewer' : `Show ${threads.length - limit} more`} onPress={() => setAll(v => !v)} />}
           </>
         )
         : <div className="bg-surface px-4 py-4 text-[15px] text-text-dim">{empty}</div>}
@@ -47,25 +47,33 @@ export function ThreadsTab({ fleet, state, onToast }: { fleet: Fleet; state: Fle
       }
     }
   }
+  // What needs you and what is working come first, pinned or not, and all of them show.
+  const everything = [...state.threads, ...state.others]
+  const needYou = everything.filter(isAsking)
+  const atWork = everything.filter(t => !isAsking(t) && isBusy(t.status))
+  const quiet = (list: PinnedThread[]) => list.filter(t => !isAsking(t) && !isBusy(t.status))
+  const pinned = new Set(state.threads)
   const { groups, rest } = state.settings.threadGroups ? byGroup(state.others) : { groups: [], rest: state.others }
-  const grouped = [...groups.filter(g => g.threads.some(isAsking)), ...groups.filter(g => !g.threads.some(isAsking))]
-    .map(g => {
-      const lead = coordinatorOf(g.threads, [...state.threads, ...state.others])
-      const team = g.threads.filter(t => t !== lead)
-      return { title: g.name, threads: [...(lead ? [lead] : []), ...team.filter(isAsking), ...team.filter(t => !isAsking(t))] }
-    })
-  const needYou = rest.filter(isAsking)
-  const others = state.settings.groupByProject && state.others.length
-    ? [
-        ...(needYou.length ? [{ title: 'Needs you', threads: needYou }] : []),
-        ...grouped,
-        ...byProject(rest.filter(t => !isAsking(t))).map(g => ({ title: g.project || NO_PROJECT, threads: g.threads })),
-      ]
-    : [...grouped, ...(rest.length || !grouped.length ? [{ title: 'Other threads', threads: rest }] : [])]
+  const grouped = groups.flatMap(g => {
+    const lead = coordinatorOf(g.threads, everything)
+    const threads = quiet([...(lead ? [lead] : []), ...g.threads.filter(t => t !== lead)])
+    return threads.length ? [{ title: g.name, threads }] : []
+  })
+  const others = quiet(rest)
+  const lists = [
+    ...(needYou.length ? [{ title: 'Needs you', threads: needYou, limit: Infinity }] : []),
+    ...(atWork.length ? [{ title: 'Working', threads: atWork, limit: Infinity }] : []),
+    { title: 'Pinned', threads: quiet(state.threads), empty: state.threads.length ? 'Every pinned thread is listed above.' : 'Pin a thread below, or in T3, to keep it at the top here and on your glasses.' },
+    ...grouped,
+    ...(state.settings.groupByProject && others.length
+      ? byProject(others).map(g => ({ title: g.project || NO_PROJECT, threads: g.threads }))
+      : others.length || !grouped.length ? [{ title: 'Other threads', threads: others }] : []),
+  ]
   return (
     <>
-      <ThreadList title="Pinned" note="Tap a thread to open it on your glasses." empty="Pin a thread below, or in T3, to keep it at the top here and on your glasses." threads={state.threads} multi={multi} pinned onOpen={open} pin={t => pin(t, false)} />
-      {others.map((g, i) => <ThreadList key={`${i}:${g.title}`} title={g.title} empty="No other open threads." threads={g.threads} multi={multi} pinned={false} onOpen={open} pin={t => pin(t, true)} />)}
+      {lists.map((list, i) => (
+        <ThreadList key={list.title} empty="No other open threads." {...list} note={i ? undefined : 'Tap a thread to open it on your glasses.'} multi={multi} pinned={t => pinned.has(t)} onOpen={open} pin={t => pin(t, !pinned.has(t))} />
+      ))}
     </>
   )
 }

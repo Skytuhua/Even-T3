@@ -54,16 +54,16 @@ describe('widgetData', () => {
       waitingOn: t => (t.id === 'ask' ? 'Run a command? npm test' : ''),
       now: NOW,
     })
-    expect(data.status).toBe('★ 1 needs you   ▶ 2 running')
+    expect(data.status).toBe('★ 1 needs you   ▶ 2 working')
     expect(data.urgent).toBe('★ Fix login\nRun a command? npm test')
     expect(data.spend).toBe('Today $12.40 · 2.5M tokens')
     expect(data.limits).toBe('Claude 62% left')
     expect(data.threads.split('\n')).toEqual([
       '★ Fix login · Run a command? npm test',
-      '▶ Ship docs · running 3:00',
-      '▶ Thread run2 · running 10:00',
+      '▶ Ship docs · working 3:00',
+      '▶ Thread run2 · working 10:00',
     ])
-    expect(data.summary).toBe('★ 1 needs you   ▶ 2 running   Today $12.40 · 2.5M tok')
+    expect(data.summary).toBe('★ 1 needs you   ▶ 2 working   Today $12.40 · 2.5M tok')
   })
 
   it('says all quiet, and leaves spend out without the diagnostics scope', () => {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { SAFETY_PX, textWidth } from './font'
 import {
-  alignRight, attentionFirst, SEP_KEY, CLOCK_W, listDetail, titleWithDetail, formatClock, chatBar, chatLines, clock, listLayers, listHeader, listStart, markFor,
+  alignRight, attentionFirst, SEP_KEY, CLOCK_W, listDetail, titleWithDetail, formatClock, chatBar, chatLines, clock, listLayers, listHeader, listStart, listSpan, markFor, rowText, spell,
   MAX_MESSAGES, NEW_ROW, rowY, scrollbar, spinner, levelGlyph, TEXT_W, threadRow, titleBadge,
 } from './screens'
+import type { PendingRequest } from '../t3/activity'
 import type { PinnedThread, ThreadMessage } from '../t3/types'
 
 const thread = (over: Partial<PinnedThread> = {}): PinnedThread => ({
@@ -31,27 +32,55 @@ describe('marks', () => {
 })
 
 describe('list', () => {
-  const rows = [NEW_ROW, threadRow(thread({ status: 'running', runStartedAt: '2026-01-01T00:58:55Z' }), false, NOW), threadRow(thread({ title: 'x'.repeat(200) }), false, NOW)]
-  it('puts the run timer and ages in the right column', () => {
-    expect(rows[1].side).toBe('1:05')
-    expect(rows[2].side).toBe('1h')
+  const doing = (over: Partial<PinnedThread> = {}) => thread({ title: 'Fix flaky test', status: 'running', runStartedAt: '2026-01-01T00:56:55Z', machineLabel: 'desk', ...over })
+  const glance = (step: string | null, request: PendingRequest | null = null) => ({ step, reply: null, request })
+  const say = (t: PinnedThread, g: ReturnType<typeof glance> | undefined, over = {}) => threadRow(t, false, NOW, rowText(['activity', 'machine'], t, g, NOW, { several: true, oneLine: false, ...over }))
+  const rows = [NEW_ROW, say(doing(), glance('Running pnpm test')), threadRow(thread({ title: 'x'.repeat(200), status: 'completed' }), false, NOW)]
+  const lines = (text: string) => text.split('\n')
+
+  it('says in full, under its title, what a working thread is doing, for how long and where', () => {
+    expect(rows[1]).toMatchObject({ mark: 'run', title: 'Fix flaky test', note: 'Working 3 min · Running pnpm test', side: 'desk', detail: '' })
+    expect(say(doing({ runStartedAt: null }), undefined).note).toBe('Working')
+    expect(say(doing(), glance(null), { several: false })).toMatchObject({ note: 'Working 3 min', side: '' })
   })
-  it('puts the selected row alone on the bright layer, at the same line position', () => {
-    const { dim, bright } = listLayers(rows, 1, 0, 556)
-    const d = dim.split('\n'), b = bright.split('\n')
-    expect(d).toHaveLength(3)
-    expect(b).toHaveLength(3)
-    expect(b[1].startsWith('▶ ')).toBe(true)
-    expect(d[1]).toBe('')
-    expect(b[0]).toBe('')
-    expect(d[0].startsWith('+ New thread')).toBe(true)
+  it('says what a waiting thread asks', () => {
+    const t = doing({ status: 'waiting', needsInput: true })
+    const approval: PendingRequest = { kind: 'approval', requestId: 'r', itemId: 'i', what: 'Run a command?', detail: 'pnpm\n migrate', options: [] }
+    expect(say(t, glance('Waiting for your OK', approval)).note).toBe('Needs you: Run a command? pnpm migrate')
+    expect(say(t, undefined).note).toBe('Needs you: tap to see what')
   })
-  it('keeps every row on one line, side value right-aligned at the edge', () => {
-    const { dim, bright } = listLayers(rows, 1, 0, 556)
-    for (const line of [...dim.split('\n'), ...bright.split('\n')]) expect(textWidth(line)).toBeLessThanOrEqual(556)
-    const running = bright.split('\n')[1]
-    expect(running.trimEnd().endsWith('1:05')).toBe(true)
-    expect(textWidth(running)).toBeGreaterThan(556 - 20)
+  it('says how a quiet thread ended and when, on one line', () => {
+    const side = (over: Partial<PinnedThread>, unread = false) => threadRow(thread(over), unread, NOW).side
+    expect(side({ status: 'completed' })).toBe('done 1h')
+    expect(side({ status: 'completed' }, true)).toBe('new reply 1h')
+    expect(side({ status: 'failed' })).toBe('failed 1h')
+    expect(side({ status: 'cancelled' })).toBe('stopped 1h')
+    expect(rows[2].note).toBeUndefined()
+  })
+  it('keeps every thread to one line when compact', () => {
+    const row = say(doing(), glance('Running pnpm test'), { oneLine: true })
+    expect(row).toMatchObject({ detail: 'Running pnpm test · desk', side: 'working 3 min' })
+    expect(row.note).toBeUndefined()
+  })
+  it('changes its time once a minute, in words', () => {
+    expect([5_000, 60_000, 3_599_000, 3_600_000, 4_320_000, 90_000_000, 172_800_000].map(spell)).toEqual(['under 1 min', '1 min', '59 min', '1 h', '1 h 12 min', '1 d 1 h', '2 d'])
+  })
+  it('puts quiet, active and selected rows on their own layers, at the same line positions', () => {
+    const { quiet, active, bright } = listLayers(rows, 0, 0, 556)
+    for (const layer of [quiet, active, bright]) expect(lines(layer)).toHaveLength(4)
+    expect(lines(bright)).toEqual([expect.stringMatching(/^\+ New thread/), '', '', ''])
+    expect(lines(active)).toEqual(['', expect.stringMatching(/^▶ Fix flaky test.*desk$/), '     Working 3 min · Running pnpm test', ''])
+    expect(lines(quiet).slice(0, 3)).toEqual(['', '', ''])
+    expect(lines(quiet)[3]).toMatch(/^○ x+… .*done 1h$/)
+    // Selected, both lines light up.
+    expect(lines(listLayers(rows, 1, 0, 556).bright).slice(1, 3)).toEqual(lines(active).slice(1, 3))
+  })
+  it('never lets a line spill, or the list past the screen', () => {
+    const long = Array.from({ length: 8 }, (_, i) => say(doing({ id: `${i}`, title: 'long '.repeat(40), machineLabel: 'the office computer' }), glance('Running '.repeat(40))))
+    const { active, bright } = listLayers(long, 0, 0, 556)
+    expect(lines(active)).toHaveLength(9)
+    for (const line of [...lines(active), ...lines(bright)]) expect(textWidth(line)).toBeLessThanOrEqual(556 - SAFETY_PX + 4)
+    expect(lines(bright)[0].endsWith('the office computer')).toBe(true)
   })
   it('right-aligns the side column', () => {
     const padded = alignRight('12h', 80)
@@ -59,11 +88,17 @@ describe('list', () => {
     expect(textWidth(padded)).toBeLessThanOrEqual(80 - SAFETY_PX)
     expect(textWidth(padded)).toBeGreaterThan(80 - SAFETY_PX - 6)
   })
-  it('scrolls the window minimally to keep the cursor visible', () => {
-    expect(listStart(20, 0, 0, 9)).toBe(0)
-    expect(listStart(20, 12, 0, 9)).toBe(4)
-    expect(listStart(20, 5, 4, 9)).toBe(4)
-    expect(listStart(20, 2, 4, 9)).toBe(2)
+  it('scrolls the window minimally to keep all of the chosen row visible', () => {
+    const one = Array.from({ length: 20 }, () => NEW_ROW)
+    expect(listStart(one, 0, 0, 9)).toBe(0)
+    expect(listStart(one, 12, 0, 9)).toBe(4)
+    expect(listStart(one, 5, 4, 9)).toBe(4)
+    expect(listStart(one, 2, 4, 9)).toBe(2)
+    expect(listStart(one, 19, 15, 9)).toBe(11) // no gap at the end
+    const two = one.map((row, i) => (i % 2 ? { ...row, note: 'x' } : row)) // 1, 2, 1, 2 … lines
+    expect(listStart(two, 5, 0, 9)).toBe(0)
+    expect(listStart(two, 7, 0, 9)).toBe(2)
+    expect(listSpan(two, 3, 5)).toEqual({ total: 35, start: 4 })
   })
   it('reads what needs you first, then what is running, and says so when it is quiet', () => {
     const mac = [{ label: 'MacBook Pro', connected: true }]
@@ -81,7 +116,7 @@ describe('list', () => {
   })
   it('summarises with symbols', () => {
     const mac = [{ label: 'MacBook Pro', connected: true }]
-    expect(listHeader([thread({ status: 'running' }), thread({ needsInput: true }), thread()], mac).left).toBe('★ 1 needs you   ▶ 1 running')
+    expect(listHeader([thread({ status: 'running' }), thread({ needsInput: true }), thread()], mac).left).toBe('★ 1 needs you   ▶ 1 working')
   })
 })
 
@@ -106,11 +141,11 @@ describe('scrollbar', () => {
 
 describe('chat lines', () => {
   it('marks your lines, separates turns, and ends a streaming reply with an ellipsis', () => {
-    expect(chatLines([msg('user', 'hi'), msg('system', 'x'), msg('assistant', 'hello', true)])).toEqual(['> hi', '', 'hello…'])
+    expect(chatLines([msg('user', 'hi'), msg('system', 'x'), msg('assistant', 'hello', true)])).toEqual(['You: hi', '', 'hello…'])
   })
   it('keeps your messages to one line, cut with an ellipsis', () => {
     const lines = chatLines([msg('user', 'word '.repeat(80)), msg('assistant', 'ok')])
-    expect(lines[0].startsWith('> ')).toBe(true)
+    expect(lines[0].startsWith('You: ')).toBe(true)
     expect(lines[0].endsWith('…')).toBe(true)
     expect(textWidth(lines[0])).toBeLessThanOrEqual(TEXT_W)
     expect(lines).toEqual([lines[0], '', 'ok'])
@@ -129,16 +164,16 @@ describe('chat lines', () => {
   it('shows a message from another agent as one line with the sending thread name', () => {
     const fromAgent: ThreadMessage = { ...msg('user', 'GATE2 → DESK: #6707 not merged yet because the proof heading is missing'), createdBy: 'agent', senderThreadId: 't9' }
     const lines = chatLines([fromAgent, msg('assistant', 'On it.')], TEXT_W, MAX_MESSAGES, id => (id === 't9' ? 'Keel gate runner 2' : undefined))
-    expect(lines[0].startsWith('▷ Keel gate runner 2: GATE2 → DESK')).toBe(true)
+    expect(lines[0].startsWith('From Keel gate runner 2: GATE2 → DESK')).toBe(true)
     expect(textWidth(lines[0])).toBeLessThanOrEqual(TEXT_W)
     expect(lines.slice(1)).toEqual(['', 'On it.'])
   })
-  it('falls back to "agent" when the sending thread is unknown', () => {
+  it('falls back to "another agent" when the sending thread is unknown', () => {
     const lines = chatLines([{ ...msg('user', 'hi'), createdBy: 'agent' }])
-    expect(lines).toEqual(['▷ agent: hi'])
+    expect(lines).toEqual(['From another agent: hi'])
   })
   it('collapses our voice prompt', () => {
-    expect(chatLines([msg('user', 'Voice message from my Even G2 glasses, attached...')])).toEqual(['> (voice message)'])
+    expect(chatLines([msg('user', 'Voice message from my Even G2 glasses, attached...')])).toEqual(['You: (voice message)'])
   })
 })
 
@@ -152,8 +187,8 @@ describe('live indicators', () => {
     expect(['▄', '▅', '▆']).toContain(levelGlyph(2500))
   })
   it('badges the title', () => {
-    expect(titleBadge('run', 65_000)).toBe('▶ 1:05')
-    expect(titleBadge('ask', null)).toBe('★ needs you')
+    expect(titleBadge('run')).toBe('▶')
+    expect(titleBadge('ask')).toBe('★ needs you')
     expect(clock(3_725_000)).toBe('1:02:05')
   })
 })
@@ -265,22 +300,22 @@ describe('a ticking timer never wraps the row', () => {
 describe('density', () => {
   it('compact chat drops the blank line between messages', () => {
     const ms = [msg('user', 'hi'), msg('assistant', 'hello')]
-    expect(chatLines(ms)).toEqual(['> hi', '', 'hello'])
-    expect(chatLines(ms, undefined, undefined, undefined, false)).toEqual(['> hi', 'hello'])
+    expect(chatLines(ms)).toEqual(['You: hi', '', 'hello'])
+    expect(chatLines(ms, undefined, undefined, undefined, false)).toEqual(['You: hi', 'hello'])
   })
 })
 
 describe('voice instructions in the chat', () => {
   it('collapse to "(voice message)", with the reply-size note appended', () => {
-    expect(chatLines([msg('user', voiceText({ voicePrompt: DEFAULT_VOICE_PROMPT, voiceNote: DEFAULT_VOICE_NOTE, density: 'compact' }))])).toEqual(['> (voice message)'])
+    expect(chatLines([msg('user', voiceText({ voicePrompt: DEFAULT_VOICE_PROMPT, voiceNote: DEFAULT_VOICE_NOTE, density: 'compact' }))])).toEqual(['You: (voice message)'])
   })
   it('show a transcribed message as its words, without the reply-size note', () => {
-    expect(chatLines([msg('user', spokenText('Ship it.', { voiceNote: DEFAULT_VOICE_NOTE, density: 'compact' }))])).toEqual(['> Ship it.'])
+    expect(chatLines([msg('user', spokenText('Ship it.', { voiceNote: DEFAULT_VOICE_NOTE, density: 'compact' }))])).toEqual(['You: Ship it.'])
   })
   it('hide your own note too, even with "about the page" after it', () => {
     const mine = { voiceNote: 'Max {lines} lines.', density: 'compact' as const }
     const said = `${spokenText('Ship it.', mine)}\n\nThis is about the page.`
-    expect(chatLines([msg('user', said)], undefined, undefined, undefined, true, fitNote(mine))).toEqual(['> Ship it.'])
+    expect(chatLines([msg('user', said)], undefined, undefined, undefined, true, fitNote(mine))).toEqual(['You: Ship it.'])
   })
 })
 
@@ -339,10 +374,19 @@ describe('list details', () => {
 
 describe('ordering and the other-chats section', () => {
   const named = (id: string, over: Partial<PinnedThread> = {}) => thread({ id, title: id, status: 'completed', ...over })
-  it('puts threads that need you first, then new replies, then the rest, keeping order within each', () => {
+  it('puts threads that need you first, then working ones, then new replies, then the rest, keeping order within each', () => {
     const list = [named('a'), named('b'), named('c', { needsInput: true }), named('d'), named('e', { status: 'running' })]
     const unread = (t: PinnedThread) => t.id === 'b' || t.id === 'e' // a running thread's updates are not "new"
-    expect(attentionFirst(list, unread).map(t => t.id)).toEqual(['c', 'b', 'a', 'd', 'e'])
+    expect(attentionFirst(list, unread).map(t => t.id)).toEqual(['c', 'e', 'b', 'a', 'd'])
+  })
+  it('puts whatever is at work above every quiet thread, pinned or not', () => {
+    const pinned = [named('p'), named('pr', { status: 'running' })]
+    const others = [named('o'), named('or', { status: 'running' }), named('oa', { needsInput: true })]
+    for (const projects of [false, true]) {
+      const { threads, headings } = orderThreads(pinned, others, () => false, { projects, openGroups: null })
+      expect(threads.map(t => t.id)).toEqual(['oa', 'pr', 'or', 'p', 'o'])
+      expect([...headings.keys()]).toEqual([4])
+    }
   })
   it('puts a divider before the threads that are not pinned, once they are loaded', () => {
     const list = ['a', 'b', 'c', 'd'].map(id => named(id))
@@ -365,13 +409,14 @@ describe('ordering and the other-chats section', () => {
     const closed = orderThreads([], others, () => false, { projects: false, openGroups: new Set() })
     const rows = buildRows(closed.entries, () => false, NOW)
     expect(rows.map(r => r.title)).toEqual(['New thread', 'Faster builds', 'x', 'y', 'alone'])
-    expect(rows[1]).toMatchObject({ mark: 'ask', side: '3 threads', detail: '1 needs you · 1 running' })
+    expect(rows[1]).toMatchObject({ mark: 'ask', side: '3 threads', detail: '', note: '1 needs you · 1 working: g2, g3' })
+    expect(buildRows(closed.entries, () => false, NOW, undefined, 10, undefined, true)[1]).toMatchObject({ detail: '1 needs you · 1 working', side: '3 threads' })
     expect(closed.threads).toHaveLength(6)
     const open = buildRows(orderThreads([], others, () => false, { projects: false, openGroups: new Set(['g']) }).entries, () => false, NOW)
-    expect(open.map(r => r.title)).toEqual(['New thread', 'Faster builds', 'g2', 'g1', 'g3', 'x', 'y', 'alone'])
-    const lines = listLayers(open, 0, 0, 556).dim.split('\n')
-    expect(lines[2]).toMatch(/^ {4}★ g2/)
-    expect(lines[5]).toMatch(/^○ x/)
+    expect(open.map(r => r.title)).toEqual(['New thread', 'Faster builds', 'g2', 'g3', 'g1', 'x', 'y', 'alone'])
+    const { quiet, active } = listLayers(open, 0, 0, 556)
+    expect(active.split('\n')[2]).toMatch(/^ {4}★ g2/)
+    expect(quiet.split('\n')[5]).toMatch(/^○ x/)
   })
   it('puts the thread that runs a group first in it, before the ones that need you', () => {
     const group = { id: 'g', name: 'Faster builds' }
@@ -385,14 +430,14 @@ describe('ordering and the other-chats section', () => {
     ]
     const titles = (list: PinnedThread[], pinned: PinnedThread[] = []) => {
       const rows = buildRows(orderThreads(pinned, list, () => false, { projects: false, openGroups: new Set(['g']) }).entries, () => false, NOW)
-      return rows.slice(2 + pinned.length).map(r => [r.title, r.detail])
+      return rows.slice(2).map(r => [r.title, r.detail])
     }
     expect(titles(others)).toEqual([['lead', 'coordinator'], ['w2', ''], ['w1', ''], ['sys', ''], ['added later', '']])
     // Nothing tells which one runs a group of only your own threads.
     expect(titles(others.map(t => ({ ...t, createdBy: 'user' }))).map(([title]) => title)).toEqual(['w2', 'w1', 'sys', 'added later', 'lead'])
     // If the coordinator is pinned, a second user thread does not inherit the label.
     const [lead] = others.filter(t => t.id === 'lead')
-    expect(titles(others.filter(t => t !== lead), [lead])).toEqual([['w2', ''], ['w1', ''], ['sys', ''], ['added later', '']])
+    expect(titles(others.filter(t => t !== lead), [lead])).toEqual([['w2', ''], ['w1', ''], ['sys', ''], ['added later', ''], ['lead', '']])
   })
   it('keeps pinned threads out of their group, so they stay on top', () => {
     const group = { id: 'g', name: 'Faster builds' }
@@ -409,12 +454,12 @@ describe('ordering and the other-chats section', () => {
   })
   it('keeps a long project name on one line, both ends of the heading showing', () => {
     const rows = buildRows([named('a')], () => false, NOW, undefined, 10, new Map([[0, 'long name '.repeat(20)]]))
-    const line = listLayers(rows, 0, 0, 500).dim.split('\n')[1]
+    const line = listLayers(rows, 0, 0, 500).quiet.split('\n')[1]
     expect(line).toMatch(/^── .*… ──$/)
   })
   it('draws the divider as a label with no mark', () => {
     const rows = buildRows(['a', 'b'].map(id => named(id)), () => false, NOW, undefined, 10, new Map([[1, 'Other threads']]))
-    const { dim } = listLayers(rows, 0, 0, 500)
-    expect(dim.split('\n')[2]).toBe('── Other threads ──')
+    const { quiet } = listLayers(rows, 0, 0, 500)
+    expect(quiet.split('\n')[2]).toBe('── Other threads ──')
   })
 })

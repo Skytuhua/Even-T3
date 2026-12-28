@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Insights } from '../t3/insights'
 import type { LimitAccount, LimitWindow } from '../t3/limits'
 import { textWidth } from './font'
-import { approvalDecisions, limitsText, meter, money, nextRun, pageDots, pageWindow, tokens, until, usageLines, requestSummary, taskKey, taskLines, todaySpend, type PageMachine } from './pages'
+import { requestSummary } from '../t3/activity'
+import { approvalDecisions, limitsText, meter, money, nextRun, pageDots, pageWindow, tokens, until, usageLines, taskKey, taskLines, todaySpend, type PageMachine } from './pages'
 
 const NOW = Date.parse('2026-10-27T10:00:00Z')
 const win = (label: string, used: number, resetsInMins?: number, kind = label.startsWith('Session') ? 'session' : 'weekly'): LimitWindow =>

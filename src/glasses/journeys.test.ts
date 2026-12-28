@@ -150,7 +150,7 @@ describe('getting around', () => {
 
   it('lands on pinned threads, with every other thread below a divider', async () => {
     const g = await glasses()
-    expect(g.text('body')).toContain('Fix flaky checkout')
+    expect(g.text('prompt')).toContain('Fix flaky checkout')
     expect(g.menu().join()).not.toContain('Chats')
     await g.choose('Spike: cache')
     expect(g.text('body')).toContain('── Other threads ──')
@@ -438,7 +438,7 @@ describe('dashboard', () => {
   it('keeps the approval you chose when another thread starts waiting above it', async () => {
     const { g, respond } = await choosing()
     await elsewhere(g, 'd1', { shell: { status: 'waiting', activityRunStatus: 'waiting', pendingRuntimeRequest: { kind: 'user_input' } } })
-    expect(g.text('head')).toContain('3 waiting')
+    expect(g.text('head')).toContain('3 need you')
     expect(g.text('selected')).toContain('Migrate billing')
     await g.pick('Allow')
     expect(respond).toHaveBeenCalledExactlyOnceWith('d2', 'r-d2', { decision: 'accept' })
@@ -530,7 +530,7 @@ describe('dashboard', () => {
   it('repaints only the card and your place on a swipe, so cards change in one go', async () => {
     const g = await glasses()
     await g.pick('Dashboard')
-    expect(g.text('head')).toMatch(/\d (AM|PM)\n\n★ 2 waiting\n▶ \d running\n\$42\.18 today/)
+    expect(g.text('head')).toMatch(/\d (AM|PM)\n\n★ 2 need you\n▶ \d working\n\$42\.18 today/)
     const text = vi.spyOn(g.bridge, 'textContainerUpgrade')
     const picture = vi.spyOn(g.bridge, 'updateImageRawData')
     const rebuild = vi.spyOn(g.bridge, 'rebuildPageContainer')
@@ -1343,13 +1343,13 @@ describe('threads that wait on you', () => {
   it('are counted beside the open thread, not counting it, and the menu opens the next one ready to answer', async () => {
     const g = await glasses()
     await g.open('Fix flaky checkout')
-    expect(g.text('side')).toContain('2 waiting')
+    expect(g.text('side')).toContain('2 need you')
     const respond = vi.spyOn(g.demo(), 'respond')
     await g.pick('Open: Migrate billing to v2 API')
     expect(g.screen()).toContain('pnpm db:migrate')
     await g.doubleTap()
     expect(g.text('head')).toContain('Migrate billing')
-    expect(g.text('side')).toContain('1 waiting')
+    expect(g.text('side')).toContain('1 needs you')
     expect(respond).not.toHaveBeenCalled()
   })
 
@@ -1362,13 +1362,13 @@ describe('threads that wait on you', () => {
     await open()
     expect(g.text('status')).toContain('no longer waiting')
     expect(g.text('head')).toContain('Fix flaky checkout')
-    expect(g.text('side')).toContain('1 waiting')
+    expect(g.text('side')).toContain('1 needs you')
   })
 
   it('do not take over when the app opens, unless you turned that on', async () => {
     const g = await glasses()
     await away(g, 60_000)
-    expect(g.text('body')).toContain('Fix flaky checkout')
+    expect(g.text('prompt')).toContain('Fix flaky checkout')
   })
 
   it('open by themselves when you come back after a while, but not from a quick look away', async () => {
@@ -1378,7 +1378,7 @@ describe('threads that wait on you', () => {
     await g.doubleTap()
     await g.doubleTap()
     await away(g, 5_000)
-    expect(g.screen()).not.toContain('pnpm db:migrate')
+    expect(g.text('body')).toContain('Release notes') // still the list
     await away(g, 60_000)
     expect(g.screen()).toContain('pnpm db:migrate')
   })
@@ -1391,7 +1391,7 @@ describe('threads that wait on you', () => {
     await away(g, 60_000)
     await g.wait(10_000)
     await waiting(g, ['d2'])
-    expect(g.screen()).not.toContain('pnpm db:migrate')
+    expect(g.text('body')).toContain('Release notes') // still the list
   })
 
   it('ignore a tap in the moment they open', async () => {

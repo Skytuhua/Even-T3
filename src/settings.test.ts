@@ -50,6 +50,14 @@ describe('transcribeOnServer', () => {
   })
 })
 
+describe('live voice and pictures', () => {
+  it('are on unless turned off, in a language Deepgram has', () => {
+    expect(normalizeSettings({})).toMatchObject({ liveVoice: true, voiceLanguage: 'en', invertBright: true })
+    expect(normalizeSettings({ liveVoice: false, voiceLanguage: 'ja', invertBright: false })).toMatchObject({ liveVoice: false, voiceLanguage: 'ja', invertBright: false })
+    expect(normalizeSettings({ voiceLanguage: 'tlh' }).voiceLanguage).toBe('en')
+  })
+})
+
 describe('settings', () => {
   it('defaults new installs to Auto and respects saved permission choices', () => {
     expect(DEFAULT_SETTINGS.runtimeMode).toBe('auto')

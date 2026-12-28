@@ -49,7 +49,7 @@ export interface OpenThread {
 
 /** A thread at a glance, for the list: what it is doing now and its latest reply. */
 export interface Glance {
-  /** The step the agent is on, e.g. "$ pnpm test"; null when nothing is running. */
+  /** The step the agent is on, e.g. "Running pnpm test"; null when nothing is running. */
   step: string | null
   /** The newest agent reply, as written. */
   reply: string | null

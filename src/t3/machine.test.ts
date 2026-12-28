@@ -263,7 +263,7 @@ describe('an open thread', () => {
     await settle()
     machine.watch(machine.pinned(), { activity: true, reply: true })
     await settle()
-    expect(machine.glance('a')).toMatchObject({ step: '$ npm test', reply: 'On it' })
+    expect(machine.glance('a')).toMatchObject({ step: 'Running npm test', reply: 'On it' })
     expect(machine.glance('b')).toEqual({ step: null, reply: 'All done', request: null })
     expect(server.socketFor(THREAD)).toBeTruthy()
     machine.watch([], { activity: true, reply: true })

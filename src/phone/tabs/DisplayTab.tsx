@@ -71,7 +71,7 @@ export function DisplayTab({ fleet, state }: { fleet: Fleet; state: FleetState }
   return (
     <>
       <Section label="Glasses display">
-        <Row label="Density" hint="Compact removes the gaps between messages.">
+        <Row label="Density" hint="Compact fits more: no gaps between messages, and one line for every thread in the list.">
           <Select title="Density" value={s.density} options={DENSITIES} onValueChange={density => void fleet.updateSettings({ density: density as Density })} />
         </Row>
         <Row label="Each swipe scrolls" hint="In threads and your own pages.">

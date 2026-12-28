@@ -33,8 +33,8 @@ import { projectFromWords } from './voiceIntent'
 import {
   age, alignRight, BAR_W, MARK, plainText, chatBar, chatLines, clock, FULL_W, LIST_ROWS, listLayers,
   listHeader, listStart, levelGlyph, markFor, rowsH, rowY, scrollbar, spinner, TEXT_W, THREAD_BODY_ROWS,
-  buildRows, orderThreads, CLOCK_W, formatClock, listDetail, loadedFor, PAGE_SIZE, TITLE_SIDE_W, titleBadge, SEP_KEY, groupKey, type GroupEntry, type ListEntry, type ListRow,
-  approvalView, choiceLayers, choiceStart, DONE_KEY, questionView, type AnswerView, AGENT_MARK,
+  buildRows, orderThreads, CLOCK_W, formatClock, rowText, listSpan, working, loadedFor, PAGE_SIZE, TITLE_SIDE_W, titleBadge, SEP_KEY, groupKey, type GroupEntry, type ListEntry, type ListRow,
+  approvalView, choiceLayers, choiceStart, DONE_KEY, questionView, type AnswerView,
 } from './screens'
 import { finishedThreads, freshWarnings, type FinishedHow, overBudget, snapshotOf, summarize, threadAlerts, type Alert, type SnapMap } from './alerts'
 import { accountKey, approvalDecisions, askKey, money, pageDots, pageWindow, taskKey, taskLines, todaySpend, usageAccounts, usageLines, type PageLine, type PageMachine } from './pages'
@@ -90,8 +90,6 @@ const AWAY_FOR_JUMP_MS = 30_000
 const JUMP_WINDOW_MS = 5_000
 /** A question that opened by itself ignores taps this long: one may have been meant for the screen before. */
 const TAP_GUARD_MS = 800
-/** Extra room in the thread title row for the count of other threads waiting on you. */
-const WAITING_W = 110
 /** Menu ids for switching page: MENU_PAGE + the page's index in PAGES. */
 const MENU_PAGE = 20
 const ROWS_TOTAL = 10
@@ -220,12 +218,6 @@ type Follow = ({ kind: 'thread'; key: string; messageId: ThreadMessage['id']; fr
 interface ReadItem { machine: Machine; text: string; label: string; follow?: Follow; origin?: string; reply?: { key: string; id: ThreadMessage['id'] } }
 
 type Spans = Map<ThreadMessage['id'], [number, number]>
-
-/** Chat lines as they are said: your own messages start with "You:", those between agents lose their mark. */
-function saidLines(lines: string[], spans: Spans): string[] {
-  const inReply = new Set([...spans.values()].flatMap(([start, count]) => Array.from({ length: count }, (_, i) => start + i)))
-  return lines.map((line, i) => (inReply.has(i) ? line : line.replace(/^> /, 'You: ').replace(new RegExp(`^${AGENT_MARK} `), '')))
-}
 
 /** Said after a reply when the thread stopped for a reason other than finishing. */
 const HOW_SPOKEN: Record<FinishedHow, string> = { done: '', asking: 'It is waiting for you.', failed: 'The run failed.' }
@@ -774,13 +766,14 @@ export class GlassesController {
   // --- list --------------------------------------------------------------------------------
 
   private rows(): ListRow[] {
-    const { listFields } = this.fleet.state.settings
+    const { listFields, density } = this.fleet.state.settings
     const several = this.fleet.state.machines.length > 1
     const { entries, headings, projectsFrom } = this.order
     // Under a project's heading, the project beside each title says nothing new.
     const headed = new Set(entries.slice(projectsFrom))
-    const detail = (t: PinnedThread) => listDetail(headed.has(t) ? listFields.filter(f => f !== 'project') : listFields, t, this.machineOf(t)?.glance(t.id), several)
-    return buildRows(entries, this.unread, Date.now(), detail, this.loaded, headings)
+    const oneLine = density === 'compact'
+    const text = (t: PinnedThread) => rowText(headed.has(t) ? listFields.filter(f => f !== 'project') : listFields, t, this.machineOf(t)?.glance(t.id), Date.now(), { several, oneLine })
+    return buildRows(entries, this.unread, Date.now(), text, this.loaded, headings, oneLine)
   }
 
   /** Tells each machine which threads the list is showing, so it can follow what they are doing. */
@@ -816,13 +809,14 @@ export class GlassesController {
     this.watchVisible()
     const rows = this.rows()
     const cursor = this.cursor(rows)
-    this.listTop = listStart(rows.length, cursor, this.listTop)
+    this.listTop = listStart(rows, cursor, this.listTop)
     // Scrolling up to the first thread under a heading brings the heading with it.
     if (this.listTop === cursor && rows[cursor - 1]?.key === SEP_KEY) this.listTop--
-    const { entries, headings } = this.order
-    const bar = scrollbar(entries.length + 1 + headings.size, this.listTop, LIST_ROWS)
+    const { entries } = this.order
+    const span = listSpan(rows, this.listTop, Math.max(0, entries.length - this.loaded))
+    const bar = scrollbar(span.total, span.start, LIST_ROWS)
     const width = FULL_W - (bar.thumb ? BAR_W + 4 : 0)
-    const { dim, bright } = listLayers(rows, cursor, this.listTop, width)
+    const { quiet, active, bright } = listLayers(rows, cursor, this.listTop, width)
     const machines = this.fleet.state.machines.map(m => ({ label: m.label, connected: m.link === 'live' }))
     const left = this.scope ? [machines.length > 1 ? this.fleet.machine(this.scope)?.record.label : '', listHeader(this.threads, machines).left].filter(Boolean).join('   ') : listHeader(this.threads, machines).left
     // The list has no status row: a notice (a discarded voice message, a failed send) or the voice-send
@@ -836,8 +830,9 @@ export class GlassesController {
     const head = this.headerBoxes(left, transient)
     return this.draw(`list:${bar.thumb ? 'bar' : 'nobar'}:${head.key}`, [
       ...head.boxes,
-      // Two layers at the same position: the selected row is bright, the rest dim.
-      { slot: 'body', x: 0, y: rowY(1), w: width, h: rowsH(LIST_ROWS), text: dim, brightness: 1 },
+      // Three layers at the same position: what works or waits on you stands out from the rest, and the selected row from both.
+      { slot: 'body', x: 0, y: rowY(1), w: width, h: rowsH(LIST_ROWS), text: quiet, brightness: 1 },
+      { slot: 'prompt', x: 0, y: rowY(1), w: width, h: rowsH(LIST_ROWS), text: active, brightness: DIM },
       { slot: 'selected', x: 0, y: rowY(1), w: width, h: rowsH(LIST_ROWS), text: bright, brightness: BRIGHT },
       ...(bar.thumb ? this.barBoxes(bar, rowY(1), rowsH(LIST_ROWS)) : []),
     ], listMenu(this.alertMenu(), this.undoMenu(), actions, this.pageMenu(), this.newPageMenu()), head.images)
@@ -1390,7 +1385,8 @@ export class GlassesController {
       const shown = Math.min((entries[at] as GroupEntry).group.threads.length, LIST_ROWS - 1)
       this.loaded = loadedFor(this.loaded, at + 1 + shown, entries.length)
       const rows = this.rows()
-      this.listTop = Math.max(this.listTop, this.cursor(rows) + shown + 1 - LIST_ROWS)
+      const cursor = this.cursor(rows)
+      this.listTop = Math.min(cursor, listStart(rows, Math.min(rows.length - 1, cursor + shown), this.listTop))
     }
     void this.renderList()
   }
@@ -1607,7 +1603,7 @@ export class GlassesController {
     }
     if (busy && this.current) {
       const step = currentStep(this.live)
-      const what = this.current.needsInput ? '★ waiting for you in T3' : `${spinner(this.tick)} ${step ? step.label : 'working…'}`
+      const what = this.current.needsInput ? '★ needs you: answer in T3' : `${spinner(this.tick)} ${[working(this.current.runStartedAt, Date.now()), step?.label].filter(Boolean).join(' · ')}`
       return { text: fitWidth(unseen + what, FULL_W), brightness: BRIGHT }
     }
     if (unseen) return { text: unseen.trim(), brightness: MID }
@@ -1651,11 +1647,11 @@ export class GlassesController {
     const lit = at >= 0 && at < view.lines.length
     const loading = !this.live.sequence && !this.live.messages.length
     const mark = markFor(thread.status, thread.needsInput, false)
-    const runMs = thread.runStartedAt ? Date.now() - Date.parse(thread.runStartedAt) : null
     // Other threads waiting on you stay counted at the top, beside this thread's own state.
     const waiting = this.waitingThreads().length
-    const sideW = TITLE_SIDE_W + (waiting ? WAITING_W : 0)
-    const badge = alignRight([waiting ? `${MARK.ask}${waiting} waiting` : '', titleBadge(mark, runMs)].filter(Boolean).join('  '), sideW - 6)
+    const badge = [waiting ? `${MARK.ask} ${waiting} ${waiting === 1 ? 'needs' : 'need'} you` : '', titleBadge(mark)].filter(Boolean).join('  ')
+    // Only as wide as its words, to leave the title the rest; in steps, so a small change does not redraw the page.
+    const sideW = Math.ceil((textWidth(badge) + SAFETY_PX + 10) / 24) * 24
     const time = this.clockBox()
     const edge = FULL_W - time.w
     const multi = this.fleet.state.machines.length > 1
@@ -1664,7 +1660,7 @@ export class GlassesController {
     const bar = chatBar(lines.length, rows, this.scroll.fromBottom)
     return this.draw(`thread:${keyOf(thread)}:${time.w}:${sideW}:${lit ? 'read' : ''}`, [
       { slot: 'head', x: 0, y: rowY(0), w: edge - sideW, h: rowsH(1), text: fitWidth(this.activeAlert()?.text ?? title, edge - sideW - 8), brightness: BRIGHT },
-      { slot: 'side', x: edge - sideW, y: rowY(0), w: sideW, h: rowsH(1), text: badge, brightness: waiting || mark === 'run' || mark === 'ask' ? BRIGHT : DIM },
+      { slot: 'side', x: edge - sideW, y: rowY(0), w: sideW, h: rowsH(1), text: alignRight(badge, sideW - 6), brightness: waiting || mark === 'run' || mark === 'ask' ? BRIGHT : DIM },
       ...time.boxes,
       // Chat sits between the title and the live line, so the newest activity is at the bottom, under the newest message.
       { slot: 'body', x: 0, y: rowY(1), w: TEXT_W, h: rowsH(rows), text: loading ? loadingText(this.loadProblem) : bottomAnchor(lit ? view.lines.map((l, i) => (i === at ? '' : l)) : view.lines, rows) || 'No messages yet.', brightness: lit ? DIM : MID },
@@ -2258,7 +2254,7 @@ export class GlassesController {
   /** The thread as words from line `start` on. Replies are read from their own text, so code can be skipped. */
   private speechFrom(start: number, lines: string[], spans: Spans): string {
     const parts: string[] = []
-    const said = saidLines(lines, spans)
+    const said = lines
     for (let i = start; i < lines.length; i++) {
       const [id, [first, count]] = [...spans].find(([, [at, n]]) => i >= at && i < at + n) ?? [null, [i, 1]]
       if (id === null) { parts.push(said[i]); continue }
@@ -2363,7 +2359,7 @@ export class GlassesController {
     const offset = this.followOffset()
     if (offset === null) return null
     const first = Math.max(0, span[0] + (f.from ?? 0))
-    const shown = f.from === undefined ? lines.slice(first, first + span[1]) : saidLines(lines, spans).slice(first)
+    const shown = f.from === undefined ? lines.slice(first, first + span[1]) : lines.slice(first)
     const line = first + this.lineOf(f, shown)(offset)
     const total = lines.length
     const top = followTop(line, Math.max(0, total - this.scroll.fromBottom - rows), rows, total)

@@ -39,8 +39,23 @@ describe('phone in demo mode', () => {
     fireEvent.click(await screen.findByText('Pick a charting library'))
     expect(handler).toHaveBeenCalledWith('demo', 'd7')
     expect((await screen.findByRole('status')).textContent).toContain('Opened')
-    fireEvent.click(screen.getByText(/Show \d+ more/))
-    expect(screen.getByText('Onboarding email copy')).toBeTruthy()
+    // Working and waiting threads have lists of their own, so it takes one more pinned thread to pass the limit.
+    await act(() => fleet.machine('demo')!.setPinned('o1', true))
+    fireEvent.click(await screen.findByText(/Show \d+ more/))
+    expect(screen.getByText('Spike: cache product pages at the edge')).toBeTruthy()
+    expect(screen.getByText('Show fewer')).toBeTruthy()
+  })
+
+  it('lists what needs you and what is working first, each thread once', async () => {
+    await open()
+    fireEvent.click(screen.getByText('Try the demo'))
+    await screen.findByText('Pick a charting library')
+    const headings = screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)
+    expect(headings.slice(0, 4)).toEqual(['Needs you', 'Working', 'Pinned', 'Other threads'])
+    expect(screen.getAllByText('Fix flaky checkout e2e test')).toHaveLength(1)
+    expect(screen.getByText('Fix flaky checkout e2e test').closest('section')!.textContent).toContain('Working')
+    // It can still be unpinned from there.
+    expect(screen.getByRole('button', { name: 'Unpin Fix flaky checkout e2e test' })).toBeTruthy()
   })
 
   it('lists the other threads by project when asked', async () => {

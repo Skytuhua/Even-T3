@@ -41,9 +41,9 @@ describe('the stack', () => {
     expect(read(ALL, { machines: [], threads: [] })[1]).toBe('Every machine is turned off.')
   })
   it('keeps counts and spend beside every card', () => {
-    expect(sideLines(input(), 0)).toEqual(['★ 2 waiting', '▶ 1 running', '$36.00 today'])
-    expect(sideLines(input(), 50)).toEqual(['★ 2 waiting', '▶ 1 running', '$36.00/50'])
-    expect(sideLines(input({ machines: [three[2]] }), 50)).toEqual(['★ 2 waiting', '▶ 1 running'])
+    expect(sideLines(input(), 0)).toEqual(['★ 2 need you', '▶ 1 working', '$36.00 today'])
+    expect(sideLines(input(), 50)).toEqual(['★ 2 need you', '▶ 1 working', '$36.00/50'])
+    expect(sideLines(input({ machines: [three[2]] }), 50)).toEqual(['★ 2 need you', '▶ 1 working'])
   })
   it('shows your place, centred, and nothing for one card', () => {
     expect(cardDots(5, 1, 8)).toMatch(/^\n *·\n●\n *·\n *·\n *·$/)
@@ -68,7 +68,7 @@ describe('cards', () => {
   })
   it('shows one machine: its threads, load, spend and next run', () => {
     expect(read('desk')).toEqual(['desk | Tailscale · $18.00 today', '★ Migrate billing | needs you', '▶ Fix flaky test · $ pnpm test | 3m', '', '', '', 'CPU ━─── 31% | RAM ━━── 58%', 'Next run: Nightly tests | in 4h 0m'])
-    expect(read('desk', { threads: [] })[1]).toBe('Nothing running.')
+    expect(read('desk', { threads: [] })[1]).toBe('Nothing is working right now.')
     expect(read('studio')[0]).toBe('Studio | offline')
   })
   it("shows each machine its own account's limit", () => {

@@ -93,7 +93,7 @@ describe('widget bridge', () => {
 
   it('says what a finished thread replied, when the phone wants a summary', async () => {
     await link({ detail: 'summary' })
-    await change('a', '1 running', { status: 'running', activityRunStatus: 'running' })
+    await change('a', '1 working', { status: 'running', activityRunStatus: 'running' })
     t3.bodies.a = { snapshotSequence: 5, projection: { messages: [{ id: 'm', role: 'assistant', text: 'The tests pass.', streaming: false, createdAt: NOW }], visibleTurnItems: [] } }
     await change('a', 'All quiet', { status: 'completed', activityRunStatus: 'completed' })
     await vi.waitFor(async () => expect(await poll()).toMatchObject({ title: 'Finished: Thread a', description: 'The tests pass.' }))
@@ -107,7 +107,7 @@ describe('widget bridge', () => {
     await vi.waitFor(() => { vi.advanceTimersByTime(30_000); expect(stalled).toBe(1) })
     vi.advanceTimersByTime(15_000)
     await vi.waitFor(async () => expect(await (await get(`/health?key=${KEY}`)).json()).toMatchObject({ machines: [{ online: false }] }))
-    await change('a', '1 running', { status: 'running', activityRunStatus: 'running' })
+    await change('a', '1 working', { status: 'running', activityRunStatus: 'running' })
     expect(await (await get(`/health?key=${KEY}`)).json()).toMatchObject({ machines: [{ online: true }] })
   })
 
