@@ -13,7 +13,7 @@ import { Dictation } from './voice/dictation'
 import { parsePairing, permissionsOf, type PairPermissions } from './t3/pairing'
 import { linkDetails, linkOrigins, linkProblem, linkWarning, pairClient, unsupportedText } from './t3/peerLinks'
 import { pairRoutes, routeName } from './t3/routes'
-import { sessionExpired, type Store } from './t3/session'
+import { sessionExpired, type Session, type Store } from './t3/session'
 import type { PinnedThread } from './t3/types'
 import { NOTIFY_PREFS_STORAGE, WIDGET_KEY_STORAGE } from './bridge/widget'
 
@@ -74,6 +74,20 @@ export interface FleetState {
   notice: string | null
 }
 
+/** Saved data can be cut short or come from another version. One bad entry must not cost the others. */
+function isSession(raw: unknown): raw is Session {
+  const s = raw as Partial<Session> | null
+  return !!s && typeof s.accessToken === 'string' && typeof s.scope === 'string' && typeof s.expiresAt === 'number'
+    && typeof s.origin === 'string' && isAddress(s.origin)
+}
+function isAddress(origin: string) {
+  try { return /^https?:$/.test(new URL(origin).protocol) } catch { return false }
+}
+function isRecord(raw: unknown): raw is MachineRecord {
+  const r = raw as Partial<MachineRecord> | null
+  return !!r && typeof r.id === 'string' && typeof r.label === 'string' && isSession(r.session)
+}
+
 type Listener = (state: FleetState) => void
 /** The glasses screen, if one is connected. Returns false when it is busy (recording, sending). */
 export type OpenHandler = (machineId: string, threadId: string) => boolean | Promise<boolean>
@@ -120,6 +134,12 @@ export class Fleet {
     return (await this.openHandler(machineId, threadId)) ? 'ok' : 'busy'
   }
 
+  /** The message at the top of the phone page, which stays until it is closed. */
+  setNotice(notice: string | null) {
+    this.state = { ...this.state, notice }
+    this.recompute(true)
+  }
+
   machine(id: string | null | undefined): Machine | undefined {
     return id ? this.machines.get(id) : undefined
   }
@@ -133,9 +153,15 @@ export class Fleet {
     await this.dictation.init()
     void this.syncNotifyPrefs(settings)
     let records: MachineRecord[]
-    try { records = JSON.parse((await this.store.get(MACHINES_KEY)) ?? '[]') } catch { records = [] }
+    let damaged = 0
+    try {
+      const raw: unknown = JSON.parse((await this.store.get(MACHINES_KEY)) ?? '[]')
+      const list = Array.isArray(raw) ? raw : []
+      records = list.filter(isRecord)
+      damaged = list.length - records.length
+    } catch { records = [] }
     for (const record of records) {
-      if (record.alternate && sessionExpired(record.alternate)) delete record.alternate
+      if (record.alternate && (!isSession(record.alternate) || sessionExpired(record.alternate))) delete record.alternate
       if (record.alternate && sessionExpired(record.session)) {
         record.session = record.alternate
         delete record.alternate
@@ -144,7 +170,11 @@ export class Fleet {
     const expired = records.filter(r => sessionExpired(r.session))
     records = records.filter(r => !sessionExpired(r.session))
     const defaultMachineId = await this.store.get(DEFAULT_KEY)
-    this.state = { ...this.state, settings, defaultMachineId, notice: expired.length ? `${expired.map(r => r.label).join(', ')}: session expired. Pair again.` : null }
+    const notice = [
+      expired.length ? `${expired.map(r => r.label).join(', ')}: session expired. Pair again.` : '',
+      damaged ? 'A saved computer could not be read. Pair it again.' : '',
+    ].filter(Boolean).join('\n') || null
+    this.state = { ...this.state, settings, defaultMachineId, notice }
     for (const record of records) {
       if (record.off) this.offRecords.set(record.id, record)
       else this.attach(record)
@@ -371,7 +401,11 @@ export class Fleet {
         ...(commands.includes(null) ? [`Find any remaining “${CLIENT_NAME}” sessions and run t3 auth session revoke <session-id> for each.`] : []),
       ].join('\n') }
     }
-    if (id === DEMO_ID) await this.store.remove(DEMO_KEY)
+    if (id === DEMO_ID) {
+      await this.store.remove(DEMO_KEY)
+      // Its pages show sample threads, so they go too.
+      for (const page of this.state.settings.threadPages.filter(p => p.machineId === DEMO_ID)) await this.removePage(page.id)
+    }
     this.machines.get(id)?.stop()
     this.machines.delete(id)
     this.offRecords.delete(id)

@@ -27,7 +27,7 @@ Start here: on the phone, open **Machines**, tap the computer and choose **Test 
 
 - Ends in `.ts.net`: turn on Tailscale on the phone and the computer.
 - Ends in `.t3coderelay.com`: check that the computer is awake with T3 Connect on. `t3 connect status` on the computer tells you more.
-- Anything else, such as `192.168…` or `localhost`: Even Hub does not allow it. Make a link for the Tailscale or T3 Connect address.
+- Anything else, such as `192.168…` or `localhost`: Even Hub does not allow it. In T3, under **Settings → Sharing & access**, turn on T3 Connect or Tailscale HTTPS, then make a link for that address.
 
 **“No pairing link in there.”** Copy the whole link from T3, with the part after `#`.
 
@@ -37,13 +37,15 @@ Start here: on the phone, open **Machines**, tap the computer and choose **Test 
 
 **“… rejected this device” or “session expired”.** The pairing ended. That happens when you revoke it, when the app has not reached the computer for 30 days, or after 30 days with a T3 older than 0.1.18. Make a new link.
 
+**“A saved computer could not be read.”** The phone lost part of what it had saved. Your other computers still work. Connect the missing one again with a new link.
+
 **The same computer shows twice.** The two addresses lead to two T3 installations with their own data. Remove the one you don't want.
 
 **“Find my other computers” finds nothing.** The other computers must be linked to this one in T3. To add one, that link needs full access. [All the reasons](../REFERENCE.md#linked-machines).
 
 ## Threads
 
-**A thread is missing.** Settled and snoozed threads are hidden. So are threads on a computer that is switched off under **Machines**.
+**A thread is missing.** Settled and snoozed threads are hidden. So are threads on a computer that is switched off under **Machines**. If all of them are off, the phone says so.
 
 **A thread stopped updating.** Run **Test connection**. If all four steps pass, close the app and open it again.
 

@@ -12,7 +12,7 @@ import {
 import { chooseSpeech, isInstalled, type SpeechCatalog } from '../../t3/readAloud'
 import { useSpeaker } from '../SoundBar'
 import { LiveVoice } from './LiveVoice'
-import { GrowingTextarea, ResetButton, Row, Section, Select, ToggleRow } from '../ui'
+import { GrowingTextarea, ResetButton, Row, Section, Select, ToggleRow, useDraft } from '../ui'
 
 const SAMPLE = 'This is how replies from your T3 threads will sound.'
 
@@ -121,17 +121,10 @@ function ReadAloud({ fleet, state }: { fleet: Fleet; state: FleetState }) {
   )
 }
 
-/** The canned replies offered in the thread menu on the glasses. Saved a moment after you stop typing. */
+/** The canned replies offered in the thread menu on the glasses. An empty line stays here while you type, and is left out when saving. */
 function QuickReplies({ fleet, saved }: { fleet: Fleet; saved: string[] }) {
-  const [items, setItems] = useState(saved)
-  useEffect(() => setItems(saved), [saved])
-  useEffect(() => {
-    const cleaned = items.map(i => i.trim()).filter(Boolean)
-    if (cleaned.join('\u0000') === saved.join('\u0000')) return
-    const timer = setTimeout(() => void fleet.updateSettings({ quickReplies: cleaned }), 600)
-    return () => clearTimeout(timer)
-  }, [fleet, items, saved])
-  const change = (at: number, text: string) => setItems(list => list.map((x, i) => (i === at ? text : x)))
+  const [items, setItems] = useDraft(saved, list => fleet.updateSettings({ quickReplies: list.map(i => i.trim()).filter(Boolean) }))
+  const change = (at: number, text: string) => setItems(items.map((x, i) => (i === at ? text : x)))
   return (
     <Section
       label="Quick replies"
@@ -141,11 +134,11 @@ function QuickReplies({ fleet, saved }: { fleet: Fleet; saved: string[] }) {
       {items.map((text, i) => (
         <div key={i} className="bg-surface px-4 py-2 flex items-center gap-3">
           <Input value={text} maxLength={MAX_QUICK_REPLY} onChange={e => change(i, e.target.value)} aria-label={`Quick reply ${i + 1}`} className="min-w-0 flex-1" />
-          <Button size="sm" variant="ghost" onClick={() => setItems(list => list.filter((_, j) => j !== i))}>Remove</Button>
+          <Button size="sm" variant="ghost" onClick={() => setItems(items.filter((_, j) => j !== i))}>Remove</Button>
         </div>
       ))}
       {items.length < MAX_QUICK_REPLIES && (
-        <div className="bg-surface px-4 py-2 flex justify-end"><Button size="sm" variant="secondary" onClick={() => setItems(list => [...list, ''])}>Add a reply</Button></div>
+        <div className="bg-surface px-4 py-2 flex justify-end"><Button size="sm" variant="secondary" onClick={() => setItems([...items, ''])}>Add a reply</Button></div>
       )}
     </Section>
   )
@@ -155,21 +148,8 @@ function QuickReplies({ fleet, saved }: { fleet: Fleet; saved: string[] }) {
 export function VoiceTab({ fleet, state }: { fleet: Fleet; state: FleetState }) {
   const s = state.settings
 
-  const [voice, setVoice] = useState(s.voicePrompt)
-  useEffect(() => setVoice(s.voicePrompt), [s.voicePrompt])
-  useEffect(() => {
-    if (voice === s.voicePrompt) return
-    const timer = setTimeout(() => void fleet.updateSettings({ voicePrompt: voice }), 500)
-    return () => clearTimeout(timer)
-  }, [fleet, voice, s.voicePrompt])
-
-  const [note, setNote] = useState(s.voiceNote)
-  useEffect(() => setNote(s.voiceNote), [s.voiceNote])
-  useEffect(() => {
-    if (note === s.voiceNote) return
-    const timer = setTimeout(() => void fleet.updateSettings({ voiceNote: note }), 500)
-    return () => clearTimeout(timer)
-  }, [fleet, note, s.voiceNote])
+  const [voice, setVoice] = useDraft(s.voicePrompt, voicePrompt => fleet.updateSettings({ voicePrompt }))
+  const [note, setNote] = useDraft(s.voiceNote, voiceNote => fleet.updateSettings({ voiceNote }))
   const fit = REPLY_FIT[s.density]
 
 
@@ -223,7 +203,7 @@ export function VoiceTab({ fleet, state }: { fleet: Fleet; state: FleetState }) 
       <Section
         label="Sent with a voice recording"
         action={voice !== DEFAULT_SETTINGS.voicePrompt && <ResetButton onClick={() => setVoice(DEFAULT_SETTINGS.voicePrompt)} />}
-        note="Only used when the agent gets the recording. The text above is added after it."
+        note="Only used when the agent gets the recording. The text above is added after it. Leave it empty to use the default."
       >
         <div className="bg-surface p-3">
           <GrowingTextarea value={voice} onChange={e => setVoice(e.target.value)} rows={4} spellCheck={false} aria-label="Instructions sent with voice messages" />

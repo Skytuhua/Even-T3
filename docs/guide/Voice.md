@@ -36,7 +36,7 @@ Never paste the key into a chat or an issue.
 | Setting | What it does |
 | --- | --- |
 | **Show words while I speak** | Off: nothing is sent to Deepgram. The key is kept. |
-| **I speak** | The language you talk in. Pick one. It is used for T3's own transcription too. |
+| **I speak** | The language you talk in. Pick one. It is used for T3's own transcription too, so set it even without a Deepgram key. |
 | **Test** | Tries the saved key again. |
 | **Remove** | Deletes the key from the phone. To cancel it completely, delete it at Deepgram as well. |
 | **Transcribe on my T3 machine** | Lets T3 write down your words when Deepgram can't. |

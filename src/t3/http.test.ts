@@ -53,7 +53,7 @@ describe('findServer', () => {
   it('says which address to use instead of a home-network one', async () => {
     const net = { fetch: async () => { throw new TypeError('Failed to fetch') } } as unknown as Net
     for (const origin of ['http://localhost:3773', 'http://192.168.1.20:3773', 'http://desk.local', 'http://[::1]:3773']) {
-      await expect(findServer(net, origin)).rejects.toThrow(/Use a link for its Tailscale or T3 Connect address/)
+      await expect(findServer(net, origin)).rejects.toThrow(/turn on T3 Connect or Tailscale HTTPS/)
     }
     await expect(findServer(net, 'https://box.example')).rejects.toThrow(/Check the address and that T3 is running/)
   })

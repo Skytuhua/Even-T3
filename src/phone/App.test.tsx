@@ -100,6 +100,30 @@ describe('phone in demo mode', () => {
     expect(getSwitch().getAttribute('aria-checked')).toBe(String(!initial))
   })
 
+  it('takes the pages of the demo away with it', async () => {
+    const fleet = await open()
+    fireEvent.click(screen.getByText('Try the demo'))
+    await screen.findByText('Pick a charting library')
+    expect(fleet.state.settings.threadPages).toHaveLength(1)
+    await act(() => fleet.remove('demo'))
+    expect(fleet.state.settings.threadPages).toEqual([])
+    expect(fleet.state.settings.pages).toEqual(['pinned', 'dashboard', 'usage', 'tasks'])
+  })
+
+  it('tells a new user what the app does and what to turn on first', async () => {
+    await open()
+    expect(screen.getByText(/See and answer your T3 Code threads on your glasses/)).toBeTruthy()
+    expect(screen.getByText(/Turn on T3 Connect there/)).toBeTruthy()
+  })
+
+  it('says where the threads went when every computer is off', async () => {
+    const session = { origin: 'https://desk.example.ts.net', accessToken: 't', expiresAt: Date.now() + 86_400_000, scope: 'orchestration:read' }
+    localStorage.setItem('t3g2.machines', JSON.stringify([{ id: 'desk', label: 'desk', off: true, session }]))
+    await open()
+    expect(screen.getByText(/Your computers are turned off/)).toBeTruthy()
+    expect(screen.queryByText(/Pin a thread below/)).toBeNull()
+  })
+
   it('pins and unpins a thread, and says why it could not', async () => {
     const fleet = await open()
     fireEvent.click(screen.getByText('Try the demo'))

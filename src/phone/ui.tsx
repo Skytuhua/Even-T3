@@ -16,7 +16,41 @@ import type { PinnedThread } from '../t3/types'
 export const UPSTREAM_URL = ['https', 'github.com/astorrer/threadlens'].join(':' + '//')
 export const GUIDE_URL = ['https', 'github.com/Skytuhua/Even-T3/tree/main/docs/guide'].join(':' + '//')
 
-/** The Even app's switch: a rounded rectangle with a square knob. */
+/**
+ * What is typed in a field. It is saved a moment after typing stops, and at once when you leave the
+ * page or the app. The field keeps its own text, so a slow save never puts older text back.
+ */
+export function useDraft<T>(saved: T, save: (value: T) => unknown): [T, (value: T) => void] {
+  const [draft, setDraft] = useState(saved)
+  const latest = useRef(save)
+  useEffect(() => { latest.current = save })
+  const waiting = useRef<{ value: T; timer: ReturnType<typeof setTimeout> } | null>(null)
+  const flush = useCallback(() => {
+    if (!waiting.current) return
+    const { value, timer } = waiting.current
+    clearTimeout(timer)
+    waiting.current = null
+    void latest.current(value)
+  }, [])
+  useEffect(() => {
+    const onHide = () => { if (document.visibilityState === 'hidden') flush() }
+    document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('pagehide', flush)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [flush])
+  const change = (value: T) => {
+    setDraft(value)
+    clearTimeout(waiting.current?.timer)
+    waiting.current = { value, timer: setTimeout(flush, 600) }
+  }
+  return [draft, change]
+}
+
+/** The Even app's switch: a rounded rectangle with a square knob, that takes taps from a finger's width around it. */
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (on: boolean) => void; label: string }) {
   return (
     <button
@@ -25,21 +59,47 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-[4px] transition-colors duration-200 ${checked ? 'bg-accent' : 'bg-switch-off'}`}
+      className={`relative h-5 w-9 shrink-0 cursor-pointer rounded-[4px] transition-colors duration-200 before:absolute before:-inset-x-1 before:-inset-y-3 ${checked ? 'bg-accent' : 'bg-switch-off'}`}
     >
       <span className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-[2px] bg-knob transition-transform duration-200 ${checked ? 'translate-x-4' : ''}`} />
     </button>
   )
 }
 
-/** Something that rises from the bottom of the screen over the rest. */
+/** Closes the sheet on screen, if there is one. */
+let closeSheet: (() => void) | null = null
+/** For the phone's back gesture: it closes an open sheet instead of leaving the page. Says whether there was one. */
+export function closeOpenSheet(): boolean {
+  const close = closeSheet
+  close?.()
+  return !!close
+}
+
+/** Something that rises from the bottom of the screen over the rest, which waits until it is closed. */
 function Sheet({ title, role, onClose, children }: { title: string; role: 'dialog' | 'alertdialog'; onClose: () => void; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null)
   useEffect(() => {
+    const opener = document.activeElement
+    const page = document.documentElement
+    const behind = [...document.body.children].filter(el => !el.contains(panel.current) && !el.hasAttribute('inert'))
+    const { overflow } = page.style
+    for (const el of behind) el.setAttribute('inert', '')
+    page.style.overflow = 'hidden'
     panel.current?.focus()
+    return () => {
+      for (const el of behind) el.removeAttribute('inert')
+      page.style.overflow = overflow
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
+    }
+  }, [])
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
+    closeSheet = onClose
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      if (closeSheet === onClose) closeSheet = null
+    }
   }, [onClose])
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center">
@@ -59,10 +119,11 @@ export interface Option { value: string; label: string }
 export function Select({ title, value, options, onValueChange, placeholder, disabled }: { title: string; value: string; options: Option[]; onValueChange: (value: string) => void; placeholder?: string; disabled?: boolean }) {
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
+  const current = options.find(o => o.value === value)?.label ?? placeholder
   return (
     <>
-      <button type="button" disabled={disabled} aria-haspopup="dialog" onClick={() => setOpen(true)} className="-my-2 -mr-1.5 flex min-w-0 cursor-pointer items-center gap-1 py-2 text-[15px] tracking-[-0.15px] text-text-dim disabled:opacity-50">
-        <span className="truncate">{options.find(o => o.value === value)?.label ?? placeholder}</span>
+      <button type="button" disabled={disabled} aria-haspopup="dialog" aria-label={current ? `${title}: ${current}` : title} onClick={() => setOpen(true)} className="-my-2.5 -mr-1.5 flex min-h-11 min-w-11 cursor-pointer items-center justify-end gap-1 text-[15px] tracking-[-0.15px] text-text-dim disabled:opacity-50">
+        <span className="line-clamp-2 min-w-0 text-right break-words">{current}</span>
         <IcGuideChevronSmallDrillIn width={24} height={24} className="shrink-0 text-text" />
       </button>
       {open && (
@@ -97,7 +158,7 @@ export function Section({ label, children, action, note }: { label: string; chil
 
 /** A quiet text button at the right end of a section's label. */
 export function ResetButton({ onClick }: { onClick: () => void }) {
-  return <button type="button" onClick={onClick} className="-my-2 cursor-pointer py-2 text-[13px] text-text underline">Reset to default</button>
+  return <button type="button" onClick={onClick} className="-my-3 min-h-11 cursor-pointer text-[13px] text-text underline">Reset to default</button>
 }
 
 /** Asks before something that cannot be undone. Even's sheets rise from the bottom of the screen. */
@@ -115,20 +176,23 @@ export function ConfirmSheet({ title, text, confirm, onConfirm, onClose }: { tit
 
 /** A settings row: label and explanation on the left, control on the right, like the Even app. */
 export function Row({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
+  return <div className={ROW}><RowText label={label} hint={hint} /><div className="flex min-w-0 justify-end">{children}</div></div>
+}
+
+const ROW = 'flex items-center justify-between gap-4 bg-surface p-4'
+
+function RowText({ label, hint }: { label: string; hint?: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 bg-surface p-4">
-      <div className="min-w-[40%] flex-1">
-        <span className="block text-[15px] tracking-[-0.15px]">{label}</span>
-        {hint && <p className="mt-1 mb-0 text-[13px] text-text-dim">{hint}</p>}
-      </div>
-      <div className="flex min-w-0 justify-end">{children}</div>
-    </div>
+    <span className="min-w-[40%] flex-1">
+      <span className="block text-[15px] tracking-[-0.15px]">{label}</span>
+      {hint && <span className="mt-1 block text-[13px] text-text-dim">{hint}</span>}
+    </span>
   )
 }
 
-/** A toggle with its label and explanation. */
+/** A toggle with its label and explanation. A tap anywhere on the row switches it. */
 export function ToggleRow({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (on: boolean) => void }) {
-  return <Row label={label} hint={hint}><Toggle checked={checked} onChange={onChange} label={label} /></Row>
+  return <label className={`${ROW} cursor-pointer`}><RowText label={label} hint={hint} /><Toggle checked={checked} onChange={onChange} label={label} /></label>
 }
 
 /** Re-renders every second while something on screen is counting. */
@@ -164,7 +228,7 @@ export function ThreadRow({ thread, doing, multi, pinned, onOpen, onPin }: { thr
       <button type="button" onClick={onOpen} className={`flex min-w-0 flex-1 cursor-pointer items-center gap-4 py-4 pl-4 text-left ${onPin ? '' : 'pr-4'}`}>
         <span className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] text-[15px] ${mark === 'ask' ? 'bg-accent-warning text-on-warning' : live ? 'text-text' : 'text-text-dim'}`} aria-hidden>{MARK[mark]}</span>
         <span className="min-w-0 flex-1">
-          <span className={`text-[15px] tracking-[-0.15px] ${live ? 'line-clamp-2' : 'block truncate'}`}>{thread.title}</span>
+          <span className="line-clamp-2 text-[15px] tracking-[-0.15px] break-words">{thread.title}</span>
           <span className={`mt-1 text-[13px] text-text-dim ${live ? 'line-clamp-3 break-words' : 'block truncate'}`}>{[(live && doing) || MARK_LABEL[mark], multi ? thread.machineLabel : '', thread.project || 'No project'].filter(Boolean).join(' · ')}</span>
         </span>
         <span className={`shrink-0 text-[13px] tabular-nums ${live ? 'text-text' : 'text-text-dim'}`}>{trailing}</span>
@@ -230,26 +294,44 @@ async function copyText(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true } catch { return false }
 }
 
+/** A message that stays until you close it. Commands in it can be copied. */
+export function Notice({ text, onClose }: { text: string; onClose: () => void }) {
+  const commands = text.split('\n').filter(line => line.startsWith('t3 '))
+  const [copied, setCopied] = useState(false)
+  return (
+    <div role="status" className="mt-2 mb-3 rounded-[6px] bg-accent-warning px-4 pt-3 text-[13px] text-on-warning">
+      <p className="m-0 whitespace-pre-line break-words select-text">{text}</p>
+      <div className="flex justify-end gap-6">
+        {commands.length > 0 && <button type="button" onClick={() => void copyText(commands.join('\n')).then(setCopied)} className={NOTICE_BUTTON}>{copied ? 'Copied' : 'Copy'}</button>}
+        <button type="button" onClick={onClose} className={NOTICE_BUTTON}>Close</button>
+      </div>
+    </div>
+  )
+}
+
+const NOTICE_BUTTON = 'min-h-11 min-w-11 cursor-pointer text-[15px] tracking-[-0.15px] text-on-warning underline'
+
 /** What a pairing may do on the machine. `simple` leaves out what the form shows by itself. */
 export function Permissions({ value: permissions, onChange, simple }: { value: PairPermissions; onChange: (p: PairPermissions) => void; simple?: boolean }) {
   return (
     <details className="group text-[13px]">
-      <summary className="flex cursor-pointer list-none items-center justify-between py-1 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between [&::-webkit-details-marker]:hidden">
         <span>Pairing permissions · {permissions.readOnly ? 'Read only' : 'Read and operate'}{permissions.files ? ', with images' : ''}{permissions.diagnostics || permissions.providers || (permissions.linked && !simple) ? ' + extras' : ''}</span>
         <IcGuideChevronSmallDrillDown width={24} height={24} className="shrink-0 group-open:rotate-180" />
       </summary>
       <div className="-mx-4">
-      <Row label="Read only"><Toggle label="Read only" checked={!!permissions.readOnly} onChange={readOnly => onChange({ ...permissions, readOnly, providers: false })} /></Row>
-      <Row label="Show image files" hint="Opens the pictures replies and tools point at. T3 has no permission for pictures alone (filesystem:read), so it covers every file that computer’s T3 can read. This app only opens pictures."><Toggle label="Show image files" checked={!!permissions.files} onChange={files => onChange({ ...permissions, files })} /></Row>
-      <Row label="Usage and diagnostics"><Toggle label="Usage and diagnostics" checked={!!permissions.diagnostics} onChange={diagnostics => onChange({ ...permissions, diagnostics })} /></Row>
-      {!permissions.readOnly && <Row label="Manage providers" hint="Allows spending reset credits"><Toggle label="Manage providers" checked={!!permissions.providers} onChange={providers => onChange({ ...permissions, providers })} /></Row>}
-      {!simple && <Row label="Linked machines" hint="Lets this phone pair the machines linked to this one in T3, and see each link’s access and status. T3 asks for access:read and access:write, which can also manage this machine’s pairings and sessions."><Toggle label="Linked machines" checked={!!permissions.linked} onChange={linked => onChange({ ...permissions, linked })} /></Row>}
+      <ToggleRow label="Read only" checked={!!permissions.readOnly} onChange={readOnly => onChange({ ...permissions, readOnly, providers: false })} />
+      <ToggleRow label="Show image files" hint="Opens the pictures replies and tools point at. T3 has no permission for pictures alone (filesystem:read), so it covers every file that computer’s T3 can read. This app only opens pictures." checked={!!permissions.files} onChange={files => onChange({ ...permissions, files })} />
+      <ToggleRow label="Usage and diagnostics" checked={!!permissions.diagnostics} onChange={diagnostics => onChange({ ...permissions, diagnostics })} />
+      {!permissions.readOnly && <ToggleRow label="Manage providers" hint="Allows spending reset credits" checked={!!permissions.providers} onChange={providers => onChange({ ...permissions, providers })} />}
+      {!simple && <ToggleRow label="Linked machines" hint="Lets this phone pair the machines linked to this one in T3, and see each link’s access and status. T3 asks for access:read and access:write, which can also manage this machine’s pairings and sessions." checked={!!permissions.linked} onChange={linked => onChange({ ...permissions, linked })} />}
       </div>
     </details>
   )
 }
 
-export function PairForm({ fleet, origin, label, initial }: { fleet: Fleet; origin?: string; label?: string; initial?: PairPermissions }) {
+/** `onPaired` gets the name of the computer that was connected. */
+export function PairForm({ fleet, origin, label, initial, onPaired }: { fleet: Fleet; origin?: string; label?: string; initial?: PairPermissions; onPaired: (name: string) => void }) {
   const [host, setHost] = useState(origin ?? DEFAULT_SERVER)
   const [code, setCode] = useState('')
   const [permissions, setPermissions] = useState<PairPermissions>(initial ?? DEFAULT_PERMISSIONS)
@@ -260,10 +342,11 @@ export function PairForm({ fleet, origin, label, initial }: { fleet: Fleet; orig
     setBusy(true)
     setError('')
     try {
-      await fleet.pair(host, code, permissions)
+      const name = await fleet.pair(host, code, permissions)
       setPermissions(initial ?? DEFAULT_PERMISSIONS)
       if (!origin) setHost('')
       setCode('')
+      onPaired(name)
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not connect.')
     } finally {
@@ -287,9 +370,9 @@ export function PairForm({ fleet, origin, label, initial }: { fleet: Fleet; orig
       )}
       <div className="flex gap-2">
         <Input className="flex-1" value={code} onChange={e => setCode(e.target.value)} placeholder="Pairing code" autoCapitalize="off" spellCheck={false} aria-label="Pairing code" />
-        <Button type="submit" size="sm" disabled={busy}>{busy ? 'Connecting…' : 'Connect'}</Button>
+        <Button type="submit" size="sm" className="h-11" disabled={busy}>{busy ? 'Connecting…' : 'Connect'}</Button>
       </div>
-      {error && <p className="text-[13px] text-negative">{error}</p>}
+      {error && <p role="alert" className="text-[13px] text-negative">{error}</p>}
     </form>
   )
 }

@@ -75,6 +75,11 @@ export function ThreadsTab({ fleet, state, onToast }: { fleet: Fleet; state: Fle
       ? byProject(others).map(g => ({ title: g.project || NO_PROJECT, threads: g.threads }))
       : others.length || !grouped.length ? [{ title: 'Other threads', threads: others }] : []),
   ]
+  if (!state.machines.length) return (
+    <Section label="Threads">
+      <div className="bg-surface px-4 py-4 text-[15px] text-text-dim">Your computers are turned off here, so their threads are hidden. To see them, open Machines, tap a computer and turn on Use this machine.</div>
+    </Section>
+  )
   return (
     <>
       {lists.map((list, i) => (

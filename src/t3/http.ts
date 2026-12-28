@@ -125,7 +125,7 @@ function unreachable(origin: string) {
   if (host.endsWith('.ts.net')) return `Can't reach ${host}. Check that Tailscale is on, on this phone and the machine.`
   if (host.endsWith('.t3coderelay.com')) return `Can't reach ${host}. Check that the machine is awake with T3 Connect on.`
   // Even Hub lets an app reach only the addresses it lists, and no home-network one is among them.
-  if (/^(localhost|[\d.:[\]]+|[^.]+|.*\.(local|lan|home))(:\d+)?$/i.test(host)) return `Can't reach ${host}: that address works only on the same computer or network. Use a link for its Tailscale or T3 Connect address.`
+  if (/^(localhost|[\d.:[\]]+|[^.]+|.*\.(local|lan|home))(:\d+)?$/i.test(host)) return `Can't reach ${host}: that address works only on the same computer or network. In T3, under Settings → Sharing & access, turn on T3 Connect or Tailscale HTTPS, then make a link for that address.`
   return `Can't reach ${host}. Check the address and that T3 is running.`
 }
 

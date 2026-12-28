@@ -130,7 +130,7 @@ Pairing by hand works as before.
 
 ### Removing a machine
 
-Tap the machine, then **Remove**, to close connections and forget both local tokens. T3 [prevents a session from revoking itself](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/auth/EnvironmentAuth.ts). Run the displayed commands on the host to finish revocation. For older pairings without a saved session ID, use `t3 auth session list` to identify the “T3 Code for glasses” sessions, then `t3 auth session revoke <session-id>` for each. Turning a machine off keeps it paired.
+Tap the machine, then **Remove**, to close connections and forget both local tokens. T3 [prevents a session from revoking itself](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/auth/EnvironmentAuth.ts). Run the displayed commands on the host to finish revocation: **Copy** copies them, and the note stays until you tap **Close**. For older pairings without a saved session ID, use `t3 auth session list` to identify the “T3 Code for glasses” sessions, then `t3 auth session revoke <session-id>` for each. Turning a machine off keeps it paired.
 
 ### Voice
 

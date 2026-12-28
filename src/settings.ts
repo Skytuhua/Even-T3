@@ -142,7 +142,7 @@ export const AUTO_READ_SCOPES: Array<{ value: AutoReadScope; label: string }> = 
 ]
 
 export const READ_ALOUD_PROVIDERS: Array<{ value: ReadAloudProvider; label: string }> = [
-  { value: 'local', label: 'Local model (on the T3 machine)' },
+  { value: 'local', label: 'Local model' },
   { value: 'openrouter', label: 'OpenRouter' },
   { value: 'elevenlabs', label: 'ElevenLabs' },
   { value: 'xai', label: 'Grok TTS' },
