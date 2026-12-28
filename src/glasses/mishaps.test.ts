@@ -49,6 +49,25 @@ async function bounce(g: Glasses) {
   await g.wait(1500)
 }
 
+it('never sends the glasses more text than they take, however thin its letters', async () => {
+  const g = await glasses()
+  // The thinnest letter there is, at three bytes each: a full screen of it is more than one text may have.
+  await change(g, 'd1', {}, { messages: [{ id: 'm', role: 'assistant', text: '‘'.repeat(4000), createdAt: '2026-12-22T09:59:00Z' }] })
+  const bytes = () => new TextEncoder().encode(g.text('body')).length
+  await g.open('Fix flaky')
+  await g.wait(3000)
+  expect(bytes()).toBeGreaterThan(1500)
+  expect(bytes()).toBeLessThanOrEqual(1999)
+  // Another menu means drawing the page again with all of it, and a new page may have half as much. The rest follows.
+  expect(g.menu()).toContain('Unpin thread')
+  await change(g, 'd1', { pinnedAt: null })
+  await g.wait(1000)
+  expect(g.menu()).toContain('Pin thread')
+  expect(g.flaws()).toEqual([])
+  await g.wait(3000)
+  expect(bytes()).toBeGreaterThan(1500)
+})
+
 describe('a tap that turns out to open the menu', () => {
   /** The dashboard with one approval waiting, after the first of the two taps that allow it. */
   async function halfAllowed() {

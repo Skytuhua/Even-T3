@@ -28,7 +28,7 @@ export function fillIn(listing, shots) {
 </style>
 <h1>Even Hub listing</h1>
 <p>Copy each field into the portal. The images are in this folder: drag them in from there, in this order.</p>
-<section><header><h2>Package</h2></header><pre>t3-code-glasses.ehpk</pre></section>
+<section><header><h2>Package</h2></header><pre>t3-remote.ehpk</pre></section>
 ${text}
 <h2>Icon and background</h2><div class="images">${image('icon.png', '24 × 24, transparent').replace('<img', '<img class="icon"')}${image('cover.png', '576 × 288, greyscale')}</div>
 <h2>Screenshots</h2><p>576 × 288 with a transparent background. The green behind them is only this page's.</p>

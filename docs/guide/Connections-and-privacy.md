@@ -41,7 +41,7 @@ Under **Machines**, tap the computer and turn off **Use this machine**. Its thre
 
 **You lost the phone, or the command is gone**
 
-In T3 on each computer, open **Settings → Sharing & access** and revoke **T3 Code for glasses** there. In a terminal, use:
+In T3 on each computer, open **Settings → Sharing & access** and revoke **T3 Remote for glasses** there. In a terminal, use:
 
 ```sh
 t3 auth session list

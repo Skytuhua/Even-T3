@@ -6,6 +6,7 @@
  * runs, and draws each field into the container of the same name. The endpoint is fixed at build
  * time; the key comes from the phone page (saved under WIDGET_KEY_STORAGE).
  */
+import { APP_NAME } from '../name'
 
 export const WIDGET_KEY_STORAGE = 't3g2.widgetKey'
 /** The glasses pop-up choices, as JSON, sent to the bridge with each widget request. */
@@ -42,17 +43,17 @@ export const FIELD_SIZE: Record<WidgetField, { width: number; lines: number }> =
 
 /** What shows before the first refresh, and when the key is missing or wrong. */
 export const DEFAULT_DATA: WidgetData = {
-  status: 'T3 Code',
+  status: APP_NAME,
   urgent: 'Set the widget key on the phone (Display).',
   spend: '',
   limits: '',
-  summary: 'T3 Code',
+  summary: APP_NAME,
   threads: 'Set the widget key on the phone (Display).',
   pools: '',
 }
 
 /** Text in the layout itself must stay under 32 bytes per container. */
-const short = (text: string) => (new TextEncoder().encode(text).length <= 32 ? text : 'T3 Code')
+const short = (text: string) => (new TextEncoder().encode(text).length <= 32 ? text : APP_NAME)
 
 function view(boxes: Box[], width: number) {
   return {

@@ -65,7 +65,7 @@ describe('widget bridge', () => {
     expect(await poll()).toBeNull()
     await link()
     const notice = await poll()
-    expect(notice).toMatchObject({ available: true, title: 'T3 Code test' })
+    expect(notice).toMatchObject({ available: true, title: 'T3 Remote test' })
     expect(await poll([notice.id])).toBeNull()
     expect(JSON.parse(readFileSync(join(dir, 'state/notify.json'), 'utf8')).recipients).toEqual(['phone-1'])
   })

@@ -81,6 +81,8 @@ export async function glasses({ demo = true, settings = {} as Partial<NewThreadS
         items.length > 10 ? `${items.length} menu items` : '',
         ...words.flatMap((a, i) => words.slice(i + 1).filter(b => meet(a, b)).map(b => `${a.name} is written over ${b.name}`)),
         ...cards.flatMap(card => words.filter(w => meet(card, w) && (w.y < card.y || w.y + w.h > card.y + card.h)).map(w => `the edge of the card runs through ${w.name}`)),
+        // More than this in a text, and the glasses refuse the whole page.
+        ...texts.filter(t => new TextEncoder().encode(t.content ?? '').length > 999).map(t => `${t.containerName} has too much text for a page`),
         ...items.filter(name => !name || new TextEncoder().encode(name).length > 31).map(name => `menu item "${name}"`),
         ...texts.flatMap(box => {
           const [name, inset] = [box.containerName!, 2 * ((box.borderWidth ?? 0) + (box.paddingLength ?? 0))]

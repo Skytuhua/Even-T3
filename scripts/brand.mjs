@@ -23,7 +23,7 @@ const LOGO = [
 const blocks = LOGO.flatMap((row, y) => [...row].flatMap((sign, x) => sign === '#' ? [[x, y]] : []))
 const path = blocks.map(([x, y]) => `M${x * 2} ${y * 2}h2v2h-2z`).join('')
 const svg = (fill, size = 24) => `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" shape-rendering="crispEdges">
-  <title>T3 Code for glasses</title>
+  <title>T3 Remote</title>
   <path fill="${fill}" d="${path}"/>
 </svg>
 `

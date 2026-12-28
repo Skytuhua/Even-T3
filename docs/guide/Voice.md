@@ -46,15 +46,15 @@ Never paste the key into a chat or an issue.
 
 ## What it costs
 
-New Deepgram accounts get $200 of credit that does not expire. These were the prices in December 2026. Check [deepgram.com/pricing](https://deepgram.com/pricing) for today's.
+New Deepgram accounts get $200 of credit that does not expire. These were the prices in December 2026, when Deepgram had live speech on offer. Check [deepgram.com/pricing](https://deepgram.com/pricing) for today's.
 
-| | Per minute |
-| --- | --- |
-| Live speech in one language, as the app uses it | about $0.0048 |
-| Help with names (project names and similar) | about $0.0013 |
-| **Together** | **about $0.006** |
+| Per minute | On offer | Without the offer |
+| --- | --- | --- |
+| Live speech in one language, as the app uses it | about $0.0048 | about $0.0077 |
+| Help with names (project names and similar) | about $0.0013 | about $0.0013 |
+| **Together** | **about $0.006** | **about $0.009** |
 
-At that price, $200 is more than 500 hours of talking. Deepgram's multilingual price is about $0.0058 a minute, but the app asks for one language at a time.
+So $200 is more than 500 hours of talking on offer, and about 370 hours without. The app asks for one language at a time, because Deepgram's multilingual speech costs more.
 
 ## If Deepgram can't be reached
 
@@ -64,6 +64,8 @@ Your recording is not lost. The app tries these in order:
 2. T3 on your computer writes it down, if a speech model is installed there.
 3. The recording goes to the thread as a sound file, and the agent writes it down if it can.
 
+If the message itself can't be sent, your words stay on the glasses: swipe to try again, or hold to throw them away.
+
 If the key is refused or the credit is used up, the app says so on the glasses and on the **Voice** page. It then uses T3 until you fix it and tap **Test**.
 
 ## What Deepgram gets
@@ -72,7 +74,7 @@ If the key is refused or the credit is used up, the app says so on the glasses a
 - Up to 40 names that may come up: your project names, names from thread titles, and common words like GitHub. They help it spell them right.
 - Your key, to know whose account it is.
 
-Every request asks Deepgram to leave your recording out of its [model improvement program](https://developers.deepgram.com/docs/the-deepgram-model-improvement-partnership-program). Deepgram says it then keeps the data only as long as it takes to handle the request.
+Every request asks Deepgram to leave your recording out of its [model improvement program](https://developers.deepgram.com/docs/the-deepgram-model-improvement-partnership-program). Deepgram says it then keeps the data only as long as it takes to handle the request. Every request also asks it to leave the names out of its records.
 
 The demo is the exception. What you say there never leaves your phone, even with a key set.
 

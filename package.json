@@ -1,7 +1,7 @@
 {
-  "name": "t3-code-glasses",
+  "name": "t3-remote",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite --mode personal",
@@ -27,7 +27,7 @@
     "screenshots:phone": "node scripts/phoneScreenshots.mjs"
   },
   "dependencies": {
-    "@evenrealities/even_hub_sdk": "^0.0.16",
+    "@evenrealities/even_hub_sdk": "0.0.16",
     "@noble/curves": "^2.5.2",
     "@noble/hashes": "^2.5.1",
     "class-variance-authority": "^0.7.1",
@@ -64,7 +64,7 @@
     "vite": "^7.3.8",
     "vitest": "^5.1.2"
   },
-  "description": "T3 Code on Even G2 glasses: follow your agents on every computer, see their images and answer by voice.",
+  "description": "Unofficial T3 Code client for Even G2 glasses: follow your agents on every computer, see their images and answer by voice.",
   "license": "MIT",
   "engines": {
     "node": "^22.13.0 || >=24"

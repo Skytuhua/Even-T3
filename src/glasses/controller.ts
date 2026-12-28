@@ -136,6 +136,21 @@ const TOP = 'top'
 const TOP_LINE = 4
 
 const encoder = new TextEncoder()
+/** The most bytes a text may have: on a new page, and when it is changed later. A page with a longer one is refused whole. */
+const PAGE_TEXT_BYTES = 999
+const LATER_TEXT_BYTES = 1999
+/** `text` cut to `max` bytes, between two characters. Only odd text gets there: a full screen of prose has about 500. */
+function within(text: string, max: number): string {
+  if (text.length * 3 <= max || encoder.encode(text).length <= max) return text
+  let bytes = 0
+  let end = 0
+  for (const char of text) {
+    bytes += encoder.encode(char).length
+    if (bytes > max) break
+    end += char.length
+  }
+  return text.slice(0, end)
+}
 /**
  * Longest menu label, in UTF-8 bytes. The SDK allows 32, but the glasses refused a whole page, every time,
  * whose menu had a label cut to exactly 32 bytes ending in `…`. So stay below that, and cut with plain dots.
@@ -653,7 +668,7 @@ export class GlassesController {
       const at = boxes.findIndex(b => b.slot === slot)
       if (at >= 0) boxes.splice(at, 1)
     }
-    if (boxes.length > MAX_TEXT_BOXES) console.error('[t3-code-glasses] too many containers on', nextLayout, boxes.length)
+    if (boxes.length > MAX_TEXT_BOXES) console.error('[t3-remote] too many containers on', nextLayout, boxes.length)
     this.latest = { layout: signature, boxes, menu, images }
     this.rendering = this.rendering.catch(() => {}).then(async () => {
       const frame = this.latest
@@ -667,7 +682,7 @@ export class GlassesController {
         const rank = (box: Box) => (FIRST.includes(box.slot) ? FIRST.indexOf(box.slot) : FIRST.length)
         for (const box of [...boxes].sort((a, b) => rank(a) - rank(b))) {
           if (this.latest && rank(box) === FIRST.length) return
-          const text = box.text || ' '
+          const text = within(box.text || ' ', LATER_TEXT_BYTES)
           if (this.sent.get(box.slot) === text && this.bright.get(box.slot) === box.brightness) continue
           if (this.sent.get(box.slot) !== text) this.refused.delete(box.slot)
           this.sent.set(box.slot, text)
@@ -699,7 +714,8 @@ export class GlassesController {
       })
       const textObject = [input, ...boxes.map(box => {
         const [id, name] = C[box.slot]
-        const text = plainer === 3 ? ' ' : box.text || ' '
+        // What is cut off here follows with the next refresh, as a change.
+        const text = plainer === 3 ? ' ' : within(box.text || ' ', PAGE_TEXT_BYTES)
         this.sent.set(box.slot, text)
         this.bright.set(box.slot, box.brightness)
         return new this.sdk.TextContainerProperty({
@@ -728,7 +744,7 @@ export class GlassesController {
         this.created = result === 0 || !!(await this.reply(this.bridge.rebuildPageContainer(new this.sdk.RebuildPageContainer(page))))
         shown = this.created
         if (!this.created) {
-          console.error('[t3-code-glasses] could not create the glasses page', result)
+          console.error('[t3-remote] could not create the glasses page', result)
           this.createWait = Math.min(CREATE_RETRY_MAX_MS, this.createWait * 2 || CREATE_RETRY_MS)
           this.createAt = Date.now() + this.createWait
         }
@@ -736,7 +752,7 @@ export class GlassesController {
         const result = await this.reply(this.bridge.rebuildPageContainer(new this.sdk.RebuildPageContainer(page)))
         shown = !!result
         refused = result === false // no answer at all says nothing about what is on the page
-        if (!shown) console.error('[t3-code-glasses] page rebuild rejected', layout)
+        if (!shown) console.error('[t3-remote] page rebuild rejected', layout)
       }
       if (refused) this.refusedPage = { layout, times: this.refusedPage.layout === layout ? this.refusedPage.times + 1 : 1 }
       else if (shown) this.refusedPage = { layout: '', times: 0 }

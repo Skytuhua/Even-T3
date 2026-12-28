@@ -36,4 +36,4 @@ console.log(`whitelist (${personal ? 'personal' : 'public'}):`, network.whitelis
 // What the store review checks: nothing in the bundle may name a URL outside the whitelist.
 execFileSync('node', ['scripts/check-urls.mjs', 'build/app.json', 'dist'], { stdio: 'inherit' })
 const sdk = JSON.parse(readFileSync('node_modules/@evenrealities/even_hub_sdk/package.json', 'utf8'))
-execFileSync('npx', ['evenhub', 'pack', '--sdk-ver', sdk.version, 'build/app.json', 'dist', '-o', 't3-code-glasses.ehpk'], { stdio: 'inherit' })
+execFileSync('npx', ['evenhub', 'pack', '--sdk-ver', sdk.version, 'build/app.json', 'dist', '-o', 't3-remote.ehpk'], { stdio: 'inherit' })

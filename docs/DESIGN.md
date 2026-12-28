@@ -57,7 +57,7 @@ The simulator can't show these. Each has a fallback and a line in the [hardware 
 
 ## The name
 
-The app must say it is unofficial, because T3's licence doesn't cover its name or logo, and its icon is its own. It is **T3 Code** on the phone and glasses, and **T3 Code for glasses** in writing and in T3's list of connected apps.
+The app is called **T3 Remote** everywhere, set once in `app.json`. In T3's list of connected apps it is **T3 Remote for glasses**, to tell it from T3's own apps. It must say it is unofficial, because T3's licence doesn't cover its name or logo, and its icon is its own drawing. More under [Even Realities' rules](EVEN-HUB-RULES.md#the-name).
 
 ## Sources
 

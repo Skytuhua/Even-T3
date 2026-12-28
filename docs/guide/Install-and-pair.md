@@ -7,7 +7,7 @@ You do this once: put the app on your phone, then connect each computer.
 - Even Realities G2 glasses and the Even Realities app on your phone.
 - An Even Realities account. Create it in the phone app first. The same account works for the Even Hub website.
 - One or more computers with [T3 Code](https://github.com/pingdotgg/t3code).
-- The file `t3-code-glasses.ehpk` from the [releases](https://github.com/Skytuhua/Even-T3/releases). That is the whole app in one file. To make it yourself, see [Build it yourself](../../README.md#build-it-yourself).
+- The file `t3-remote.ehpk` from the [releases](https://github.com/Skytuhua/Even-T3/releases). That is the whole app in one file. To make it yourself, see [Build it yourself](../../README.md#build-it-yourself).
 
 ## 1. Put the app on your phone
 
@@ -22,17 +22,17 @@ There are two ways to install it without a store review. Start with a private bu
 ### Private build
 
 1. On your computer, sign in at [hub.evenrealities.com/login](https://hub.evenrealities.com/login) with your Even Realities account.
-2. Open your project, then **Builds**, and upload `t3-code-glasses.ehpk`. It lands in **Private builds**.
+2. Open your project, then **Builds**, and upload `t3-remote.ehpk`. It lands in **Private builds**.
 3. In the phone app, open the **Even Hub** tab and turn on **Developer Mode**.
 4. Go to **Me → Apps → Private builds** and tap **Install**.
-5. Open **T3 Code** from the phone app. A private build does not show on the glasses menu.
+5. Open **T3 Remote** from the phone app. A private build does not show on the glasses menu.
 
 ### Beta: open it from the glasses
 
 1. In your project on the Even Hub website, open **Testing group**, choose **Add user** and enter your own email.
 2. Accept the invite you get.
 3. Back in **Builds**, click the **Private** tag on the build, choose **Beta**, then **Promote**.
-4. In the phone app, go to **Me → Beta tester** and tap **Install**. **T3 Code** now shows on the glasses menu.
+4. In the phone app, go to **Me → Beta tester** and tap **Install**. **T3 Remote** now shows on the glasses menu.
 
 A new upload needs a higher version number than the last one.
 
@@ -43,8 +43,8 @@ In the project folder, after `npm ci`:
 
 ```sh
 npx evenhub login
-npx evenhub create t3-code-glasses.ehpk                  # the first time
-npx evenhub upload t3-code-glasses.ehpk                  # each new version after that
+npx evenhub create t3-remote.ehpk                  # the first time
+npx evenhub upload t3-remote.ehpk                  # each new version after that
 npx evenhub testers add                          # invite yourself as a tester
 npx evenhub promote <version> --to beta          # the version in app.json
 ```

@@ -1,10 +1,10 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/icon-light.svg"><img src="assets/icon.svg" width="96" alt="A pair of glasses with a T in one lens and a 3 in the other"></picture>
 
-# T3 Code for glasses
+# T3 Remote
 
-**T3 Code on Even Realities G2 glasses.** See what your coding agents are doing on all your computers, look at the pictures they make, and answer them by voice.
+**The unofficial [T3 Code](https://github.com/pingdotgg/t3code) client for Even Realities G2 glasses.** See what your coding agents are doing on all your computers, look at the pictures they make, and answer them by voice.
 
-T3 Code for glasses is an unofficial app, built on the open source [Thread Lens](https://github.com/astorrer/threadlens). It runs inside the Even Realities phone app and talks straight to your own computers. There is no server in between.
+It is not made, endorsed or maintained by T3 Tools. It is built on the open source [Thread Lens](https://github.com/astorrer/threadlens), runs inside the Even Realities phone app and talks straight to your own computers. There is no server in between.
 
 [Install it](docs/guide/Install-and-pair.md) · [Glasses controls](docs/guide/Glasses-controls.md) · [Voice](docs/guide/Voice.md) · [If something is wrong](docs/guide/Troubleshooting.md) · [Full reference](docs/REFERENCE.md) · [Privacy](PRIVACY.md)
 
@@ -27,7 +27,7 @@ T3 Code for glasses is an unofficial app, built on the open source [Thread Lens]
 
 ## Set it up
 
-1. **Put it on your glasses.** Download `t3-code-glasses.ehpk` from the [releases](https://github.com/Skytuhua/Even-T3/releases) and upload it to your own Even Hub account as a private build, then install it from the Even Realities app. No store review is needed. [Step by step](docs/guide/Install-and-pair.md#1-put-the-app-on-your-phone)
+1. **Put it on your glasses.** Download `t3-remote.ehpk` from the [releases](https://github.com/Skytuhua/Even-T3/releases) and upload it to your own Even Hub account as a private build, then install it from the Even Realities app. No store review is needed. [Step by step](docs/guide/Install-and-pair.md#1-put-the-app-on-your-phone)
 2. **Connect your computers.** In T3 on each computer, open **Settings → Sharing & access** and choose **Create link**. Paste the links into the app, all at once if you like. [Step by step](docs/guide/Install-and-pair.md#2-connect-your-computers)
 3. **Turn on live words** (optional). Paste a Deepgram key under **Voice** on the phone. [Step by step](docs/guide/Voice.md)
 
@@ -49,10 +49,10 @@ With Node 22 (22.13 or later) or Node 24+:
 npm ci
 npm run dev        # the phone page, at http://localhost:5173/#demo for sample threads
 npm run simulate   # the glasses, in another terminal
-npm run pack       # writes t3-code-glasses.ehpk
+npm run pack       # writes t3-remote.ehpk
 ```
 
-`npm run check` runs every check a release needs. [How to contribute](CONTRIBUTING.md) · [Releases](docs/RELEASING.md) · [Design](docs/DESIGN.md) · [Changelog](CHANGELOG.md)
+`npm run check` runs every check a release needs. [How to contribute](CONTRIBUTING.md) · [Releases](docs/RELEASING.md) · [Design](docs/DESIGN.md) · [Even Realities' rules](docs/EVEN-HUB-RULES.md) · [Changelog](CHANGELOG.md)
 
 ## Credits
 

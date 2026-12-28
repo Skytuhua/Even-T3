@@ -2,10 +2,11 @@
 // This script never logs in, uploads or changes a channel.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { PNG } from 'pngjs'
 import { fillIn } from './fill-in.mjs'
 import { changelogSection } from './release-lib.mjs'
+import { checkManifest, storeTexts } from './store-rules.mjs'
 
 const read = path => readFileSync(path, 'utf8')
 const manifest = JSON.parse(read('app.json'))
@@ -13,25 +14,25 @@ const listing = read('store/listing.md')
 const output = 'build/release'
 const files = new Map()
 const add = (name, data) => files.set(name, Buffer.from(data))
-function field(label, value, limit) {
-  assert(value && [...value].length <= limit, `${label} must contain 1–${limit} characters`)
-  return value
-}
 
 assert.deepEqual(JSON.parse(read('build/app.json')), manifest, 'Use the public manifest')
 assert.equal(manifest.package_id, 'io.github.skytuhua.t3codeglasses')
-assert.equal(manifest.version, JSON.parse(read('package.json')).version)
+const project = JSON.parse(read('package.json'))
+assert.equal(manifest.version, project.version)
+checkManifest({
+  manifest, policy: read('PRIVACY.md'),
+  sdk: JSON.parse(read('node_modules/@evenrealities/even_hub_sdk/package.json')).version,
+  dependency: project.dependencies['@evenrealities/even_hub_sdk'],
+  source: globSync('src/**/*.{ts,tsx}').filter(f => !f.includes('.test.')).map(read).join('\n'),
+})
 const lock = JSON.parse(read('package-lock.json'))
 assert.equal(manifest.version, lock.version)
 assert.equal(manifest.version, lock.packages[''].version)
-field('Name', manifest.name, 20)
 assert(listing.includes(`**Name** (matches \`app.json\` and the portal exactly): ${manifest.name}\n`), 'Use the name from app.json in the listing')
 assert(read('index.html').includes(`<title>${manifest.name}</title>`), 'Use the name from app.json as the page title')
 assert(listing.includes(`## Release notes (${manifest.version})`), 'Update the release notes for this version')
 assert(changelogSection(read('CHANGELOG.md'), manifest.version), 'Write what changed in this version in CHANGELOG.md')
-const tagline = field('Tagline', listing.match(/^\*\*Tagline:\*\* (.+)$/m)?.[1]?.trim(), 50)
-const about = field('Description', listing.match(/^## About[^\n]*\n([\s\S]*?)\n## Privacy/m)?.[1]?.trim(), 2000)
-const notes = field('Release notes', listing.match(/^## Release notes[^\n]*\n([\s\S]*?)\n## Reviewer notes/m)?.[1]?.trim(), 500)
+const { tagline, about, notes } = storeTexts(listing)
 add('tagline.txt', tagline)
 add('description.txt', about)
 add('changelog.txt', notes)
@@ -39,9 +40,9 @@ add('app.json', read('app.json'))
 add('listing.md', listing)
 add('LICENSE.txt', read('dist/LICENSE.txt'))
 for (const name of ['GlanceCode', ...JSON.parse(read('build/packages.json'))]) assert(read('dist/LICENSE.txt').includes(name), `The package needs the licence of ${name}`)
-const pkg = readFileSync('t3-code-glasses.ehpk')
+const pkg = readFileSync('t3-remote.ehpk')
 assert.equal(pkg.toString('ascii', 0, 4), 'EHPK')
-add('t3-code-glasses.ehpk', pkg)
+add('t3-remote.ehpk', pkg)
 
 // Use a fixed 12×12 grid of 2×2 pixels, a subset of the CLI's raster block rules.
 const icon = readFileSync('store/icon.png')
@@ -78,6 +79,8 @@ for (let i = 0; i < cover.data.length; i += 4) {
 }
 add('cover.png', readFileSync('store/cover.png'))
 add('fill-in.html', fillIn(listing, shots.map(([, name]) => name)))
+// Start empty, so that no package of an earlier version is left next to this one.
+rmSync(output, { recursive: true, force: true })
 mkdirSync(output + '/screenshots', { recursive: true })
 const sums = []
 for (const [name, bytes] of files) {

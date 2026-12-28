@@ -170,9 +170,9 @@ describe('limits and spend', () => {
     const n = bound({ budget: 25, tz: 'Europe/London' })
     n.update([], () => '', [machine(95, 30)])
     const limit = n.poll('phone', [], late)!
-    expect(limit).toMatchObject({ title: 'T3 Code limit', description: 'Claude weekly 95% used' })
+    expect(limit).toMatchObject({ title: 'T3 Remote limit', description: 'Claude weekly 95% used' })
     const spend = n.poll('phone', [limit.id], late)!
-    expect(spend).toMatchObject({ title: 'T3 Code spend', description: "Today's spend is $30.00, over your $25.00 budget." })
+    expect(spend).toMatchObject({ title: 'T3 Remote spend', description: "Today's spend is $30.00, over your $25.00 budget." })
     expect(n.poll('phone', [spend.id], late)).toBeNull()
     expect(n.poll('phone', [], nextDay)!.id).not.toBe(limit.id)
   })

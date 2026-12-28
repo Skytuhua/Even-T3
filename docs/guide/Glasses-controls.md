@@ -38,7 +38,11 @@ The heading says how many threads need you and how many are working. Threads tha
 | Double tap | Far down the list, back to the top. At the top, leaves the app |
 | Menu | **Settle**, **Snooze until tomorrow** (8 a.m.), **Pin or unpin**, **New thread**, and your other pages |
 
-After you settle a thread, the menu offers **Undo settle** for six seconds.
+After you settle a thread, the menu offers **Undo settle** for six seconds. If you opened the menu in time, it works even after that.
+
+If a thread's subagent or side chat needs you, it has a row of its own, such as **Subagent: Run the tests**. Answer it like any other. The row goes when it has what it needs.
+
+A computer that can't be reached is named in the heading, such as **Studio offline**.
 
 ## Answering
 
@@ -51,9 +55,11 @@ After you settle a thread, the menu offers **Undo settle** for six seconds.
 | Hold | Answers a question in your own words. On an approval, talks to the thread instead |
 | Double tap | Back to the question before, or to the thread |
 
-If a question or its answers don't fit on the screen, swipe up once: the last choice is **Read all of it**. A question with nothing to choose from asks you to hold and say your answer.
+If a question or its answers don't fit on the screen, swipe up once: the last choice is **Read all of it**. If T3 has a warning about a choice, it shows while that choice is in the box. A question with nothing to choose from asks you to hold and say your answer.
 
 An answer goes out a moment after your tap, so that a tap, then a hold can still open the menu. You don't have to wait for it: double tap, and the next thread that needs you is in the box.
+
+An answer in your own words counts down like any message, so you can still [call it off](#before-a-message-goes).
 
 If someone answers the question on another device while you talk, nothing is sent by itself. Tap to send your words to the thread anyway, or double tap to throw them away.
 
@@ -67,7 +73,7 @@ If someone answers the question on another device while you talk, nothing is sen
 | Tap | Opens the question or the pictures, if there are any. If you scrolled up, back to the latest |
 | Hold | Talks to it |
 | Double tap | Back to the list |
-| Menu | **Stop**, your quick replies, **Settle**, **Pin thread** or **Unpin thread**, **Record hands-free**, and more |
+| Menu | **Record hands-free**, **Stop**, your quick replies, **Settle**, **Pin thread** or **Unpin thread**, **New thread**, **Dashboard**, and more as far as there is room |
 
 Your own messages are dimmer than the agent's. If other threads need you, the heading says so.
 
@@ -95,6 +101,11 @@ After you let go, there is a short countdown.
 | --- | --- |
 | Swipe | Sends it now |
 | Tap | Stops the countdown. Then swipe to send, or hold to throw it away. After a minute it is thrown away |
+| Tap, then hold | Throws it away at once |
+
+A hold without a tap changes nothing: the app says that it is still sending, and you can hold again after that.
+
+**If it can't be sent,** the glasses say why and keep your words. Swipe to try again, or hold to throw them away. Trying again never makes T3 show a message twice.
 
 With **Voice → Review before sending** on (adding a Deepgram key turns it on), nothing goes until you say so:
 
@@ -107,7 +118,7 @@ With **Voice → Review before sending** on (adding a Deepgram key turns it on),
 
 A message always goes to the thread you recorded it for, even if you open another one meanwhile. T3 or Deepgram may already have heard it when you cancel; the thread has not.
 
-If a notification covers the screen while you talk, the recording waits. Hold to go on, tap to send.
+If a notification covers the screen while you talk, the recording waits. Hold to go on, tap to send, or swipe to throw it away.
 
 ## Dashboard
 
@@ -119,7 +130,7 @@ The first card is what needs you. After it comes **All machines** if you have se
 | --- | --- |
 | Swipe | Next card |
 | Tap | On **Needs you**, lets you choose a thread. On **All machines**, shows all threads. On a computer, shows its own |
-| Tap, then tap again | On an approval, allows it. **Allow** and **Deny** are also in the menu. A request that is cut off on the card opens on the first tap, so you read all of it before you answer |
+| Tap, then tap again | On an approval, allows it. **Allow** and **Deny** are also in the menu. A request that is cut off on the card, or that T3 has a warning about, opens on the first tap, so you read all of it before you answer |
 | Hold | Talks to the chosen thread, or starts a new one on that computer |
 | Double tap | Back |
 
@@ -149,7 +160,7 @@ In T3, turn on **Settings → Labs → Suggest next prompt**, then reopen the ap
 2. On the phone, turn on **Voice → Read replies aloud** and tap **Test the voice**.
 3. In a thread, open the menu and choose **Read latest reply**.
 
-Tap to pause or go on. Double tap to stop; the next double tap goes back. **Turn on auto-read** in the same menu reads each new reply when its thread finishes. The phone plays sound only after you have touched its screen, so tap **Turn on sound** there each time the app starts.
+Tap to pause or go on. Double tap to stop; the next double tap goes back. When you start to talk, the reading waits, and it goes on after your message. **Turn on auto-read** in the same menu reads each new reply when its thread finishes. The phone plays sound only after you have touched its screen, so tap **Turn on sound** there each time the app starts.
 
 ### Your own pages
 

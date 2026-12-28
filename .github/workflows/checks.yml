@@ -52,7 +52,7 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: t3-code-glasses-${{ github.sha }}
+          name: t3-remote-${{ github.sha }}
           path: build/release/
           if-no-files-found: error
           retention-days: 7

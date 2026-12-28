@@ -32,7 +32,7 @@ it('says why the server ended a stream, and connects again', async () => {
   expect(onItem.mock.calls).toEqual([['a'], ['b']])
   expect(first.sent.map(f => f._tag)).toEqual(['Request', 'Ack'])
   first.answer({ _tag: 'Exit', exit: { _tag: 'Failure', cause: [{ _tag: 'Fail', error: { message: 'Projection is behind' } }] } })
-  expect(warn).toHaveBeenCalledExactlyOnceWith('[t3-code-glasses] stream failed:', 'Projection is behind')
+  expect(warn).toHaveBeenCalledExactlyOnceWith('[t3-remote] stream failed:', 'Projection is behind')
   expect(onState).toHaveBeenLastCalledWith('retrying')
   await vi.advanceTimersByTimeAsync(500)
   expect(Socket.opened).toHaveLength(2)

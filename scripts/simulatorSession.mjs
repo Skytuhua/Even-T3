@@ -43,7 +43,7 @@ export async function openSimulator(page, { words } = {}) {
   const binary = createRequire(import.meta.url).resolve('@evenrealities/sim-linux-x64/bin/evenhub-simulator')
   const server = await createServer({ server: { watch: null, hmr: false, host: '127.0.0.1', port: await freePort(), strictPort: true }, plugins: words ? [hearing(words)] : [] })
   await server.listen()
-  const home = await mkdtemp(join(tmpdir(), 't3-code-glasses-'))
+  const home = await mkdtemp(join(tmpdir(), 't3-remote-'))
   // No sound card is needed: recordings get silence.
   const alsa = join(home, 'alsa.conf')
   await writeFile(alsa, '</usr/share/alsa/alsa.conf>\npcm.!default { type null }\nctl.!default { type null }\n')

@@ -23,7 +23,7 @@ const freePort = () => new Promise((resolve, reject) => {
  */
 export async function startT3() {
   if (!existsSync(cli)) throw new Error('Run `npm run live:install` first: the T3 server is not installed.')
-  const home = await mkdtemp(join(tmpdir(), 't3-code-glasses-live-'))
+  const home = await mkdtemp(join(tmpdir(), 't3-remote-live-'))
   const base = join(home, 'base')
   const project = join(home, 'Storefront')
   const env = {

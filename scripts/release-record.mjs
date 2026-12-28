@@ -33,18 +33,18 @@ try {
   process.exit(0)
 } catch { /* not recorded yet */ }
 
-const ehpk = dir && join(dir, 't3-code-glasses.ehpk')
+const ehpk = dir && join(dir, 't3-remote.ehpk')
 const body = releaseBody({
   notes: changelogSection(at('CHANGELOG.md'), version),
   sha,
-  ehpkSha256: dir ? sumFor(readFileSync(join(dir, 'SHA256SUMS'), 'utf8'), 't3-code-glasses.ehpk') : undefined,
+  ehpkSha256: dir ? sumFor(readFileSync(join(dir, 'SHA256SUMS'), 'utf8'), 't3-remote.ehpk') : undefined,
 })
 const notes = join(mkdtempSync(join(tmpdir(), 'release-')), 'notes.md')
 writeFileSync(notes, body)
 const assets = dir ? [ehpk, join(dir, 'SHA256SUMS')].filter(f => existsSync(f)) : []
 run('gh', [
   'release', 'create', tag, ...assets,
-  '--target', sha, '--title', `T3 Code for glasses ${version}`, '--notes-file', notes,
+  '--target', sha, '--title', `T3 Remote ${version}`, '--notes-file', notes,
   ...(flag('--full') ? [] : ['--prerelease']), `--latest=${flag('--latest')}`,
 ], { stdio: 'inherit' })
 console.log(`Recorded ${tag} at ${sha.slice(0, 7)}${flag('--full') ? '' : ' as a pre-release'}`)

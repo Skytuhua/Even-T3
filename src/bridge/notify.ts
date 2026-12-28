@@ -9,6 +9,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { money, todaySpend, usageAccounts, type PageMachine } from '../glasses/pages'
+import { APP_NAME } from '../name'
 import { DEFAULT_NOTIFY, normalizeNotify, type NotifySettings } from '../settings'
 import { limitWarnings } from '../t3/limits'
 import { isBusy } from '../t3/pinned'
@@ -222,7 +223,7 @@ export class Notifier {
 
   /** Queues a test notice for every bound phone, shown from `at` on (kept for 10 minutes). */
   test(at: number): Notice {
-    const notice = { id: `test:${at}`, title: 'T3 Code test', description: 'Glasses notifications work. A thread that needs you shows here.' }
+    const notice = { id: `test:${at}`, title: `${APP_NAME} test`, description: 'Glasses notifications work. A thread that needs you shows here.' }
     this.queueTests([{ id: notice.id, at, make: () => notice }])
     return notice
   }
@@ -237,8 +238,8 @@ export class Notifier {
       sample('ask', 'Test thread', 'Run the database migration now? (yes / no)', 0),
       sample('finished', 'Test thread', 'Done: the tests pass and the PR is ready for review.', 1),
       sample('failed', 'Test thread', 'npm test failed: 2 tests in src/api.test.ts.', 2),
-      { id: `test:${at}:limit`, at: at + 3, make: () => ({ id: `test:${at}:limit`, title: 'T3 Code limit', description: 'Claude weekly 92% used · resets in 2d 4h (test)' }) },
-      { id: `test:${at}:budget`, at: at + 4, make: (p: NotifyPrefs) => ({ id: `test:${at}:budget`, title: 'T3 Code spend', description: `Today's spend is $31.20, over your ${money(p.budget || 25)} budget. (test)` }) },
+      { id: `test:${at}:limit`, at: at + 3, make: () => ({ id: `test:${at}:limit`, title: `${APP_NAME} limit`, description: 'Claude weekly 92% used · resets in 2d 4h (test)' }) },
+      { id: `test:${at}:budget`, at: at + 4, make: (p: NotifyPrefs) => ({ id: `test:${at}:budget`, title: `${APP_NAME} spend`, description: `Today's spend is $31.20, over your ${money(p.budget || 25)} budget. (test)` }) },
     ]
     this.queueTests(items)
     return items.map(t => t.id)
@@ -260,10 +261,10 @@ export class Notifier {
 
     const day = dayIn(prefs.tz, now)
     const limits = limitWarnings(usageAccounts(this.machines), prefs.limitPercent, now)
-      .map(w => ({ id: `limit:${w.key}:${prefs.limitPercent}:${day}`, title: 'T3 Code limit', description: short(w.text, 1000) }))
+      .map(w => ({ id: `limit:${w.key}:${prefs.limitPercent}:${day}`, title: `${APP_NAME} limit`, description: short(w.text, 1000) }))
     const spent = todaySpend(this.machines)
     const budget = prefs.overBudget && prefs.budget > 0 && spent !== null && spent >= prefs.budget
-      ? [{ id: `budget:${prefs.budget}:${day}`, title: 'T3 Code spend', description: `Today's spend is ${money(spent)}, over your ${money(prefs.budget)} budget.` }]
+      ? [{ id: `budget:${prefs.budget}:${day}`, title: `${APP_NAME} spend`, description: `Today's spend is ${money(spent)}, over your ${money(prefs.budget)} budget.` }]
       : []
     return [...threads, ...limits, ...budget]
   }

@@ -35,7 +35,6 @@ export interface DeepgramOptions {
 /** Puts pieces of speech together. Japanese and Chinese have no spaces between words. */
 export const joinWords = (pieces: string[], language: string) => pieces.filter(Boolean).join(/^(ja|zh)\b/.test(language) ? '' : ' ')
 
-/** Built at run time, so the bundle holds no address for the store's network check to question. */
 function address(scheme: 'https' | 'wss', { language, terms }: DeepgramOptions, extra: Record<string, string>) {
   const query = new URLSearchParams({
     model: MODEL, language, smart_format: 'true',
@@ -45,7 +44,7 @@ function address(scheme: 'https' | 'wss', { language, terms }: DeepgramOptions, 
     redact_usage: 'true', ...extra,
   })
   for (const term of terms) query.append('keyterm', term)
-  return `${[scheme, HOST].join(':' + '//')}/v1/listen?${query}`
+  return `${scheme}://${HOST}/v1/listen?${query}`
 }
 
 interface Results {

@@ -45,7 +45,7 @@ it('names the computer it cannot reach, and says why', async () => {
 it('reports glasses that take no page', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => {})
   await start({ phase: 'loading' }, false)
-  expect(error).toHaveBeenCalledWith('[t3-code-glasses] could not create the glasses page', 1)
+  expect(error).toHaveBeenCalledWith('[t3-remote] could not create the glasses page', 1)
 })
 
 it('asks less and less often while there are no glasses, and draws when they are there', async () => {

@@ -1,6 +1,6 @@
-# T3 Code for glasses: notes for Claude
+# T3 Remote: notes for Claude
 
-T3 Code for glasses is an unofficial T3 Code client for Even Realities G2 glasses. Run `npm ci`, then `npm run check` before any PR. `npm run coverage:diff` must cover at least 80% of changed lines. Remove agent worktrees under `.claude/worktrees` before running lint: they break it.
+T3 Remote is an unofficial T3 Code client for Even Realities G2 glasses. Run `npm ci`, then `npm run check` before any PR. `npm run coverage:diff` must cover at least 80% of changed lines. Remove agent worktrees under `.claude/worktrees` before running lint: they break it.
 
 ## Releases
 

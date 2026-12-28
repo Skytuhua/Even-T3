@@ -1,6 +1,6 @@
-# Contributing to T3 Code for glasses
+# Contributing to T3 Remote
 
-T3 Code for glasses is an unofficial T3 Code client for Even Realities G2. We welcome changes that make it easier to start, read, steer or finish a T3 thread on glasses. Keep those everyday tasks usable without extra services or accounts.
+T3 Remote is an unofficial T3 Code client for Even Realities G2. We welcome changes that make it easier to start, read, steer or finish a T3 thread on glasses. Keep those everyday tasks usable without extra services or accounts.
 
 It is built on [Thread Lens](https://github.com/astorrer/threadlens). A fix that is just as useful there is worth offering there too.
 

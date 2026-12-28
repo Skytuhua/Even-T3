@@ -10,6 +10,7 @@ import { newThreadFor, projectOn, RUNTIME_MODES, sameModel, type RuntimeMode } f
 import { DEMO_ID } from '../../t3/demo'
 import { SCRATCH } from '../../t3/launch'
 import type { ServerConfig } from '../../t3/serverConfig'
+import { YourData } from '../About'
 import { PairLinks } from './PairLinks'
 import { ConfirmSheet, Diagnostics, PairForm, Row, Section, Select, ToggleRow, type Toast } from '../ui'
 
@@ -159,7 +160,7 @@ export function MachinesTab({ fleet, state, onToast, onPairing }: { fleet: Fleet
 
   return (
     <>
-      {!paired && <p className="mt-3 mb-0 px-1 text-[15px] tracking-[-0.15px]">See and answer your T3 Code threads on your glasses. Connect the computers that run T3 Code, or look around with the demo below.</p>}
+      {!paired && <p className="mt-3 mb-0 px-1 text-[15px] tracking-[-0.15px]">See and answer your T3 Code threads on your glasses. Connect the computers that run T3 Code, or look around with the demo below. This is an unofficial app: it isn’t made or endorsed by T3 Tools, who make T3 Code.</p>}
       {state.machines.length > 1 && (
         <Section label="New threads" note="Where a thread you start from the glasses goes. You can also switch machine there, before you speak. Each machine’s project, model and permissions are in its card below.">
           <Row label="Start on">
@@ -223,6 +224,7 @@ export function MachinesTab({ fleet, state, onToast, onPairing }: { fleet: Fleet
         {!fleet.demoActive && <ListItem title="Try the demo" subtitle="Sample threads, no server needed" onPress={() => { onPairing?.(false); void fleet.startDemo() }} />}
       </Section>
       <LinkedMachines fleet={fleet} linked={state.linked} />
+      {!paired && <YourData />}
       {removing && (
         <ConfirmSheet
           title={removing.id === DEMO_ID ? 'Remove the demo?' : `Remove ${removing.label}?`}

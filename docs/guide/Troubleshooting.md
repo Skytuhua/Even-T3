@@ -81,10 +81,10 @@ Start here: on the phone, open **Machines**, tap the computer and choose **Test 
 
 **The agent gets a sound file instead of words.** Neither Deepgram nor T3 could write it down. Install a speech model in T3 under **Settings → Voice**, and turn on **Transcribe on my T3 machine** in the app.
 
-**The microphone is unavailable.** Check the permissions for **T3 Code** in the Even Realities app.
+**The microphone is unavailable.** Check the permissions for **T3 Remote** in the Even Realities app.
 
 **Replies are not read aloud.** Phones play sound only after you touch the screen. Tap **Turn on sound** at the top of the phone page each time the app starts. Reading aloud needs T3 0.1.15 or newer with a voice under **Settings → Voice**.
 
 ## Still stuck?
 
-Note the version of this app, your phone, the T3 version and what you did. Then [open an issue](https://github.com/Skytuhua/Even-T3/issues). Leave out links, codes, keys, addresses and the names of your computers.
+Note the version of this app (at the end of **Help** on the phone), your phone, the T3 version and what you did. Then [open an issue](https://github.com/Skytuhua/Even-T3/issues). Leave out links, codes, keys, addresses and the names of your computers.

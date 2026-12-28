@@ -16,7 +16,9 @@ Use a thread that doesn't matter. Write down your phone, the glasses firmware, t
 - [ ] **Live updates.** Send a message to a thread from your computer. The reply should appear on the glasses by itself. If not, look at **Live connection** in **Test connection**.
 - [ ] **Still paired after a restart.** Close the Even Realities app completely and open this app again. Your computers should still be there. If they are gone, the phone did not keep the data. Note it down and pair again.
 - [ ] **Changing networks.** With a thread open, go from Wi-Fi to mobile data. Updates should return without you doing anything. If not, close the app and open it again, and note how long you waited.
-- [ ] **Locked phone.** Lock the phone for 5 minutes while an agent works. Look at the glasses, then unlock it. Best case, updates never stop. If they stop, they should return after you unlock. If they don't, open the app again.
+- [ ] **Locked phone.** Use a [beta build](Install-and-pair.md#beta-open-it-from-the-glasses) for this one: Even's documentation says that a build opened with a QR code stops when the phone locks. Lock the phone for 5 minutes while an agent works. The glasses should go on, and swipes, taps and a voice message should work. Unlock it, use another app, lock it again, and check once more. If updates stop, they should return after you unlock. Even's reviewers test exactly this.
+- [ ] **Left alone.** Leave the app open for 2 minutes without touching it, then swipe. It should move at once.
+- [ ] **Leaving.** At the top of the list, double tap. Even's own question should appear. Say yes: the app's page on the phone should close too. Then start **Conversate**: it should open without restarting the glasses.
 
 ## Screen
 
@@ -37,6 +39,7 @@ Use a thread that doesn't matter. Write down your phone, the glasses firmware, t
 
 ## Voice
 
+- [ ] **No permission.** Refuse the microphone for this app in the Even Realities app, then hold to talk. The glasses should say **Mic unavailable. Check the Even app permissions.** Allow it again.
 - [ ] **Microphone.** Record a short message without a Deepgram key. Your words should appear after you stop. If you get nothing, check the microphone permission in the Even Realities app and the speech model in T3.
 - [ ] **Deepgram.** Add a key under **Voice** and tap **Save and test**. You should see **It works.** If it says that this network blocks live speech, try mobile data. If it says that everywhere, the Even app is blocking the live connection, and your words will come after you stop.
 - [ ] **Words while you speak.** Record for 20 seconds. Words should appear while you talk, and the first ones should not be missing.
@@ -64,7 +67,7 @@ The app asks the Even app to allow every address that ends in `.ts.net` or `.t3c
    ```
 
 2. Raise the version in `app.json`, `package.json` and `package-lock.json`.
-3. Run `npm run pack:personal` and upload the new `t3-code-glasses.ehpk` as a private build.
+3. Run `npm run pack:personal` and upload the new `t3-remote.ehpk` as a private build.
 
 Keep that build to yourself. It contains the names of your computers.
 

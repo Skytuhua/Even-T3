@@ -162,6 +162,22 @@ describe('phone in demo mode', () => {
     expect(screen.getByText('80 ms later')).toBeTruthy()
   })
 
+  it('says that it is unofficial and where your data goes before anything is connected, and later under Help', async () => {
+    await open()
+    const told = () => {
+      expect(screen.getAllByText(/unofficial/).length).toBeGreaterThan(0)
+      expect(screen.getByText('Your voice')).toBeTruthy()
+      expect(screen.getByText('Receive nothing. There are no accounts, ads or tracking.')).toBeTruthy()
+      expect(screen.getByRole('link', { name: 'Privacy policy on GitHub' }).getAttribute('href')).toBe('https://github.com/Skytuhua/Even-T3/blob/main/PRIVACY.md')
+    }
+    told()
+    fireEvent.click(screen.getByText('Try the demo'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Help' }))
+    told()
+    expect(screen.getByText('Version').nextElementSibling?.textContent).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(screen.getByRole('link', { name: 'Report a problem' }).getAttribute('href')).toBe('https://github.com/Skytuhua/Even-T3/issues')
+  })
+
   it('goes back to the home screen with the arrow', async () => {
     await open()
     fireEvent.click(screen.getByText('Try the demo'))
@@ -170,7 +186,7 @@ describe('phone in demo mode', () => {
     expect(screen.queryByText('Pinned')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     await screen.findByText('Pinned')
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('T3 Code')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('T3 Remote')
   })
 
   it('shows minimal scopes and supports read-only pairing without submitting', async () => {

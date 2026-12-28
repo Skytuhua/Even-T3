@@ -1,15 +1,31 @@
-# Privacy policy: T3 Code for glasses
+# Privacy policy: T3 Remote
 
 _Last updated: 2026-12-28_
 
-T3 Code for glasses is an unofficial client for [T3 Code](https://github.com/pingdotgg/t3code) servers that you run yourself. It has no backend of its own, no accounts, no analytics and no tracking.
+T3 Remote is an unofficial client for [T3 Code](https://github.com/pingdotgg/t3code) servers that you run yourself. It has no backend of its own, no accounts, no analytics and no tracking.
+
+**In short:** the app runs on your phone and talks to your own computers. The people who make it receive nothing. Your voice goes to Deepgram only if you add your own Deepgram key. Everything it keeps is on your phone, and you can delete it there.
+
+| What | Why | Who receives it | How long it is kept |
+|---|---|---|---|
+| Your threads, their pictures, and the computer's name and state | To show them on your glasses and phone | Nobody: they come from your own computer | While the app shows them |
+| Messages, answers and approvals you send | To pass them to your agent | Your own computer. A T3 Connect address passes through T3's tunnel | Until they are sent or you discard them. Your computer keeps them in the thread |
+| Your voice, and up to 40 names to spell right | To turn it into text | Deepgram, with your own key. Otherwise your own computer | On the phone, until the message is sent or discarded |
+| The text of replies, if you turn on reading aloud | To make the voice | Your own computer, and the voice provider you chose in T3 | On the phone, about an hour |
+| Pairings, their keys, your Deepgram key and your settings | To stay connected | Each key goes only to the service it is for | Until you remove them |
+
+The details of each are below.
+
+**Who is responsible.** The app is made by [Skytuhua](https://github.com/Skytuhua) and contributors as an open source project. Because nothing reaches them, they hold no personal data about you.
+
+**On what basis.** The app handles this data on your phone to do what you ask of it. For your voice it relies on your consent: you give it by starting a recording, and for Deepgram by adding your key. You take it back by turning off **Show words while I speak** or removing the key.
 
 ## What the app connects to
 
 - **Your T3 Code servers**, at the addresses you enter or approve. A T3 Connect address passes through T3's tunnel. When a computer has two addresses, the app checks which one answers and switches by itself.
 - **Deepgram**, only if you add your own Deepgram key. See [Voice recordings](#voice-recordings).
 
-Nothing else. The people who make this app receive nothing. The Help page has links to this project and to Thread Lens on GitHub, which open only when you tap them.
+Nothing else. The people who make this app receive nothing. The phone page has links to this project and to Thread Lens on GitHub, which open only when you tap them.
 
 **What it reads from your servers:** your threads, the pictures in them when you look at a thread, the next message T3 suggests (if you turned that on in T3), the models on offer and the names of linked computers. For the Dashboard and Usage pages it also reads the computer's CPU and memory, usage limits for each account a server reports (including accounts behind a usage-limit proxy, shown by email), scheduled tasks and token spend. If the pairing allows it, the phone asks a computer for its own T3 Connect address so it can offer it. It shows all this on your glasses and phone. What it keeps is listed under [Stored on your phone](#stored-on-your-phone).
 
@@ -19,10 +35,10 @@ Nothing else. The people who make this app receive nothing. The Help page has li
 
 ## Permissions
 
-| Permission | What it is used for |
-|---|---|
-| **Network** | Talking to your T3 servers, and to Deepgram if you add a key. The app can reach only the addresses in the table below. |
-| **Glasses microphone** | Recording a voice message, only after you start one on the glasses. |
+| Permission | What it is used for | When |
+|---|---|---|
+| **Network** | Talking to your T3 servers, and to Deepgram if you add a key. The app can reach only the addresses in the table below. | From the start, for the computers you paired. The demo uses none |
+| **Glasses microphone** | Recording a voice message. | Off until you start a message on the glasses, and off again when you end it |
 
 These are all the addresses the app may reach (`app.json`):
 
@@ -48,11 +64,13 @@ Pairing asks T3 for permission to read files (`filesystem:read`), because T3 has
 
 - Your voice goes from your phone straight to Deepgram while you speak, starting as soon as you record. Cancelling a message keeps it out of your thread. It cannot take back what Deepgram has already heard. This includes recordings that turn out to be silent or very short.
 - If part of a recording was missed, the whole recording is sent to Deepgram again.
-- With it go the language you chose and up to 40 names that may come up: project names, words from thread titles that look like names, and a few common ones.
-- Every request carries `mip_opt_out=true`, which asks Deepgram to leave it out of its model improvement program. Deepgram [says](https://developers.deepgram.com/docs/the-deepgram-model-improvement-partnership-program) it keeps the data of such requests only as long as needed to handle them. Your use of Deepgram falls under your own agreement with Deepgram.
+- With it go your Deepgram key, the language you chose and up to 40 names that may come up: project names, words from thread titles that look like names, and a few common ones.
+- Every request carries `mip_opt_out=true`, which asks Deepgram to leave it out of its model improvement program. Deepgram [says](https://developers.deepgram.com/docs/the-deepgram-model-improvement-partnership-program) it keeps the data of such requests only as long as needed to handle them. It also carries `redact_usage=true`, which asks Deepgram to leave the names out of its records of your requests. Your use of Deepgram, a company in the United States, falls under your own agreement and [its privacy policy](https://deepgram.com/privacy).
 - Testing the key sends about a second of silence.
 
 **Without a key, or when Deepgram cannot be reached,** the recording goes to the T3 server of the thread's computer, which turns it into text with its own speech model. This can start during the countdown before a message is sent, so cancelling then keeps the message out of the thread but not the recording from T3. Empty, very short or silent recordings are discarded on the phone.
+
+**When a message can't be sent,** it stays in the phone's memory until you send it again or discard it. It is gone when you close the app.
 
 If neither can write it down, the recording is attached to the thread as a WAV file and your agent transcribes it on that computer.
 
@@ -78,7 +96,21 @@ Only builds you make yourself with your own widget bridge have these. The Even R
 
 The app uses both Even Hub storage and the embedded browser’s local storage on your phone. Neither is a special vault for secrets, so anyone who can get into your unlocked phone or its app data may be able to use them.
 
-Removing a computer deletes its tokens and keys from the phone. To end the access on the server too, run the commands shown after removal, or revoke **T3 Code for glasses** in T3 under **Settings → Sharing & access**. **Remove** on the Voice page deletes the Deepgram key from the phone. To cancel it, delete it at Deepgram.
+Removing a computer deletes its tokens and keys from the phone. To end the access on the server too, run the commands shown after removal, or revoke **T3 Remote for glasses** in T3 under **Settings → Sharing & access**. **Remove** on the Voice page deletes the Deepgram key from the phone. To cancel it, delete it at Deepgram.
+
+## Your choices and rights
+
+- **See it.** Your threads and messages are in T3 on your own computers. Your pairings and settings are on the phone page.
+- **Correct or delete it.** Remove a computer, the Deepgram key or a page on the phone. Delete or archive threads in T3. Even's documentation says that removing an app from the Even Realities app clears what it stored.
+- **Stop it.** Turn off live words, reading aloud or a computer at any time. End a pairing in T3 under **Settings → Sharing & access**.
+- **Deepgram's copy.** For what Deepgram may hold, use your Deepgram account or ask Deepgram. We have no access to it.
+- **Even Realities.** The Even Realities app runs this one, under [its own privacy policy](https://support.evenrealities.com/hc/en-us/articles/14270525749519-Privacy-Policy-Device-APP).
+
+If you live where the law gives you rights over your data, such as the GDPR, you can also complain to your data protection authority. The app is not made for children.
+
+## Changes
+
+A change to this policy is made here, with a new date at the top, before the version of the app that needs it. [Every earlier text](https://github.com/Skytuhua/Even-T3/commits/main/PRIVACY.md) can be read.
 
 ## Contact
 

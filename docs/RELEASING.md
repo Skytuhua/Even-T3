@@ -1,4 +1,4 @@
-# Release T3 Code for glasses to Even Hub
+# Release T3 Remote to Even Hub
 
 Only the Even Hub account holder publishes. GitHub Actions prepares a public package without an Even Hub login. Even Hub does not watch this repository: a build reaches it only when you upload it with `npx evenhub upload` while signed in to the Even Realities account. Pull requests run the same checks without uploading artifacts. Never release a personal build or a package supplied by a contributor.
 
@@ -6,7 +6,7 @@ Only the Even Hub account holder publishes. GitHub Actions prepares a public pac
 
 For a new version, open a short-lived release branch. Update the version in `app.json`, `package.json` and the root lockfile entries together. Update the release notes heading and text in [the store listing](../store/listing.md), and the [changelog](../CHANGELOG.md). If screens changed, run `npm run screenshots`. It saves the README’s images on black and the store’s on a transparent background. Keep the package ID `io.github.skytuhua.t3codeglasses`. Run `npm ci` and `npm run check`, then merge the reviewed PR.
 
-Choose the green [Checks](../.github/workflows/checks.yml) run on **main** for the intended commit. Download the artifact named `t3-code-glasses-<full commit SHA>` within seven days. In a clean checkout of that commit, install dependencies with `npm ci`. Extract the artifact into an empty `build/release/` directory. Run these commands from the checkout root.
+Choose the green [Checks](../.github/workflows/checks.yml) run on **main** for the intended commit. Download the artifact named `t3-remote-<full commit SHA>` within seven days. In a clean checkout of that commit, install dependencies with `npm ci`. Extract the artifact into an empty `build/release/` directory. Run these commands from the checkout root.
 
 ```sh
 (cd build/release && sha256sum -c SHA256SUMS)
@@ -25,11 +25,11 @@ To do this in the [developer portal](https://hub.evenrealities.com/) instead of 
 
 **First registration only.** If the app is absent, confirm the account and package ID in the [developer portal](https://hub.evenrealities.com/). A lookup error alone cannot establish ownership. Create the app once.
 
-The review for the public store rejects names with “Even” in them and copies of existing app names. T3 has its own app called T3 Code, so expect a question or a rejection about the name there. Private and beta builds have no such review. To change the name, edit `name` in `app.json`, the page title in `index.html` and the name in [the store listing](../store/listing.md), then run `npm run brand` for a new cover.
+The review for the public store rejects names with “Even” in them and copies of existing app names. Read [The name](EVEN-HUB-RULES.md#the-name) before you submit there. Private and beta builds have no such review. If the project already exists under another name, change it in its listing first, so that all names match. To change the name of the app, edit `name` in `app.json`, the page title in `index.html` and the name in [the store listing](../store/listing.md), then run `npm run brand` for a new cover.
 
 ```sh
-npx evenhub create build/release/t3-code-glasses.ehpk \
-  --name "T3 Code" \
+npx evenhub create build/release/t3-remote.ehpk \
+  --name "T3 Remote" \
   --tagline "$(cat build/release/tagline.txt)" \
   --description-file build/release/description.txt \
   --icon build/release/icon.png
@@ -38,7 +38,7 @@ npx evenhub create build/release/t3-code-glasses.ehpk \
 **Existing app.** Upload a higher, unused version instead. An existing version needs verification before reuse. Never assume a matching version means matching bytes.
 
 ```sh
-npx evenhub upload build/release/t3-code-glasses.ehpk \
+npx evenhub upload build/release/t3-remote.ehpk \
   --changelog "$(cat build/release/changelog.txt)"
 ```
 
@@ -59,11 +59,11 @@ Promotion makes the build available to active testers. Invite testers, yourself 
 
 ## 4. Submit for review
 
-In the [Even Hub portal](https://hub.evenrealities.com/), select the tested build. Use the files in `build/release/`, including the greyscale `cover.png`. Review the listing, screenshots, [privacy policy](../PRIVACY.md), permissions and reviewer instructions. Submit for review and publish after approval. The CLI handles beta promotion. Public publication happens in the portal.
+First go through [Even Realities' rules](EVEN-HUB-RULES.md) and do its **On glasses** checks with the beta build. In the [Even Hub portal](https://hub.evenrealities.com/), select the tested build. Use the files in `build/release/`, including the greyscale `cover.png`. Review the listing, screenshots, [privacy policy](../PRIVACY.md), permissions and reviewer instructions. Submit for review and publish after approval. The CLI handles beta promotion. Public publication happens in the portal.
 
 ## 5. GitHub Releases
 
-Every version that reaches main is recorded for you. Once the checks pass there, [Record release](../.github/workflows/release.yml) tags the commit `vX.Y.Z` and creates a GitHub pre-release with that version's changelog section, the commit, the package's checksum, `t3-code-glasses.ehpk` and `SHA256SUMS`. A version is recorded once, and an uploaded version is never replaced, so each tag names exactly one package. The release's package is the same file as the checks artifact, so you can upload it from either.
+Every version that reaches main is recorded for you. Once the checks pass there, [Record release](../.github/workflows/release.yml) tags the commit `vX.Y.Z` and creates a GitHub pre-release with that version's changelog section, the commit, the package's checksum, `t3-remote.ehpk` and `SHA256SUMS`. A version is recorded once, and an uploaded version is never replaced, so each tag names exactly one package. The release's package is the same file as the checks artifact, so you can upload it from either.
 
 GitHub cannot see Even Hub, so after each publication run this, signed in to Even Hub:
 

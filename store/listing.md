@@ -1,8 +1,8 @@
-# Even Hub store listing: T3 Code for glasses
+# Even Hub store listing: T3 Remote
 
-**Name** (matches `app.json` and the portal exactly): T3 Code
+**Name** (matches `app.json` and the portal exactly): T3 Remote
 
-**Tagline:** T3 Code threads and voice replies on G2
+**Tagline:** Unofficial T3 Code client: follow and answer
 
 **Category:** Productivity
 
@@ -32,9 +32,9 @@
 
 ## About (≤ 2000 characters)
 
-See what your T3 Code agents are doing on all your computers, and answer them from your glasses.
+Unofficial client for T3 Code, the open source app for running coding agents. It is not made or endorsed by T3 Tools.
 
-This is an unofficial client for T3 Code, the open source app for running coding agents. It connects your phone straight to your own computers. There is no server in between.
+See what your agents are doing on all your computers, and answer them from your glasses. The app connects your phone straight to your own computers. There is no server in between.
 
 - All your computers in one list, with what needs you first, then what is working
 - What each agent is doing, in plain words, and its replies as they are written
@@ -53,7 +53,7 @@ No computer at hand? Choose Try the demo on the phone. It has sample threads.
 
 This app has no accounts, analytics or tracking of its own.
 
-Built on Thread Lens by Aaron Storrer and contributors, which grew from T3 Code G2 by Raj Sharma. Both are open source (MIT). They did not make this app. It is not made or endorsed by T3 Tools, Even Realities or Deepgram.
+Built on Thread Lens by Aaron Storrer and contributors, which grew from T3 Code G2 by Raj Sharma. Both are open source (MIT). They did not make this app. Neither did Even Realities or Deepgram.
 
 ## Privacy
 
@@ -78,9 +78,11 @@ Built on Thread Lens by Aaron Storrer and contributors, which grew from T3 Code 
 
 wss is needed because threads and speech arrive live.
 
-## Release notes (1.0.0)
+## Release notes (1.1.0)
 
-The first release, built on Thread Lens 1.2.4. New here: pictures from your threads on the glasses, with zoom, and in colour on the phone. Your words appear while you speak, with your own Deepgram key. Connect several computers at once by pasting their links. What needs you and what is working comes first, in plain words. With T3 0.1.18 or newer, a computer stays connected as long as you use the app at least every 30 days.
+Follow your T3 Code agents on all your computers, answer them and talk to them from your glasses. New name: T3 Remote.
+New: subagents that need you show up, a message that can't be sent is kept to try again, and spoken answers can be cancelled.
+Better: replies show signs and code as written, and connections recover by themselves.
 
 ## Reviewer notes
 
@@ -92,5 +94,7 @@ No account or server is needed to review. On the phone page, choose **Try the de
 - Network: each person's computers have their own addresses, which is why the whitelist has a wildcard for Tailscale (ts.net) and one for T3 Connect (t3coderelay.com). The app contacts only paired computers. We run no server.
 - Pairing asks T3 for permission to read files on the user's computer. T3 has no narrower permission for pictures. The app uses it only to open picture files, and it can be turned off before pairing.
 - Read aloud is off by default and needs a paired T3 server to make the voice. In the demo it only shows a note.
-- The phone page has two outside links under Help, to this project's guide and to the Thread Lens project, both on GitHub. They open only when tapped.
-- The app is based on Thread Lens, which is also on Even Hub, under its MIT license. The name, icon and cover are the app's own; the icon spells T3 in a pair of glasses and is not T3's logo. The license and credits are inside the package.
+- Pages outside the app: the phone page links to four, all on GitHub, and they open in the browser only when tapped. They are `github.com/Skytuhua/Even-T3/tree/main/docs/guide`, `github.com/Skytuhua/Even-T3/blob/main/PRIVACY.md`, `github.com/Skytuhua/Even-T3/issues` and `github.com/astorrer/threadlens`. The app itself never connects to GitHub.
+- Keys: the user's pairings and their own optional Deepgram key are kept on their phone. Each is sent only to the service it is for. The developer receives neither.
+- What changes something asks first: a command is allowed, a task run or a credit spent only by a choice and a tap that a hold takes back, and a voice message can be cancelled before it goes.
+- The app is based on Thread Lens, which is also on Even Hub, under its MIT license. The icon and cover are its own drawings; the icon spells T3 in a pair of glasses and is not T3's logo. T3 Remote is unofficial, and says so on the store page, the cover and the first page of the phone. The license and credits are inside the package.

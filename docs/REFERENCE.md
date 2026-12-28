@@ -1,4 +1,4 @@
-# T3 Code for glasses reference
+# T3 Remote reference
 
 [Quick start](guide/Install-and-pair.md) · [Guide](guide/README.md) · [Contributing](../CONTRIBUTING.md) · [Credits](../NOTICE)
 
@@ -24,16 +24,16 @@ The glasses have pages. Tap, then hold, to open the menu and switch. A double ta
 - **Suggested reply**: with **Suggest next prompt** on in T3 (**Settings → Labs**), T3 predicts your next message when a Claude or Codex thread finishes. It shows in the bottom line of the thread and first among the quick replies as **Send: …**. Suggestions too long for that line are left out, and nothing is sent if it changed while the menu was open. Needs permission to send. Reopen the app after changing the setting.
 - **Repeated swipes**: a second report of a swipe the same way within 220 ms counts as the same swipe, except when a thread scrolls by lines. **Help → Swipe check** on the phone lists the latest reports.
 
-- **List**: the thread that needs you most is in the box, with what it asks or what it last said (choose what the box shows with **On the highlighted thread**, under **Display** on the phone). Under it are the threads that come next, each with how it stands: `needs you`, `working 3m`, `new reply 2m`, `done 2h`, `failed 5h`. Threads that need you come first, then the ones at work, then pinned ones, then the rest, the newest first. Settled and snoozed threads are left out. **New thread** is above the first one: one swipe up. Until you swipe, a thread that starts to need you goes into the box by itself; after that, the box stays on what you chose, and a tap acts on what you saw, even if the list moved a moment before.
+- **List**: the thread that needs you most is in the box, with what it asks or what it last said (choose what the box shows with **On the highlighted thread**, under **Display** on the phone). Under it are the threads that come next, each with how it stands: `needs you`, `working 3m`, `new reply 2m`, `done 2h`, `failed 5h`. Threads that need you come first, then the ones at work, then pinned ones, then the rest, the newest first. Settled and snoozed threads are left out. Subagents, side chats and workflow steps are left out too, as in T3, until one needs you: then it has a row of its own next to its thread, named `Subagent: …` or `Side chat: …`, and counts as needing you. A subagent's question is left to its thread while that is at work, because T3 lets the thread answer it. A sign-in between T3 and the agent does not count. A thread that waits for its own work is shown as working. **New thread** is above the first one: one swipe up. Until you swipe, a thread that starts to need you goes into the box by itself; after that, the box stays on what you chose, and a tap acts on what you saw, even if the list moved a moment before.
 - **Groups**: threads you grouped in T3 share one row with the group's name, and how many of them need you, or how many there are. Tap it to open the group in place; tap it again, or double tap inside it, to close it. When agents started threads in the group, the one you started comes first in it, marked `coordinator`, and a hold on the group talks to it. Pinned threads stay on their own, and a group with one thread left shows as that thread. Turn this off with **Show T3 groups** (under **Display** on the phone). With **Group by project** on, threads that need you come first, then pinned threads, then the rest under a heading for each project; the phone's list follows it too.
 - **New thread**: hold on **New thread** in the list to start one where you last did, or tap it to choose. There, swipe to change what is in the box and tap for the next thing: the machine if you have several, the project ("No project" included), and the model if you starred any on a machine's card under **Machines** on the phone. Or start with the project's name: "In storefront, add dark mode" goes to storefront.
-- **Thread**: the latest messages, newest at the bottom, your own dimmer than the replies. The bottom line says what the agent is doing (`Working 3 min · Running pnpm test`), or how the thread stands.
+- **Thread**: the latest messages, newest at the bottom, your own dimmer than the replies. The bottom line says what the agent is doing (`Working 3 min · Running pnpm test`), or how the thread stands. Markdown is shown as plain text, code stays as it was written, and a sign the glasses' font lacks is swapped for one that means the same (✅ shows as √) or left out.
 - **Scrolling** follows new output. Swipe up to read back; it stops following and the bottom line shows `▼ 3 new · tap: latest`. Tap, or swipe back to the bottom, to resume. To move faster, set **Each swipe scrolls** to **A whole screen** on the phone (under **Display**): each swipe then turns a page, in threads and in your own pages.
 - **Pictures**: a thread's screenshots, attachments and picture files. Tap to see them, the newest first; swipe for the others, tap to zoom, double tap to go back. **Swap light and dark** in the menu turns a glaring white page dark, or back. T3 finds the files, so a computer paired without **Show image files** shows only attachments.
-- **Questions and approvals**: a tap on a thread that needs you opens its question, one at a time. Swipe to an answer and tap it (or tick several, then **Done**), or hold to say it. When the question or its answers do not fit, **Read all of it** is the last choice. A question that offers no answers is answered by voice. Approvals (run a command, change files) work the same way with the agent's own options; a hold there talks to the thread instead. The menu opens with a tap and then a hold, and the glasses send that tap to the app. So an answer goes out only when no hold has followed the tap for 0.7 seconds; if one does, the choice is taken back. The same holds for the second tap that allows an approval on the dashboard, runs a task or spends a reset credit. The menu here is the thread list's, with **Record hands-free**. If the question is answered on another device while you speak, the recording waits: tap to send it to the thread as a message, double tap to discard it.
+- **Questions and approvals**: a tap on a thread that needs you opens its question, one at a time. Swipe to an answer and tap it (or tick several, then **Done**), or hold to say it. When the question or its answers do not fit, **Read all of it** is the last choice. A question that offers no answers is answered by voice. Approvals (run a command, change files) work the same way with the agent's own options; a hold there talks to the thread instead. The menu opens with a tap and then a hold, and the glasses send that tap to the app. So an answer goes out only when no hold has followed the tap for 0.7 seconds; if one does, the choice is taken back. The same holds for the second tap that allows an approval on the dashboard, runs a task or spends a reset credit. An option T3 has a warning about shows the warning while it is in the box, and the dashboard opens such a request instead of allowing it. The menu here is the thread list's, with **Record hands-free**. A spoken answer has the same wait before it goes as a message. If the question is answered on another device while you speak, the recording waits: tap to send it to the thread as a message, double tap to discard it.
 - **Messages from other agents** show as a single line: `From sending thread: message`.
-- **Voice**: hold, speak, let go to send: in a thread, on a thread in the list, on **New thread**, on a question, on the dashboard or on a page of yours. With a Deepgram key your words appear while you speak; see [Voice](guide/Voice.md). The message steers the running turn if there is one. Empty, too-short or silent recordings are never sent. A recording stops and sends at the **Longest message** set on the phone (3 minutes by default, 1 to 10). After you release there is a short wait (3 seconds by default, set on the phone, or none): the bottom line counts down, a swipe sends straight away, and tap, then hold cancels it (so does **Cancel voice send** in the menu). A tap stops the countdown, so the message waits until you swipe to send or hold to cancel; with neither for a minute it is discarded. A queued message keeps its original destination: a reply goes to the thread you recorded it in, and a new thread or page starts on the machine and project chosen when you recorded it, even if you open another thread or change those settings while it waits. Before that, while a recording is being made, paused or in review, you stay on its thread or page: other pages, threads and **New page by voice** leave the menu, and the glasses say **Send or discard the recording first.** If its page was removed or its machine unpaired by then, the message is discarded; if its thread was deleted, the send fails and says so. Tap, then hold, opens the glasses menu: **Record hands-free** keeps recording after you let go (tap sends, double tap pauses). A double tap mid-recording (for example to dismiss a notification) pauses it: hold to continue, tap to send, swipe to discard. With **Review before sending** on (under **Voice** on the phone; off by default), letting go, a tap hands-free, or reaching the longest message stops the recording for review: tap to send, double tap to discard, hold to add more, and swipes still scroll the thread instead of discarding. With **Read replies aloud** on as well, a swipe reads it back instead: the voice says what your T3 server heard, and those words are what is sent. Without speech to text you hear the recording itself. A double tap stops the voice (yours, or a reply still being read), and the next one discards the recording and leaves the review. The review menu always has **Send recording** and **Discard recording**. A reading that breaks off part way says so.
-- **Read aloud**: off until you turn on **Voice → Read replies aloud** on the phone. It needs T3 server 0.1.15 or later, with a voice set up in T3 (see [Read aloud](#read-aloud) under Setup). The T3 server makes the voice and the phone plays it, so it comes out of your Bluetooth headphones or the car; the glasses have no speaker. In a thread, tap then hold for **Read latest reply** or **Read from here** (from the top of the screen to the end of the thread); on your own pages, **Read this page**. The screen scrolls along and lights up the line being read, until you swipe. While it reads, a tap in a thread or on your own pages pauses or resumes, unless a question or approval waits: then it opens the answer. On the list it opens the thread as usual. A double tap stops. A question or approval waiting in the thread is read after the reply. With **Auto-read** on, a reply is read when its thread finishes: the open thread's, or every pinned thread's, one after the other. Code blocks are skipped unless you ask for them.
+- **Voice**: hold, speak, let go to send: in a thread, on a thread in the list, on **New thread**, on a question, on the dashboard or on a page of yours. With a Deepgram key your words appear while you speak; see [Voice](guide/Voice.md). The message steers the running turn if there is one. Empty, too-short or silent recordings are never sent. A recording stops and sends at the **Longest message** set on the phone (3 minutes by default, 1 to 10). After you release there is a short wait (3 seconds by default, set on the phone, or none): the bottom line counts down, a swipe sends straight away, and tap, then hold cancels it (so does **Cancel voice send** in the menu). A tap stops the countdown, so the message waits until you swipe to send or hold to cancel; with neither for a minute it is discarded. A queued message keeps its original destination: a reply goes to the thread you recorded it in, and a new thread or page starts on the machine and project chosen when you recorded it, even if you open another thread or change those settings while it waits. Before that, while a recording is being made, paused or in review, you stay on its thread or page: other pages, threads and **New page by voice** leave the menu, and the glasses say **Send or discard the recording first.** If its page was removed or its machine unpaired by then, the message is discarded; if its thread was deleted, the send fails and says so. Tap, then hold, opens the glasses menu: **Record hands-free** keeps recording after you let go (tap sends, double tap pauses). A double tap mid-recording (for example to dismiss a notification) pauses it: hold to continue, tap to send, swipe to discard. A message that can't be sent stays, with the reason: swipe to try again, hold to discard. It goes out with the same ID, so T3 never shows it twice. With **Review before sending** on (under **Voice** on the phone; off by default), letting go, a tap hands-free, or reaching the longest message stops the recording for review: tap to send, double tap to discard, hold to add more, and swipes still scroll the thread instead of discarding. With **Read replies aloud** on as well, a swipe reads it back instead: the voice says what your T3 server heard, and those words are what is sent. Without speech to text you hear the recording itself. A double tap stops the voice (yours, or a reply still being read), and the next one discards the recording and leaves the review. The review menu always has **Send recording** and **Discard recording**. A reading that breaks off part way says so.
+- **Read aloud**: off until you turn on **Voice → Read replies aloud** on the phone. It needs T3 server 0.1.15 or later, with a voice set up in T3 (see [Read aloud](#read-aloud) under Setup). The T3 server makes the voice and the phone plays it, so it comes out of your Bluetooth headphones or the car; the glasses have no speaker. In a thread, tap then hold for **Read latest reply** or **Read from here** (from the top of the screen to the end of the thread); on your own pages, **Read this page**. The screen scrolls along and lights up the line being read, until you swipe. While it reads, a tap in a thread or on your own pages pauses or resumes, unless a question or approval waits: then it opens the answer. On the list it opens the thread as usual. A double tap stops. A question or approval waiting in the thread is read after the reply. When you talk, the reading pauses until your message is done. With **Auto-read** on, a reply is read when its thread finishes: the open thread's, or every pinned thread's, one after the other. Code blocks are skipped unless you ask for them.
 
 ## On the phone
 
@@ -130,7 +130,7 @@ Pairing by hand works as before.
 
 ### Removing a machine
 
-Tap the machine, then **Remove**, to close connections and forget both local tokens. T3 [prevents a session from revoking itself](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/auth/EnvironmentAuth.ts). Run the displayed commands on the host to finish revocation: **Copy** copies them, and the note stays until you tap **Close**. For older pairings without a saved session ID, use `t3 auth session list` to identify the “T3 Code for glasses” sessions, then `t3 auth session revoke <session-id>` for each. Turning a machine off keeps it paired.
+Tap the machine, then **Remove**, to close connections and forget both local tokens. T3 [prevents a session from revoking itself](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/auth/EnvironmentAuth.ts). Run the displayed commands on the host to finish revocation: **Copy** copies them, and the note stays until you tap **Close**. For older pairings without a saved session ID, use `t3 auth session list` to identify the “T3 Remote” sessions, then `t3 auth session revoke <session-id>` for each. Turning a machine off keeps it paired.
 
 ### Voice
 
@@ -145,9 +145,9 @@ Without a key, or with **Show words while I speak** off, it starts at step 3. No
 
 **The key.** Make one in the Deepgram Console under **Settings → API Keys**. **Save and test** sends half a second of silence before it keeps the key, then tries a live connection. Saving a key turns on **Review before sending**. When Deepgram refuses the key or the account is out of credit, the app says so and leaves Deepgram out until you tap **Test**, save another key or restart the app.
 
-**What a request holds.** The recording, the language chosen under **I speak**, and up to 40 names: the project names on that machine, words that look like names in the thread titles there, and a few common ones such as GitHub. Each request carries `mip_opt_out=true`, which leaves it out of Deepgram's model improvement program.
+**What a request holds.** The recording, the language chosen under **I speak**, and up to 40 names: the project names on that machine, words that look like names in the thread titles there, and a few common ones such as GitHub. Each request carries `mip_opt_out=true`, which leaves it out of Deepgram's model improvement program, and `redact_usage=true`, which keeps the names out of its request log.
 
-**Cost.** Deepgram bills your own account. In December 2026, live Nova-3 cost about $0.0048 a minute for one language, plus $0.0013 for the names, and new accounts got $200 of credit. See [current prices](https://deepgram.com/pricing).
+**Cost.** Deepgram bills your own account. In December 2026, live Nova-3 was on offer at about $0.0048 a minute for one language (about $0.0077 without the offer), plus $0.0013 for the names, and new accounts got $200 of credit. See [current prices](https://deepgram.com/pricing).
 
 A note on how many lines of reply fit the screen (fewer when comfortable, more when compact) is added to every voice message. Edit it, or empty it, under **Voice → Added to voice messages** (`{lines}` and `{chars}` are filled in). The glasses hide it in the chat.
 
@@ -185,11 +185,11 @@ npm run bridge:build          # writes build/bridge/server.js (one file, no node
 
 ```sh
 mkdir -p ~/.config
-cp tools/bridge/bridge.env.example ~/.config/t3-code-glasses-bridge.env
-chmod 600 ~/.config/t3-code-glasses-bridge.env
+cp tools/bridge/bridge.env.example ~/.config/t3-remote-bridge.env
+chmod 600 ~/.config/t3-remote-bridge.env
 ```
 
-Fill in `~/.config/t3-code-glasses-bridge.env`:
+Fill in `~/.config/t3-remote-bridge.env`:
 
 - `WIDGET_KEY`: a random secret of 16 characters or more, for example from `openssl rand -hex 24`.
 - `BRIDGE_PATH`: a second secret, the path the bridge answers under, for example `/` followed by `openssl rand -hex 16`. Glasses pop-ups (step 7) carry no `WIDGET_KEY`, so without it anyone who can reach the bridge and knows your phone's Even ID can read them. The bridge warns when it starts without one. The steps below write it as `/<path>`.
@@ -206,21 +206,21 @@ Fill in `~/.config/t3-code-glasses-bridge.env`:
 To try it in the foreground:
 
 ```sh
-set -a; . ~/.config/t3-code-glasses-bridge.env; set +a; npm run bridge
+set -a; . ~/.config/t3-remote-bridge.env; set +a; npm run bridge
 curl "http://127.0.0.1:8790$BRIDGE_PATH/widget?key=$WIDGET_KEY"     # the widget's text, as JSON
 ```
 
-To keep it running on Linux, install the systemd user service (the steps are at the top of `tools/bridge/t3-code-glasses-bridge.service`):
+To keep it running on Linux, install the systemd user service (the steps are at the top of `tools/bridge/t3-remote-bridge.service`):
 
 ```sh
-mkdir -p ~/.local/share/t3-code-glasses-bridge ~/.config/systemd/user
-cp build/bridge/server.js ~/.local/share/t3-code-glasses-bridge/
-cp tools/bridge/t3-code-glasses-bridge.service ~/.config/systemd/user/
-systemctl --user daemon-reload && systemctl --user enable --now t3-code-glasses-bridge
+mkdir -p ~/.local/share/t3-remote-bridge ~/.config/systemd/user
+cp build/bridge/server.js ~/.local/share/t3-remote-bridge/
+cp tools/bridge/t3-remote-bridge.service ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now t3-remote-bridge
 loginctl enable-linger "$USER"     # keep it running while you are logged out
 ```
 
-After you pull a new version, run `npm run bridge:build`, copy `server.js` again, then `systemctl --user restart t3-code-glasses-bridge`. On macOS, use a launchd agent or any process manager that loads the same settings.
+After you pull a new version, run `npm run bridge:build`, copy `server.js` again, then `systemctl --user restart t3-remote-bridge`. On macOS, use a launchd agent or any process manager that loads the same settings.
 
 ### 4. Give it an HTTPS address
 
@@ -244,7 +244,7 @@ VITE_WIDGET_ENDPOINT=https://<machine>.<tailnet>.ts.net:8444/<path>/widget
 Then either:
 
 - **Preview:** run `npm run dev`. In the Even app, open **Developer hub → Widget preview** and scan a QR code of `http://<your computer's LAN or Tailscale IP>:5173`.
-- **Install:** run `npm run pack:personal`. It builds and packs `t3-code-glasses.ehpk`, and it adds the bridge's origin to the network whitelist.
+- **Install:** run `npm run pack:personal`. It builds and packs `t3-remote.ehpk`, and it adds the bridge's origin to the network whitelist.
 
 Without `VITE_WIDGET_ENDPOINT`, builds have no widget, as before.
 
@@ -253,7 +253,7 @@ Without `VITE_WIDGET_ENDPOINT`, builds have no widget, as before.
 1. On the phone, open **Display** in the app and paste the same `WIDGET_KEY` under **Dashboard widget**.
 2. Add the T3 Code widget to the glasses Dashboard in the Even app. Turn on **Expand widget** for the larger view.
 
-Until the key is set, the widget says "Set the widget key on the phone". If it shows "T3 offline", the bridge cannot reach T3: run `curl "https://…:8444/<path>/health?key=$WIDGET_KEY"` to see each machine, and `journalctl --user -u t3-code-glasses-bridge` for errors.
+Until the key is set, the widget says "Set the widget key on the phone". If it shows "T3 offline", the bridge cannot reach T3: run `curl "https://…:8444/<path>/health?key=$WIDGET_KEY"` to see each machine, and `journalctl --user -u t3-remote-bridge` for errors.
 
 ### 7. Glasses pop-ups
 
@@ -264,7 +264,7 @@ The bridge can also send pop-ups that show while the app is closed: a thread ask
 3. On the phone, open **Alerts → Glasses pop-ups** to choose what to hear about, quiet hours, and whether to show a short summary or only the thread's name.
 4. Send a test: `curl "https://…:8444/notify-test?key=$WIDGET_KEY"`. Add `&all=1` for one of each kind, or `&delay=30` to wait 30 seconds.
 
-If you proxy only `/widget`, also proxy `/notify`. Unlike `/widget`, `/notify` does not carry `WIDGET_KEY`: the Even app sends only your phone's Even ID, so anyone who can reach the bridge and knows that ID can read its waiting pop-ups and mark them as seen. Keep the bridge private to your tailnet or VPN, and set `BRIDGE_PATH` as in step 2, with `VITE_WIDGET_ENDPOINT=https://…:8444/<path>/widget`, so every route (including `/notify`) requires that secret path prefix. The bridge remembers the phones, their choices and the pop-ups each one already showed in `~/.local/state/t3-code-glasses-bridge/notify.json` (set `NOTIFY_STATE` to move it).
+If you proxy only `/widget`, also proxy `/notify`. Unlike `/widget`, `/notify` does not carry `WIDGET_KEY`: the Even app sends only your phone's Even ID, so anyone who can reach the bridge and knows that ID can read its waiting pop-ups and mark them as seen. Keep the bridge private to your tailnet or VPN, and set `BRIDGE_PATH` as in step 2, with `VITE_WIDGET_ENDPOINT=https://…:8444/<path>/widget`, so every route (including `/notify`) requires that secret path prefix. The bridge remembers the phones, their choices and the pop-ups each one already showed in `~/.local/state/t3-remote-bridge/notify.json` (set `NOTIFY_STATE` to move it).
 
 ## Develop
 
@@ -273,7 +273,7 @@ npm ci
 npm run dev            # http://localhost:5173
 npm run simulate       # Even Hub simulator (separate terminal)
 npm test
-npm run pack           # t3-code-glasses.ehpk with the public manifest
+npm run pack           # t3-remote.ehpk with the public manifest
 ```
 
 Open the simulator at `http://localhost:5173/#demo` for sample data, or `#server=<https origin>&token=<pairing code>` to pair in one step. Those hashes are read only by `npm run dev`. A packed build ignores them.

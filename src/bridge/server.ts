@@ -11,7 +11,7 @@
  *   BRIDGE_PATH   secret URL prefix (e.g. /<random>), strongly recommended with pop-ups; when set, the bridge
  *                 answers only under it, and without it the bridge warns at start
  *   NOTIFY_STATE  file for the phones allowed glasses notifications
- *                 (default ~/.local/state/t3-code-glasses-bridge/notify.json)
+ *                 (default ~/.local/state/t3-remote-bridge/notify.json)
  *
  * Tokens: `t3 auth session issue --scope orchestration:read --scope diagnostics:read --ttl 365d --token-only`
  * (diagnostics:read adds today's spend; without it the spend line is left out).
@@ -196,7 +196,7 @@ export function main() {
   const machines = machineConfigs().map(c => new Watched(c))
   if (!machines.length) throw new Error('Set T3_MACHINES, or T3_ORIGIN and T3_TOKEN.')
 
-  const notifier = new Notifier(process.env.NOTIFY_STATE || join(homedir(), '.local/state/t3-code-glasses-bridge/notify.json'))
+  const notifier = new Notifier(process.env.NOTIFY_STATE || join(homedir(), '.local/state/t3-remote-bridge/notify.json'))
   let data: WidgetData | null = null
   const build = () => {
     const byId = new Map(machines.map(m => [m.id, m]))
@@ -289,7 +289,7 @@ export function main() {
     send(200, data)
   })
   server.on('close', () => clearInterval(timer))
-  return server.listen(port, host, () => console.log(`T3 Code for glasses widget bridge on http://${host}:${port}`))
+  return server.listen(port, host, () => console.log(`T3 Remote widget bridge on http://${host}:${port}`))
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()!)) main()

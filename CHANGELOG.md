@@ -1,10 +1,28 @@
 # Changelog
 
-What changed for people using T3 Code for glasses.
+What changed for people using T3 Remote.
+
+## 1.1.0
+
+The app is now called **T3 Remote**. A full check of every screen and control on the glasses, and what it found:
+
+- **Nothing you say gets lost.** If a message can't be sent, your words stay on the glasses: swipe to try again, or hold to throw them away. Trying again never shows it twice in T3. A recording you are reviewing survives the menu, a notification and a swipe that came just too late.
+- **Time to change your mind about spoken answers**, as messages already had.
+- **Subagents that need you show up.** When a subagent or side chat waits for your approval, it has its own row, counts under “needs you” and can be answered. Before, its thread just stood still.
+- **“Needs you” is right.** A thread that waits for its own commands or subagents says that it is working.
+- **Replies read as they were written.** ✅ and ❌ show as √ and × instead of an empty box or nothing, code keeps every character, and tables, tick lists and dark diagrams on a clear background can be read. Accented letters no longer cut lines short.
+- **The screen keeps still.** The lines you are reading stay put while new ones arrive, and a computer that goes offline is named in the heading.
+- **More in the menu of a thread:** New thread, Dashboard and Snooze.
+- **Approvals with a warning** are opened before you can allow them.
+- **Connections recover by themselves** after sleep, a change of network or a long time away. One refused request no longer unpairs a computer, and scheduled tasks load again.
+- **On the phone:** where your data goes is on the first page, before you connect anything, and every page had a round of fixes.
+- **Checked against Even Realities' rules**, with [the list](docs/EVEN-HUB-RULES.md) in the project.
+
+Your pairings and settings stay as they are. In T3's list of connected apps, computers you paired before keep the old name.
 
 ## 1.0.0
 
-The first release of T3 Code for glasses, built on Thread Lens 1.2.4. What is new since then:
+The first release, then called T3 Code for glasses, built on Thread Lens 1.2.4. What is new since then:
 
 - **A clearer look on the glasses.** Headings are drawn in their own typeface, and every screen has one layout: a heading, a box with what you act on, what comes next under it, and a line that says what you can do.
 - **Fewer movements.** The thread that needs you most is in the box when you open the app. One tap opens its question. Hold on any thread in the list to talk to it, and swipe up once to start a new one.

@@ -1,10 +1,10 @@
-# Maintaining T3 Code for glasses
+# Maintaining T3 Remote
 
 ## Triage
 
 Use this repository's Issues as the shared queue. For each new one, confirm the T3 workflow and ask for demo reproduction steps. Say in the issue when it needs real glasses. Use **good first issue** for self-contained tasks with a clear expected outcome.
 
-Group accepted changes into a version milestone when planning a release. Link duplicate work back to the original contributor. Direct sensitive reports to [private reporting](../SECURITY.md).
+Group accepted changes into a version milestone when planning a release. Link duplicate work back to the original contributor. Direct sensitive reports to [private reporting](../SECURITY.md). Tell whoever reported unlawful content or copied work what came of it: Even Realities asks for that.
 
 ## Merge policy
 
@@ -16,6 +16,8 @@ Inspect the diff before approving a first-time contributor workflow. Pay particu
 
 - Check the run of [Checks](../.github/workflows/checks.yml) under **Actions** for the intended commit. Confirm the package ID, version, SDK floor and expected network and microphone permissions.
 - Review the **Security** page, dependency update PRs and outstanding private reports before a release. Record decisions privately where appropriate. Review branch rules and repository access when maintainers change.
+- Go through [Even Realities' rules](EVEN-HUB-RULES.md) again and note the date there: they change.
+- Run `npm audit`, and look for new advisories about T3 Code, the Even Hub SDK and Deepgram. Even Realities asks for a security scan at least every six months, also when there is no release. The last one was on 28 December 2026: `npm audit` found nothing.
 - Test demo navigation, read-only pairing, pictures, live words with a Deepgram key and without one, cancelling a voice message, switching threads, reconnecting and unpairing. Report which checks used G2 hardware.
 - Follow the [Even Hub release procedure](RELEASING.md). Keep published versions traceable to one commit and package checksum.
 

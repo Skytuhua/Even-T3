@@ -1,6 +1,6 @@
-# T3 Code for glasses guide
+# T3 Remote guide
 
-T3 Code for glasses shows your [T3 Code](https://github.com/pingdotgg/t3code) threads on Even Realities G2 glasses. You can see what your agents are doing, look at the pictures they make, answer their questions and talk to them. It runs inside the Even Realities app on your phone and connects straight to your computers.
+T3 Remote is an unofficial app that shows your [T3 Code](https://github.com/pingdotgg/t3code) threads on Even Realities G2 glasses. You can see what your agents are doing, look at the pictures they make, answer their questions and talk to them. It runs inside the Even Realities app on your phone and connects straight to your computers.
 
 <img src="../../assets/screenshots/list.png" width="480" alt="The thread list on the glasses">
 
@@ -20,6 +20,6 @@ T3 Code for glasses shows your [T3 Code](https://github.com/pingdotgg/t3code) th
 
 The phone app also has the gestures and common fixes under **Help**.
 
-This app is unofficial. It is not made or endorsed by T3 Tools or Even Realities.
+It is not made, endorsed or supported by T3 Tools, who make T3 Code, or by Even Realities.
 
-On your phone and glasses it is called **T3 Code**. In the list of connected apps on your computers it is **T3 Code for glasses**, so you can tell it from T3's own apps.
+In T3's list of connected apps on your computers it is **T3 Remote for glasses**, so you can tell it from T3's own apps.

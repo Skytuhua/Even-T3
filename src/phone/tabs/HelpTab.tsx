@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
-import { IcGuideChevronSmallDrillIn } from 'even-toolkit/web/icons/svg-icons'
 import { MARK } from '../../glasses/screens'
 import { swipes } from '../../glasses/swipes'
-import { GUIDE_URL, UPSTREAM_URL, Section } from '../ui'
+import { APP_VERSION } from '../../name'
+import { Facts, Links, YourData } from '../About'
+import { GUIDE_URL, REPORT_URL, Section, UPSTREAM_URL } from '../ui'
 
 const GESTURES: Array<[gesture: string, does: string]> = [
   ['Swipe', 'Bring the next thread into the box, or scroll. The list goes round: after the last thread come New thread and the first.'],
@@ -35,19 +36,6 @@ const PROBLEMS: Array<[string, string]> = [
   ['My words do not show as I speak', 'Add a Deepgram key under Voice, then tap Save and test. Without one, your own T3 machine turns the message into text after you let go.'],
   ['Not allowed to do something', 'The machine was paired as read only, or without that permission. Pair it again with the permission on.'],
 ]
-
-function Facts({ items }: { items: Array<[string, string]> }) {
-  return (
-    <dl className="m-0 bg-surface">
-      {items.map(([term, text]) => (
-        <div key={term} className="p-4">
-          <dt className="text-[15px] tracking-[-0.15px]">{term}</dt>
-          <dd className="mt-1 ml-0 text-[13px] text-text-dim">{text}</dd>
-        </div>
-      ))}
-    </dl>
-  )
-}
 
 /** Shows how the glasses report swipes, to tell a repeat from a second swipe. */
 function SwipeCheck() {
@@ -85,13 +73,10 @@ export function HelpTab() {
       </Section>
       <Section label="If something is wrong"><Facts items={PROBLEMS} /></Section>
       <SwipeCheck />
-      <Section label="About" note="This is an unofficial app, built on the open source Thread Lens. It isn’t made or endorsed by T3 Tools, Even Realities or the Thread Lens authors. GitHub opens in place of this app, and swiping back from it closes the app.">
-        {([['The full guide on GitHub', GUIDE_URL], ['Thread Lens on GitHub', UPSTREAM_URL]] as const).map(([label, url]) => (
-          <a key={url} href={url} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-4 bg-surface p-4 text-[15px] tracking-[-0.15px] text-text no-underline">
-            {label}
-            <IcGuideChevronSmallDrillIn width={24} height={24} className="shrink-0" />
-          </a>
-        ))}
+      <YourData />
+      <Section label="About" note="T3 Remote is an unofficial client for T3 Code, built on the open source Thread Lens. It isn’t made or endorsed by T3 Tools, Even Realities or the Thread Lens authors. GitHub opens in place of this app, and swiping back from it closes the app.">
+        <div className="flex justify-between gap-4 bg-surface p-4 text-[15px] tracking-[-0.15px]"><span>Version</span><span className="text-text-dim">{APP_VERSION}</span></div>
+        <Links items={[['The full guide on GitHub', GUIDE_URL], ['Report a problem', REPORT_URL], ['Thread Lens on GitHub', UPSTREAM_URL]]} />
       </Section>
     </>
   )

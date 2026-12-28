@@ -16,7 +16,7 @@ function WidgetKey({ fleet }: { fleet: Fleet }) {
   return (
     <Section
       label="Dashboard widget"
-      note="The T3 Code widget on the glasses Dashboard reads a summary from your widget bridge (see the setup guide on GitHub). Paste the bridge's WIDGET_KEY here, then add the widget to the Dashboard in the Even app."
+      note="The T3 Remote widget on the glasses Dashboard reads a summary from your widget bridge (see the setup guide on GitHub). Paste the bridge's WIDGET_KEY here, then add the widget to the Dashboard in the Even app."
     >
       <div className="bg-surface px-4 py-2">
         <Input value={typed ?? saved} onChange={e => setTyped(e.target.value)} placeholder="Widget key" aria-label="Widget key" autoComplete="off" spellCheck={false} />
