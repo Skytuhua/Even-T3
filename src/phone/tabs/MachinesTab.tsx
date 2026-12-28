@@ -11,7 +11,7 @@ import { DEMO_ID } from '../../t3/demo'
 import { SCRATCH } from '../../t3/launch'
 import type { ServerConfig } from '../../t3/serverConfig'
 import { PairLinks } from './PairLinks'
-import { ConfirmSheet, Diagnostics, PairForm, Row, Section, Select, ToggleRow } from '../ui'
+import { ConfirmSheet, Diagnostics, PairForm, Row, Section, Select, ToggleRow, type Toast } from '../ui'
 
 /** What a new thread started from the glasses on this machine begins with. */
 function NewThreadDefaults({ fleet, state, machineId }: { fleet: Fleet; state: FleetState; machineId: string }) {
@@ -122,7 +122,7 @@ function LinkedMachines({ fleet, linked }: { fleet: Fleet; linked: LinkedMachine
 }
 
 /** Paired machines, ones found nearby, and adding more. `onPairing` says when pasted links are being connected, until Done. */
-export function MachinesTab({ fleet, state, onPairing }: { fleet: Fleet; state: FleetState; onPairing?: (on: boolean) => void }) {
+export function MachinesTab({ fleet, state, onToast, onPairing }: { fleet: Fleet; state: FleetState; onToast: (t: Toast) => void; onPairing?: (on: boolean) => void }) {
   const [found, setFound] = useState<FoundMachine[]>([])
   useEffect(() => {
     if (!CANDIDATE_ORIGINS.length) return
@@ -153,9 +153,13 @@ export function MachinesTab({ fleet, state, onPairing }: { fleet: Fleet; state: 
   const [expanded, setExpanded] = useState('')
   const [removing, setRemoving] = useState<{ id: string; label: string } | null>(null)
   const closeSheet = useCallback(() => setRemoving(null), [])
+  const paired = state.machines.length + state.offMachines.length > 0
+  const doneAdding = () => { setAddOpen(false); onPairing?.(false) }
+  const sayPaired = (name: string) => onToast({ text: `Connected to ${name}`, ok: true })
 
   return (
     <>
+      {!paired && <p className="mt-3 mb-0 px-1 text-[15px] tracking-[-0.15px]">See and answer your T3 Code threads on your glasses. Connect the computers that run T3 Code, or look around with the demo below.</p>}
       {state.machines.length > 1 && (
         <Section label="New threads" note="Where a thread you start from the glasses goes. You can also switch machine there, before you speak. Each machine’s project, model and permissions are in its card below.">
           <Row label="Start on">
@@ -164,8 +168,8 @@ export function MachinesTab({ fleet, state, onPairing }: { fleet: Fleet; state: 
         </Section>
       )}
       <Section
-        label={state.machines.length + state.offMachines.length > 0 ? 'Paired with this phone' : 'Connect your computers'}
-        note={state.machines.length + state.offMachines.length > 0
+        label={paired ? 'Paired with this phone' : 'Connect your computers'}
+        note={paired
           ? 'With both addresses paired, Tailscale is used first and T3 Connect when it is out of reach.'
           : 'A Tailscale address ends in .ts.net and stays between your own devices. A T3 Connect address ends in .t3coderelay.com and works from anywhere.'}
       >
@@ -173,8 +177,8 @@ export function MachinesTab({ fleet, state, onPairing }: { fleet: Fleet; state: 
           <div key={m.id} className="bg-surface">
             <button type="button" aria-expanded={expanded === m.id} onClick={() => setExpanded(id => (id === m.id ? '' : m.id))} className="flex w-full cursor-pointer items-center gap-4 p-4 text-left">
               <StatusDot connected={!m.off && m.link === 'live'} />
-              <span className={`min-w-0 flex-1 ${m.off ? 'opacity-50' : ''}`}>
-                <span className="block truncate text-[15px] tracking-[-0.15px]">{m.label}</span>
+              <span className="min-w-0 flex-1">
+                <span className={`block truncate text-[15px] tracking-[-0.15px] ${m.off ? 'text-text-dim' : ''}`}>{m.label}</span>
                 <span className="mt-1 block truncate text-[13px] text-text-dim">
                   {m.off
                     ? 'Off: threads hidden'
@@ -196,26 +200,27 @@ export function MachinesTab({ fleet, state, onPairing }: { fleet: Fleet; state: 
             )}
           </div>
         ))}
-        {found.map(f => <PairForm key={f.origin} fleet={fleet} origin={f.origin} label={`${f.label} found nearby`} />)}
+        {found.map(f => <PairForm key={f.origin} fleet={fleet} origin={f.origin} label={`${f.label} found nearby`} onPaired={sayPaired} />)}
         {offers.map(o => offerOpen === o.id
-          ? <PairForm key={o.id} fleet={fleet} origin={o.origin} label={`T3 Connect for ${o.label}`} initial={o.permissions} />
+          ? <PairForm key={o.id} fleet={fleet} origin={o.origin} label={`T3 Connect for ${o.label}`} initial={o.permissions} onPaired={sayPaired} />
           : <ListItem key={o.id} title={`Add T3 Connect for ${o.label}`} subtitle="Keeps working when Tailscale is off" onPress={() => setOfferOpen(o.id)} />)}
         {(addOpen || (!state.machines.length && !found.length))
           ? typing
             ? (
               <>
-                <PairForm fleet={fleet} />
+                <PairForm fleet={fleet} onPaired={name => { sayPaired(name); doneAdding() }} />
                 <ListItem title="Paste pairing links instead" subtitle="Connects several computers at once" onPress={() => setTyping(false)} />
+                {onPairing && paired && <div className="bg-surface p-4"><Button type="button" variant="secondary" className="w-full" onClick={doneAdding}>Done</Button></div>}
               </>
             )
             : (
               <>
-                <PairLinks fleet={fleet} onStart={() => { setAddOpen(true); onPairing?.(true) }} onDone={() => { setAddOpen(false); onPairing?.(false) }} />
+                <PairLinks fleet={fleet} canLeave={!!onPairing && paired} onStart={() => { setAddOpen(true); onPairing?.(true) }} onDone={doneAdding} />
                 <ListItem title="Use an address and a code instead" subtitle="For a computer you reach by terminal" onPress={() => setTyping(true)} />
               </>
             )
           : <ListItem title="Add a computer or another address" onPress={() => setAddOpen(true)} />}
-        {!fleet.demoActive && <ListItem title="Try the demo" subtitle="Sample threads, no server needed" onPress={() => void fleet.startDemo()} />}
+        {!fleet.demoActive && <ListItem title="Try the demo" subtitle="Sample threads, no server needed" onPress={() => { onPairing?.(false); void fleet.startDemo() }} />}
       </Section>
       <LinkedMachines fleet={fleet} linked={state.linked} />
       {removing && (

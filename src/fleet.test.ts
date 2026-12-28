@@ -73,6 +73,40 @@ describe('Fleet.setMachineOn', () => {
   })
 })
 
+describe('damaged saved computers', () => {
+  const good = { id: 'home', label: 'home', off: true, session: { origin: 'https://home.test', accessToken: 't', expiresAt: Date.now() + 86_400_000, scope: 'orchestration:read' } }
+  const start = async (saved: unknown) => {
+    vi.useFakeTimers()
+    const store = memory()
+    await store.set('t3g2.machines', JSON.stringify(saved))
+    const fleet = new Fleet(net, store, 'test')
+    await fleet.init()
+    vi.useRealTimers()
+    return fleet
+  }
+
+  it.each([null, {}, 'text'])('starts unpaired from %j', async saved => {
+    expect((await start(saved)).state.phase).toBe('unpaired')
+  })
+
+  it.each([
+    ['nothing', null],
+    ['no session', { id: 'x', label: 'x' }],
+    ['no access list', { ...good, id: 'x', session: { ...good.session, scope: undefined } }],
+    ['no real address', { ...good, id: 'x', session: { ...good.session, origin: 'home' } }],
+  ])('keeps the good one next to one with %s, and says so', async (_, bad) => {
+    const { state } = await start([bad, good])
+    expect(state.offMachines.map(m => m.id)).toEqual(['home'])
+    expect(state.notice).toContain('could not be read')
+  })
+
+  it('drops only a second address that is damaged', async () => {
+    const { state } = await start([{ ...good, alternate: { origin: 5 } }])
+    expect(state.offMachines).toHaveLength(1)
+    expect(state.notice).toBeNull()
+  })
+})
+
 describe('Fleet.updateReadAloud', () => {
   it('changes one machine as a unit, leaving the others on the shared setup', async () => {
     const fleet = new Fleet(net, memory(), 'test')

@@ -55,7 +55,7 @@ The [release guide](../RELEASING.md) has the full commands, with the name, icon 
 
 ### Look around first
 
-On the phone, choose **Try the demo**. It shows sample threads and needs no computer. To remove it later, open **Machines**, tap the demo and choose **Remove**.
+On the phone, choose **Try the demo**. It shows sample threads and needs no computer. To remove it later, with its sample page, open **Machines**, tap the demo and choose **Remove**.
 
 ## 2. Connect your computers
 
@@ -83,7 +83,7 @@ A link works once, for 5 minutes. Treat it like a password.
 
 1. Open this app on your phone. If a computer is already connected, go to **Machines → Add a computer or another address**.
 2. Paste the links, one per line. You can paste several at once.
-3. Tap **Connect**. Each computer shows its own result.
+3. Tap **Connect**. Each computer shows its own result. If you leave the page before they are done, a yellow note tells you which ones failed.
 4. If one fails, its link stays in the box. Make a new link and paste it instead.
 5. Tap **Done**. Your threads show on the phone and on the glasses.
 

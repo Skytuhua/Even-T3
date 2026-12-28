@@ -1,12 +1,18 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Button } from 'even-toolkit/web/button'
 import { Input } from 'even-toolkit/web/input'
 import { Textarea } from 'even-toolkit/web/textarea'
 import type { Fleet, FleetState } from '../../fleet'
-import { isThreadPage, PAGE_UPDATES, PAGES, type Page, type PageUpdates } from '../../settings'
-import { Row, Section, Select, Toggle, ToggleRow, type Toast } from '../ui'
+import { isThreadPage, PAGE_UPDATES, PAGES, type Page, type PageUpdates, type ThreadPage } from '../../settings'
+import { ConfirmSheet, Row, Section, Select, Toggle, ToggleRow, useDraft, type Toast } from '../ui'
 
 const UPDATE_OPTIONS = PAGE_UPDATES.map(u => ({ value: u.value, label: u.label }))
+
+/** A page keeps its old name until it has a new one. */
+function PageName({ fleet, page }: { fleet: Fleet; page: ThreadPage }) {
+  const [name, setName] = useDraft(page.title, title => { if (title.trim()) void fleet.renamePage(page.id, title.trim()) })
+  return <Input value={name} onChange={e => setName(e.target.value)} onBlur={() => { if (!name.trim()) setName(page.title) }} aria-label="Page name" className="min-w-0 flex-1" />
+}
 
 /** Which pages the glasses have, which one they open on, and pages made by threads. */
 export function PagesTab({ fleet, state, onToast }: { fleet: Fleet; state: FleetState; onToast: (t: Toast) => void }) {
@@ -15,6 +21,8 @@ export function PagesTab({ fleet, state, onToast }: { fleet: Fleet; state: Fleet
   const [updates, setUpdates] = useState<PageUpdates>('timer')
   const [busy, setBusy] = useState(false)
   const [adopt, setAdopt] = useState('')
+  const [removing, setRemoving] = useState<ThreadPage | null>(null)
+  const closeSheet = useCallback(() => setRemoving(null), [])
   const label = (page: Page) => (isThreadPage(page) ? s.threadPages.find(p => p.id === page)?.title ?? 'Page' : PAGES.find(p => p.value === page)?.label ?? page)
   const candidates = [...state.threads, ...state.others].filter(t => !s.threadPages.some(p => p.machineId === t.machineId && p.threadId === t.id))
   const run = async (work: () => Promise<void>, done: string) => {
@@ -37,12 +45,12 @@ export function PagesTab({ fleet, state, onToast }: { fleet: Fleet; state: Fleet
           {s.threadPages.map(p => (
             <div key={p.id} className="bg-surface px-4 py-3 space-y-2">
               <div className="flex items-center gap-3">
-                <Input value={p.title} onChange={e => void fleet.renamePage(p.id, e.target.value)} aria-label="Page name" className="min-w-0 flex-1" />
+                <PageName fleet={fleet} page={p} />
                 <Toggle checked={s.pages.includes(p.id)} onChange={on => void fleet.setPageEnabled(p.id, on)} label={`Show ${p.title}`} />
               </div>
               <div className="flex items-center justify-between gap-3">
                 <Select title="How it updates" value={p.updates} options={UPDATE_OPTIONS} onValueChange={v => void fleet.setPageUpdates(p.id, v as PageUpdates)} />
-                <Button size="sm" variant="ghost" onClick={() => void fleet.removePage(p.id)}>Remove</Button>
+                <Button size="sm" variant="ghost" onClick={() => setRemoving(p)}>Remove</Button>
               </div>
               <p className="text-[13px] text-text-dim m-0">{state.machines.find(m => m.id === p.machineId)?.label ?? 'Unpaired machine'} · changing how it updates tells its thread</p>
             </div>
@@ -73,6 +81,7 @@ export function PagesTab({ fleet, state, onToast }: { fleet: Fleet; state: Fleet
           </Row>
         )}
       </Section>
+      {removing && <ConfirmSheet title={`Remove ${removing.title}?`} text="It goes from your glasses. Its thread stays in T3, with any schedule it made." confirm="Remove" onConfirm={() => void fleet.removePage(removing.id)} onClose={closeSheet} />}
     </>
   )
 }

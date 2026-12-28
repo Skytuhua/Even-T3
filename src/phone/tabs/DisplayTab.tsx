@@ -3,28 +3,23 @@ import { Input } from 'even-toolkit/web/input'
 import type { Fleet, FleetState } from '../../fleet'
 import { CLOCKS, DENSITIES, LIST_FIELDS, SCROLL_BYS, type ClockFormat, type Density, type ListField, type ScrollBy } from '../../settings'
 import { MENU_NAMES, menuItemLabel, menuItems, menuTitle, moveItem, type MenuName } from '../../glasses/menuOrder'
-import { ResetButton, Row, Section, Select, ToggleRow } from '../ui'
+import { ResetButton, Row, Section, Select, ToggleRow, useDraft } from '../ui'
 
 const toggleField = (fields: ListField[], field: ListField, on: boolean): ListField[] =>
   LIST_FIELDS.map(f => f.value).filter(v => (v === field ? on : fields.includes(v)))
 
-/** The key the G2 Dashboard widget sends to your bridge. Saved a moment after you stop typing. */
+/** The key the G2 Dashboard widget sends to your bridge. */
 function WidgetKey({ fleet }: { fleet: Fleet }) {
-  const [key, setKey] = useState<string | null>(null)
   const [saved, setSaved] = useState('')
-  useEffect(() => { void fleet.widgetKey().then(k => { setKey(typed => typed ?? k); setSaved(k) }) }, [fleet])
-  useEffect(() => {
-    if (key === null || key.trim() === saved) return
-    const timer = setTimeout(() => void fleet.setWidgetKey(key).then(() => setSaved(key.trim())), 600)
-    return () => clearTimeout(timer)
-  }, [fleet, key, saved])
+  useEffect(() => { void fleet.widgetKey().then(setSaved) }, [fleet])
+  const [typed, setTyped] = useDraft<string | null>(null, key => fleet.setWidgetKey(key ?? ''))
   return (
     <Section
       label="Dashboard widget"
       note="The T3 Code widget on the glasses Dashboard reads a summary from your widget bridge (see the setup guide on GitHub). Paste the bridge's WIDGET_KEY here, then add the widget to the Dashboard in the Even app."
     >
       <div className="bg-surface px-4 py-2">
-        <Input value={key ?? ''} onChange={e => setKey(e.target.value)} placeholder="Widget key" aria-label="Widget key" autoComplete="off" spellCheck={false} />
+        <Input value={typed ?? saved} onChange={e => setTyped(e.target.value)} placeholder="Widget key" aria-label="Widget key" autoComplete="off" spellCheck={false} />
       </div>
     </Section>
   )

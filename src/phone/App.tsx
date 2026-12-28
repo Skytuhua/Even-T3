@@ -13,7 +13,7 @@ import { ThreadsTab } from './tabs/ThreadsTab'
 import { VoiceTab } from './tabs/VoiceTab'
 import { PictureCard } from './PictureCard'
 import { SoundBar } from './SoundBar'
-import { useScrollFocusedIntoView, type Toast } from './ui'
+import { closeOpenSheet, Notice, useScrollFocusedIntoView, type Toast } from './ui'
 
 const SCREENS = [
   { id: 'pages', label: 'Pages', Icon: IcFeatLearnExplore },
@@ -40,10 +40,14 @@ function useScreen(): { screen: ScreenId | null; open: (id: ScreenId) => void; b
     window.scrollTo({ top: 0 })
   }
   useEffect(() => {
-    const onPop = (event: PopStateEvent) => show(asScreen((event.state as { screen?: unknown } | null)?.screen))
+    const onPop = (event: PopStateEvent) => {
+      // Going back closes a sheet first, and stays on its page.
+      if (screen && closeOpenSheet()) history.pushState({ screen }, '')
+      else show(asScreen((event.state as { screen?: unknown } | null)?.screen))
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
-  }, [])
+  }, [screen])
   const onEntry = () => asScreen((history.state as { screen?: unknown } | null)?.screen) !== null
   return {
     screen,
@@ -104,14 +108,14 @@ export function App({ fleet }: { fleet: Fleet }) {
         {paired && fleet.readsAloud && <SoundBar />}
         {paired && <PictureCard />}
         {toast && (
-          <div role="status" className={`fixed inset-x-3 bottom-4 z-50 mx-auto max-w-xl rounded-[6px] px-4 py-3 text-[15px] ${toast.ok ? 'bg-accent text-text-highlight' : 'bg-negative text-white'}`}>{toast.text}</div>
+          <div role="status" className={`fixed inset-x-3 bottom-4 z-50 mx-auto max-w-xl rounded-[6px] px-4 py-3 text-[15px] ${toast.ok ? 'bg-accent text-text-highlight' : 'bg-[#cc2a20] text-white'}`}>{toast.text}</div>
         )}
-        {state.notice && <p className="mt-2 mb-3 whitespace-pre-line break-words select-text rounded-[6px] bg-accent-warning px-4 py-3 text-[13px] text-on-warning">{state.notice}</p>}
+        {state.notice && <Notice key={state.notice} text={state.notice} onClose={() => fleet.setNotice(null)} />}
 
-        {setup && <MachinesTab fleet={fleet} state={state} onPairing={setPairing} />}
+        {setup && <MachinesTab fleet={fleet} state={state} onToast={setToast} onPairing={setPairing} />}
         {!setup && !current && (
           <>
-            <nav aria-label="Settings" className="grid grid-cols-3 gap-1.5">
+            <nav aria-label="Settings" className="flex flex-wrap gap-1.5">
               {SCREENS.map(({ id, label, Icon }) => (
                 <button key={id} type="button" onClick={() => open(id)} className={TILE}><Icon width={24} height={24} />{label}</button>
               ))}
@@ -123,7 +127,7 @@ export function App({ fleet }: { fleet: Fleet }) {
         {current?.id === 'display' && <DisplayTab fleet={fleet} state={state} />}
         {current?.id === 'alerts' && <AlertsTab fleet={fleet} state={state} />}
         {current?.id === 'voice' && <VoiceTab fleet={fleet} state={state} />}
-        {current?.id === 'machines' && <MachinesTab fleet={fleet} state={state} />}
+        {current?.id === 'machines' && <MachinesTab fleet={fleet} state={state} onToast={setToast} />}
         {current?.id === 'help' && <HelpTab />}
 
         {/* Room for the last fields to scroll up above the keyboard. */}
@@ -133,4 +137,5 @@ export function App({ fleet }: { fleet: Fleet }) {
   )
 }
 
-const TILE = 'flex h-24 cursor-pointer flex-col items-start justify-between rounded-[6px] bg-surface p-3 text-left text-[15px] tracking-[-0.15px] text-text active:bg-surface-light'
+/** Three to a row, or fewer when large text needs the room. */
+const TILE = 'flex h-24 flex-[1_1_30%] cursor-pointer flex-col items-start justify-between rounded-[6px] bg-surface p-3 text-left text-[15px] tracking-[-0.15px] text-text active:bg-surface-light'

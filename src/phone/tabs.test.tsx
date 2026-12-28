@@ -106,6 +106,21 @@ describe('Seeing your words as you speak', () => {
     await screen.findByLabelText('Deepgram API key')
     expect(fleet.dictation.hasKey).toBe(false)
   })
+
+  it('offers the language without a key too, for T3', async () => {
+    await openVoice()
+    await choose('I speak', 'German')
+    await saved(() => expect(fleet.state.settings.voiceLanguage).toBe('de'))
+  })
+
+  it('stops saying the key works once it no longer does', async () => {
+    const { state } = await openVoice()
+    enter('good-key')
+    await saved(() => expect(screen.getByRole('status').textContent).toContain('It works'))
+    state.status = 402
+    await act(async () => { await fleet.dictation.transcribe(new Uint8Array(3_200), []) })
+    expect(screen.getByRole('status').textContent).toContain('out of credit')
+  })
 })
 
 describe('Voice', () => {
@@ -136,6 +151,34 @@ describe('Voice', () => {
     fireEvent.change(screen.getByLabelText('Text added to voice messages'), { target: { value: 'Be brief' } })
     fireEvent.change(screen.getByLabelText('Instructions sent with voice messages'), { target: { value: 'Use whisper' } })
     await saved(() => expect(fleet.state.settings).toMatchObject({ voiceNote: 'Be brief', voicePrompt: 'Use whisper' }))
+  })
+
+  it('leaves what you type alone while it saves', async () => {
+    await openTab('Voice')
+    const reply = (n: number) => screen.getByLabelText<HTMLInputElement>(`Quick reply ${n}`)
+    fireEvent.click(screen.getByText('Add a reply'))
+    fireEvent.change(reply(1), { target: { value: 'Merge ' } })
+    await saved(() => expect(fleet.state.settings.quickReplies[0]).toBe('Merge'))
+    // The space you typed and the line you added are still there.
+    expect(reply(1).value).toBe('Merge ')
+    expect(reply(5).value).toBe('')
+    fireEvent.change(reply(1), { target: { value: '' } })
+    await saved(() => expect(fleet.state.settings.quickReplies[0]).toBe('Ship it'))
+    expect([reply(1).value, reply(2).value]).toEqual(['', 'Ship it'])
+  })
+
+  it('saves what was typed when you leave at once, by the arrow or by closing the app', async () => {
+    await openTab('Voice')
+    fireEvent.change(screen.getByLabelText('Quick reply 1'), { target: { value: 'Looks good' } })
+    fireEvent.change(screen.getByLabelText('Text added to voice messages'), { target: { value: 'Be brief' } })
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    fireEvent(document, new Event('visibilitychange'))
+    expect(fleet.state.settings).toMatchObject({ quickReplies: ['Looks good', ...DEFAULT_SETTINGS.quickReplies.slice(1)], voiceNote: 'Be brief' })
+    vi.restoreAllMocks()
+    fireEvent.change(screen.getByLabelText('Instructions sent with voice messages'), { target: { value: 'Use whisper' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+    await screen.findByRole('navigation')
+    expect(fleet.state.settings.voicePrompt).toBe('Use whisper')
   })
 
   it('leaves new-thread defaults to the Machines tab', async () => {
@@ -265,8 +308,29 @@ describe('Pages', () => {
     fireEvent.change(screen.getByLabelText('Page name'), { target: { value: 'My PRs' } })
     await saved(() => expect(fleet.state.settings.threadPages[0].title).toBe('My PRs'))
     fireEvent.click(screen.getByText('Remove'))
+    const sheet = () => within(screen.getByRole('alertdialog', { name: 'Remove My PRs?' }))
+    fireEvent.click(sheet().getByText('Cancel'))
+    expect(fleet.state.settings.threadPages).toHaveLength(1)
+    fireEvent.click(screen.getByText('Remove'))
+    fireEvent.click(sheet().getByText('Remove'))
     await saved(() => expect(fleet.state.settings.threadPages).toEqual([]))
     expect(fleet.state.threads.concat(fleet.state.others).some(t => t.id === 'p1')).toBe(true)
+  })
+
+  it('keeps every letter of a page name when the phone saves slowly, and the old name when it is emptied', async () => {
+    await openTab('Pages')
+    const { store } = fleet as unknown as { store: { set: (key: string, value: string) => Promise<void> } }
+    const set = store.set
+    store.set = async (key, value) => { await new Promise(done => setTimeout(done, 50)); await set(key, value) }
+    const name = screen.getByLabelText<HTMLInputElement>('Page name')
+    // Each letter goes after what the field holds then, as when typing.
+    for (const letter of ' now') fireEvent.change(name, { target: { value: name.value + letter } })
+    expect(name.value).toBe('PRs & deploys now')
+    await vi.waitFor(() => expect(fleet.state.settings.threadPages[0].title).toBe('PRs & deploys now'), { timeout: 2_000 })
+    fireEvent.change(name, { target: { value: ' ' } })
+    fireEvent.blur(name)
+    expect(name.value).toBe('PRs & deploys')
+    expect(fleet.state.settings.threadPages[0].title.trim()).not.toBe('')
   })
 
   it('makes a page from a description', async () => {
@@ -294,6 +358,42 @@ describe('Pages', () => {
     await openTab('Pages')
     await choose('Use a thread', 'Release notes for 2.4')
     await saved(() => expect(fleet.state.settings.threadPages.at(-1)).toMatchObject({ threadId: 'd3', title: 'Release notes for 2.4' }))
+  })
+})
+
+describe('Rows and sheets', () => {
+  it('switches with a tap anywhere on the row', async () => {
+    await openTab('Alerts')
+    fireEvent.click(screen.getByText('A thread fails'))
+    await saved(() => expect(fleet.state.settings.alerts.failed).toBe(false))
+    fireEvent.click(screen.getByText('It asks a question or wants an approval.'))
+    await saved(() => expect(fleet.state.settings.alerts.needsYou).toBe(false))
+  })
+
+  it('names a choice, holds the focus in its sheet, and gives it back', async () => {
+    await openTab('Display')
+    const opener = screen.getByRole('button', { name: 'Density: Comfortable' })
+    const page = opener.closest('body > div')!
+    opener.focus()
+    fireEvent.click(opener)
+    expect(document.activeElement).toBe(screen.getByRole('dialog', { name: 'Density' }))
+    expect(page.hasAttribute('inert')).toBe(true)
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(page.hasAttribute('inert')).toBe(false)
+    expect(document.documentElement.style.overflow).toBe('')
+    expect(document.activeElement).toBe(opener)
+  })
+
+  it('goes back from a sheet to its page, then home', async () => {
+    await openTab('Display')
+    fireEvent.click(screen.getByRole('button', { name: /^Clock/ }))
+    act(() => history.back())
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Display')
+    act(() => history.back())
+    await screen.findByRole('navigation')
   })
 })
 
@@ -336,7 +436,11 @@ describe('Display', () => {
     vi.stubEnv('VITE_WIDGET_ENDPOINT', 'https://bridge.test/widget')
     await openTab('Display')
     fireEvent.change(screen.getByLabelText('Widget key'), { target: { value: ' secret ' } })
-    await waitFor(async () => expect(await fleet.widgetKey()).toBe('secret'), { timeout: 2_000 })
+    // Saving it changes nothing on the page, so look again and again.
+    await vi.waitFor(async () => expect(await fleet.widgetKey()).toBe('secret'), { timeout: 2_000 })
+    fireEvent.change(screen.getByLabelText('Widget key'), { target: { value: 'newer' } })
+    cleanup()
+    expect(await fleet.widgetKey()).toBe('newer')
   })
 })
 
@@ -537,6 +641,76 @@ describe('Machines', () => {
       expect(screen.getByText('Add a computer or another address')).toBeTruthy()
     })
 
+    it('never leave you stuck here after a link fails, whichever way you go on', async () => {
+      const [desk, laptop, studio] = await three()
+      const bad = 'https://studio.tail.ts.net/pair#token=old'
+      const fail = async () => { fireEvent.click(screen.getByText('Connect')); await screen.findByText(/Pairing code rejected/) }
+      // One is in, and the one that is left fails again.
+      paste(`https://desk.tail.ts.net/pair#token=code-1\n${bad}`)
+      fireEvent.click(screen.getByText('Connect 2 computers'))
+      await screen.findByText(/Pairing code rejected/)
+      fireEvent.click(screen.getByText('Connect'))
+      await waitFor(() => expect(results()).toEqual([expect.stringContaining('rejected')]))
+      // By way of the address form as well.
+      fireEvent.click(screen.getByText('Use an address and a code instead'))
+      fireEvent.click(await screen.findByText('Done'))
+      expect(screen.getByRole('navigation')).toBeTruthy()
+
+      // Only a failed link, then a code that works.
+      await act(() => fleet.remove('desk'))
+      paste(bad)
+      await fail()
+      fireEvent.click(screen.getByText('Use an address and a code instead'))
+      studio.codes.add('typed')
+      fireEvent.change(screen.getByLabelText('Server address or pairing link'), { target: { value: 'studio.tail.ts.net' } })
+      fireEvent.change(screen.getByLabelText('Pairing code'), { target: { value: 'typed' } })
+      fireEvent.click(screen.getByText('Connect'))
+      await screen.findByRole('navigation')
+      expect(screen.getByText('Connected to studio')).toBeTruthy()
+
+      // Only a failed link, then the demo.
+      await act(() => fleet.remove('studio'))
+      paste(bad)
+      await fail()
+      fireEvent.click(screen.getByText('Try the demo'))
+      await screen.findByRole('navigation')
+      expect([desk, laptop].map(s => s.exchanged.length)).toEqual([1, 0])
+    })
+
+    it('keep a link added while others connect', async () => {
+      const [desk] = await three()
+      const answer = desk.fetch.getMockImplementation()!
+      let go = () => {}
+      const held = new Promise<void>(done => { go = done })
+      desk.fetch.mockImplementation(async (input, init) => { await held; return answer(input, init) })
+      const [first, second] = ['desk', 'laptop'].map(name => `https://${name}.tail.ts.net/pair#token=code-1`)
+      paste(first)
+      fireEvent.click(screen.getByText('Connect'))
+      paste(`${first}\n${second}`)
+      go()
+      await waitFor(() => expect(results()).toEqual(['deskConnected']))
+      expect(screen.getByLabelText<HTMLTextAreaElement>('Pairing links').value).toBe(second)
+    })
+
+    it('say on the other pages what failed after you left, until you close it', async () => {
+      const [, , studio] = await three()
+      await act(() => fleet.startDemo())
+      fireEvent.click(screen.getByRole('button', { name: 'Machines' }))
+      fireEvent.click(screen.getByText('Add a computer or another address'))
+      const answer = studio.fetch.getMockImplementation()!
+      let go = () => {}
+      const held = new Promise<void>(done => { go = done })
+      studio.fetch.mockImplementation(async (input, init) => { await held; return answer(input, init) })
+      paste('https://studio.tail.ts.net/pair#token=old')
+      fireEvent.click(screen.getByText('Connect'))
+      fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+      await screen.findByRole('navigation')
+      go()
+      expect((await screen.findByRole('status')).textContent).toMatch(/studio\.tail\.ts\.net is not connected\. Pairing code rejected/)
+      fireEvent.click(screen.getByText('Close'))
+      expect(screen.queryByRole('status')).toBeNull()
+    })
+
     it('ask for a link when what was pasted has none', async () => {
       await three()
       paste('ABCD1234')
@@ -618,6 +792,12 @@ describe('Machines', () => {
     fireEvent.click(sheet().getByText('Remove'))
     await saved(() => expect(fleet.state.machines).toEqual([]))
     expect(fleet.state.notice).toContain('t3 auth session')
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
+    fireEvent.click(screen.getByText('Copy'))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^t3 auth session \S+/)))
+    fireEvent.click(screen.getByText('Close'))
+    expect(fleet.state.notice).toBeNull()
   })
 })
 

@@ -44,6 +44,10 @@
   --color-negative-alpha: rgba(255, 69, 58, 0.15);
   --color-overlay: rgba(0, 0, 0, 0.5);
   --color-input-bg: rgba(35, 35, 35, 0.08);
+  /* The same colours as text, dark enough to read on white and on the page's grey. */
+  --text-color-text-dim: #686868;
+  --text-color-positive: #2b7a35;
+  --text-color-negative: #cc2a20;
   --radius-default: 6px;
   --font-display: "FK Grotesk Neue", "Instrument Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-body: "FK Grotesk Neue", "Instrument Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
@@ -56,6 +60,9 @@
     --color-text: #eeeeee;
     --color-text-dim: #bdbdbd;
     --color-text-muted: #bdbdbd;
+    --text-color-text-dim: #bdbdbd;
+    --text-color-positive: #4bb956;
+    --text-color-negative: #ff7168;
     --color-text-highlight: #232323;
     --color-bg: #232323;
     --color-surface: #2e2e2e;
@@ -83,6 +90,11 @@ html, body {
   touch-action: manipulation;
   overscroll-behavior: none;
 }
+
+/* The toolkit's fields and small buttons are 36 px tall. A finger needs 44; the buttons only look small. */
+input { min-height: 44px; }
+button.h-9 { position: relative; flex-shrink: 0; white-space: nowrap; }
+button.h-9::before { content: ""; position: absolute; inset: -4px 0; }
 
 /* Some of the toolkit's icons have a fixed dark colour; follow the text instead, so dark mode shows them. */
 svg [fill="#232323"] { fill: currentColor; }

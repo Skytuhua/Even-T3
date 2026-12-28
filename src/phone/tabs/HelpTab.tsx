@@ -23,6 +23,7 @@ const MARKS: Array<[string, string]> = [
   [MARK.ask, 'Needs you: a question or an approval'],
   [MARK.run, 'Working. In the box, you also see on what'],
   [MARK.new, 'New reply you have not opened'],
+  [MARK.done, 'Done'],
   [MARK.fail, 'Failed'],
   [MARK.stop, 'Stopped'],
 ]

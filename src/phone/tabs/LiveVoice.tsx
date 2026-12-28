@@ -43,8 +43,15 @@ export function LiveVoice({ fleet, state }: { fleet: Fleet; state: FleetState })
     setBusy(false)
   }
 
-  const message = result ?? (dictation.problem ? { good: false, text: `${dictation.problem.message} Until then your T3 machine writes down what you say.` } : null)
+  // A key can stop working after a good test, so a problem found since then counts more.
+  const message = (result?.good && dictation.problem ? null : result) ?? (dictation.problem ? { good: false, text: `${dictation.problem.message} Until then your T3 machine writes down what you say.` } : null)
   const status = message && <p role="status" className={`m-0 text-[13px] ${message.good ? 'text-positive' : 'text-negative'}`}>{message.text}</p>
+
+  const language = (
+    <Row label="I speak" hint={dictation.hasKey ? undefined : 'Also used when your T3 machine writes down what you say.'}>
+      <Select title="I speak" value={s.voiceLanguage} options={VOICE_LANGUAGES} onValueChange={voiceLanguage => void fleet.updateSettings({ voiceLanguage })} />
+    </Row>
+  )
 
   if (!dictation.hasKey) return (
     <Section label="See your words as you speak" note="The key stays on this phone. While you talk, the sound goes to Deepgram, which is asked not to keep it or train on it. Without a key, your T3 machine writes down what you say after you let go.">
@@ -58,6 +65,7 @@ export function LiveVoice({ fleet, state }: { fleet: Fleet; state: FleetState })
         {status}
         <Button type="submit" className="w-full" disabled={busy || !key.trim()}>{busy ? 'Testing the key…' : 'Save and test'}</Button>
       </form>
+      {language}
     </Section>
   )
 
@@ -69,9 +77,7 @@ export function LiveVoice({ fleet, state }: { fleet: Fleet; state: FleetState })
         checked={s.liveVoice}
         onChange={liveVoice => void fleet.updateSettings({ liveVoice })}
       />
-      <Row label="I speak">
-        <Select title="I speak" value={s.voiceLanguage} options={VOICE_LANGUAGES} onValueChange={voiceLanguage => void fleet.updateSettings({ voiceLanguage })} />
-      </Row>
+      {language}
       <div className="bg-surface px-4 py-3 space-y-3">
         {status}
         <div className="flex items-center justify-between gap-3">
