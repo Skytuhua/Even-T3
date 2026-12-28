@@ -1,0 +1,47 @@
+Foreman
+An unofficial T3 Code client for Even Realities G2, with images and live voice.
+
+Based on Thread Lens 1.2.4 (github.com/astorrer/threadlens), MIT.
+Foreman adds pictures from threads, live transcription with Deepgram and
+pairing several computers at once. The Thread Lens notice follows.
+Its authors did not make Foreman and are not responsible for it.
+
+----
+
+Thread Lens · github.com/astorrer/threadlens
+An independent T3 Code client for Even Realities G2.
+
+Based on T3 Code G2 by Raj Sharma (xrehpicx/t3-g2), MIT.
+Copyright (c) 2026 Raj Sharma. See LICENSE for permission and warranty terms.
+
+Aaron Storrer (astorrer) — pairing safeguards, machine and project selection,
+connection handling and Thread Lens integration. Upstream PRs 3 and 4.
+Kelvin Jardin (KelvinJardin) — project picker idea, transcription, Dashboard
+widget, machine toggles, page scrolling, pinning, reading replies aloud, the
+longest voice message setting, naming the project by voice, thread groups,
+the waiting count, menu order, review before sending, hearing a message
+before it is sent, glasses pop-ups from the widget bridge and drawing pages
+the glasses refuse. Upstream PRs 2 and 6–9, KelvinJardin/t3-g2 commits
+b8c9182, b5a3444, 5630aa9, 485a7f9, 9d0a14a, 027647c, 4836d5a, 9191197,
+53a4bb1, ce49a08 and ca45100.
+Seth Rose (TheSethRose) — settle, undo, snooze and stop actions and tests.
+TheSethRose/t3-g2 commit d672e1a.
+Faded (h3cz) — voice countdown cancellation, captured destinations and tests.
+Upstream PR 5, commit d4e73aa. See also h3cz/t3-g2 NOTICE.
+tootster — Markdown table layout adapted from src/glasses/g2text.ts.
+tootster/t3-g2 commit 865ad20.
+Nick Schirmer (sousyllc) — ignoring repeated swipe reports, adapted from
+GlanceCode (sousyllc/glancecode commit f2b63b3), MIT, Copyright (c) 2026
+Sousy LLC. See docs/notices/glancecode.txt.
+willgosnold (t3ven-realities) — the idea of offering T3 Code's
+suggested reply on the glasses. No code used.
+
+Instrument Sans — the phone app's font, by The Instrument Sans Project Authors,
+SIL Open Font License 1.1. See docs/notices/instrument-sans.txt.
+Barlow — the font of the headings on the glasses, by The Barlow Project
+Authors, SIL Open Font License 1.1. See docs/notices/barlow.txt.
+
+T3 Code belongs to T3 Tools Inc. Even Realities, Even G2 and Even Hub
+belong to Even Realities. Deepgram belongs to
+Deepgram, Inc. Product names identify compatibility. No endorsement
+by these companies or the upstream authors is implied.

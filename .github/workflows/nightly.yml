@@ -1,0 +1,37 @@
+name: Nightly against the newest T3
+
+# T3 changes often. This runs the live tests, which start a real T3 server on the runner, against the
+# newest release instead of the one pinned in test/live. It needs no secrets. See docs/MAINTAINING.md.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 3 * * *'
+
+concurrency:
+  group: nightly
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install the pinned T3
+        run: npm run live:install
+      - name: Replace it with the newest T3
+        run: |
+          npm install --prefix test/live t3@latest --no-save
+          npm ls --prefix test/live t3
+      - name: Test against it
+        run: npm run test:live
