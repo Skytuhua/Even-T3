@@ -45,6 +45,8 @@ export class Recorder {
   /** At the longest length, so it cannot be continued. */
   get full() { return this.bankedMs >= this.maxMs() || this.bytes >= (this.maxMs() / 1000) * BYTES_PER_SECOND }
   get releasedWhileOpening() { return this.releaseRequested }
+  /** The last start failed because the microphone would not open, not because it was called off meanwhile. */
+  refused = false
 
   /** Starts a new recording, or resumes a paused one. */
   async start(source: AudioInputSource): Promise<boolean> {
@@ -52,6 +54,7 @@ export class Recorder {
     const resuming = this.state === 'paused'
     const generation = ++this.generation
     this.state = 'opening'
+    this.refused = false
     this.releaseRequested = false
     if (!resuming) {
       this.chunks = []
@@ -69,6 +72,7 @@ export class Recorder {
       return false
     }
     if (!opened) {
+      this.refused = true
       this.state = resuming ? 'paused' : 'idle'
       return false
     }

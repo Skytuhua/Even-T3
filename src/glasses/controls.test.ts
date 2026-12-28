@@ -31,11 +31,11 @@ const SCREENS: Record<string, { go: (g: Glasses) => Promise<unknown>; is: RegExp
   'new thread': { go: g => g.pick('New thread'), is: /Let go to start/ },
   'new page': { go: g => g.pick('New page by voice'), is: /what the page should show/ },
   dashboard: { go: g => g.pick('Dashboard'), is: /Needs you/ },
-  'dashboard, choosing': { go: async g => { await g.pick('Dashboard'); await g.tap() }, is: /tap twice: allow/ },
+  'dashboard, choosing': { go: async g => { await g.pick('Dashboard'); await g.tap() }, is: /^tap: allow/m },
   'dashboard, a machine': { go: async g => { await g.pick('Dashboard'); await g.down() }, is: /Next run/ },
   usage: { go: g => g.pick('Usage'), is: /Claude[^]*Codex/ },
   accounts: { go: async g => { await g.pick('Usage'); await g.tap() }, is: /Claude accounts/ },
-  tasks: { go: g => g.pick('Scheduled tasks'), is: /tap twice: run now/ },
+  tasks: { go: g => g.pick('Scheduled tasks'), is: /^tap: run now/m },
   'a page of your own': { go: g => g.pick('PRs & deploys'), is: /PRs waiting on review/ },
 }
 async function at(name: string, settings = {}) {

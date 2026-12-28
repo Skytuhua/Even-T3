@@ -89,7 +89,7 @@ export class DemoMachine extends Machine {
       steps: [],
       requests: [{
         kind: 'approval', requestId: 'r-d2', itemId: 'i-d2', what: 'Run a command?',
-        detail: 'pnpm db:migrate --env staging  (adds a currency column to invoices, about 40k rows)',
+        detail: 'pnpm db:migrate --env staging',
         options: [{ decision: 'accept', label: 'Allow' }, { decision: 'acceptForSession', label: 'Allow for this session' }, { decision: 'decline', label: 'Deny' }],
       }],
     })

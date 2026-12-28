@@ -3,6 +3,8 @@ import { isMissing } from '../t3/insights'
 import { isBusy } from '../t3/pinned'
 import type { PinnedThread } from '../t3/types'
 import { limitsText, money, nextRun, todaySpend, until, type PageMachine } from './pages'
+import { SAFETY_PX, textWidth } from './font'
+import { INNER_W } from './layout'
 import { age, MARK } from './screens'
 
 /** The dashboard is a stack of cards, one at a time: what needs you, every machine, then each machine. */
@@ -32,6 +34,11 @@ export function cardIds({ threads, machines }: Pick<CardInput, 'threads' | 'mach
 }
 
 /** What is waiting, two rows each. `cursor` is the highlighted one, or null before you start choosing. */
+const requestLine = (request: PendingRequest | null) => requestSummary(request).replace(/\s+/g, ' ')
+/** The card shows every word of the request, so it can be allowed from there. */
+export const readableOnCard = (request: PendingRequest) => textWidth(ASK_INDENT + requestLine(request)) <= INNER_W - SAFETY_PX
+const ASK_INDENT = '     '
+
 function needsCard({ threads, machines, request }: CardInput, cursor: number | null): CardLine[] {
   const waiting = asks(threads)
   const room = Math.floor((CARD_ROWS - 1) / 2)
@@ -42,7 +49,7 @@ function needsCard({ threads, machines, request }: CardInput, cursor: number | n
       const tone = cursor === null ? undefined : start + i === cursor ? 'bright' : 'dim'
       return [
         { left: `${MARK.ask} ${t.title}`, right: machines.length > 1 ? t.machineLabel : '', tone },
-        { left: `     ${requestSummary(request(t)).replace(/\s+/g, ' ') || 'Open it to answer'}`, tone },
+        { left: ASK_INDENT + (requestLine(request(t)) || 'Open it to answer'), tone },
       ]
     }),
   ]

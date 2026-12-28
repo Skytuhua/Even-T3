@@ -397,6 +397,7 @@ describe('starred models on the compose screen', () => {
     await g.start()
     await g.peek.openCompose('thread')
     await g.input.tap()
+    await vi.advanceTimersByTimeAsync(500)
     await g.input.tap()
     expect(g.peek.sent.get('selected')).toContain('Default model')
     g.state.settings = { ...g.state.settings, favoriteModels: { m1: [] } }

@@ -46,7 +46,7 @@ import { accountKey, approvalDecisions, askKey, familyKey, money, pageWindow, ta
 import { extractSvg, hashText, renderSvgPng, type RenderedImage } from './svgImage'
 import { contentChanged, initialScroll, jumpToBottom, scrollNewer, scrollOlder, swipeStep, visible, type ScrollState } from './scroll'
 import { swipes } from './swipes'
-import { ALL, asks, CARD_ROWS, cardIds, cardLines, NEEDS, type CardLine } from './cards'
+import { ALL, asks, CARD_ROWS, cardIds, cardLines, NEEDS, readableOnCard, type CardLine } from './cards'
 import { menuItems, MENU_NAMES, type MenuKey, type MenuName } from './menuOrder'
 import { fitMenu, lastPickFirst, listActionItems, listMenu, MENU_SETTLE, MENU_SNOOZE, MENU_STOP, MENU_UNDO_SETTLE, settleItem, sortMenu, stopItem, undoItem } from './menus'
 import { snoozeUntilTomorrow } from '../t3/threadActions'
@@ -100,6 +100,8 @@ const JUMP_WINDOW_MS = 5_000
 const TAP_GUARD_MS = 800
 /** One you opened yourself ignores a second tap for less: a tap that bounced must not pick an answer. */
 const OPENED_GUARD_MS = 400
+/** A second tap this soon is one tap reported twice: two of your own this close arrive as a double tap. */
+const TAP_REPEAT_MS = 300
 /** A hold this soon after a tap is the gesture that opens the menu, not one to talk; the tap then did not mean to answer or confirm. */
 const MENU_GESTURE_MS = 700
 /** The menu opening or closing is told within this long of the gesture or the pick. */
@@ -276,6 +278,8 @@ export class GlassesController {
   private viewerTimer: ReturnType<typeof setTimeout> | undefined
   private recorder: Recorder
   private sending = false
+  /** The question whose answer is on its way. Apart from `sending`, which is a voice message, maybe to another thread. */
+  private answering: GlassesController['answer'] = null
   /** The words of the message being spoken, as Deepgram hears them. */
   private spoken: LiveWords | null = null
   /** What the server heard in the voice message being sent, shown during the countdown. */
@@ -334,6 +338,8 @@ export class GlassesController {
   private restTimer: ReturnType<typeof setTimeout> | undefined
   /** The thread or task on the card when the menu opened, which is what its items are about. */
   private menuItemKey: string | null = null
+  /** Whether it was pinned, or the task was on, when the menu opened: "Pin or unpin" means the other one. */
+  private menuItemOn: boolean | null = null
   private menuUp = false
   private pickedAt = 0
   private touchedAt = 0
@@ -944,7 +950,10 @@ export class GlassesController {
   }
 
   /** Something you said is being recorded, waits or is on its way. */
-  private get voiceState() { return this.recorder.busy || this.sending || this.hold !== null }
+  private get voiceState() { return this.recorder.busy || this.goingOut || this.hold !== null }
+
+  /** A message or an answer is on its way. On a question only its own answer counts: it can be answered meanwhile. */
+  private get goingOut() { return this.screen === 'answer' ? this.answering !== null && this.answering === this.answer : this.sending || this.answering !== null }
 
   // --- pages -------------------------------------------------------------------------------
 
@@ -1124,7 +1133,8 @@ export class GlassesController {
     const thread = waiting[this.cursorAt]
     const request = input.request(thread)
     this.heldRequest = request?.requestId ?? (this.heldKey === before ? this.heldRequest : null)
-    const decisions = request?.kind === 'approval' && this.fleet.state.settings.dashboardActions ? approvalDecisions(request) : null
+    // One that is cut off here is opened first, to be read.
+    const decisions = request?.kind === 'approval' && this.fleet.state.settings.dashboardActions && readableOnCard(request) ? approvalDecisions(request) : null
     return { thread, key: `${askKey(thread)}:${request?.requestId ?? ''}`, request, decisions, machine: this.machineOf(thread) }
   }
 
@@ -1152,8 +1162,9 @@ export class GlassesController {
     const spent = todaySpend(input.machines)
     const head = this.pageHeading('', { extra: spent === null ? [] : [`${money(spent)} today`] })
     // A new menu rebuilds the whole page, so it waits for a tap rather than changing as cards go by.
-    const engaged = this.choosing || this.armed?.kind === 'allow'
-    if (asked && engaged) this.offeredAsk = asked.key
+    const engaged = this.choosing || (this.armed?.kind === 'allow' && this.armed.key === asked?.key)
+    // An open menu stays about what it was opened on.
+    if (asked && engaged && !this.menuUp) this.offeredAsk = asked.key
     const actions: Array<[number, string]> = !engaged ? [] : [
       ...(asked?.decisions?.allow ? [[MENU_ALLOW, 'Allow'] as [number, string]] : []),
       ...(asked?.decisions?.deny ? [[MENU_DENY, 'Deny'] as [number, string]] : []),
@@ -1170,7 +1181,7 @@ export class GlassesController {
   private cardStatus(asked: ReturnType<GlassesController['askedThread']>, side: string): Status {
     if (this.armed?.kind === 'allow' && this.armed.key === asked?.key) return { text: this.confirming ? 'Allowing…' : `tap again: allow · swipe: cancel${asked.decisions?.deny ? ' · menu: deny' : ''}`, brightness: BRIGHT }
     const say = (text: string): Status => this.bottomLine({ text, brightness: DIM, ...(side && !this.choosing ? { side } : {}) })
-    if (asked) return say(`${asked.decisions?.allow ? `tap twice: allow${this.choosing && asked.decisions.deny ? ' · menu: deny' : ''}` : 'tap: answer'} · hold: talk${this.choosing ? ' · double tap: back' : ''}`)
+    if (asked) return say(`${asked.decisions?.allow ? `tap: allow${this.choosing && asked.decisions.deny ? ' · menu: deny' : ''}` : 'tap: answer'} · hold: talk${this.choosing ? ' · double tap: back' : ''}`)
     if (this.card === NEEDS) return say('tap: choose one')
     if (this.card === ALL) return say(`${this.pages.includes('pinned') ? 'tap: all threads' : 'swipe: next card'} · hold: new thread`)
     return say('tap: see its threads · hold: new thread')
@@ -1208,7 +1219,12 @@ export class GlassesController {
     const { thread, key, request, decisions, machine } = asked
     if (request?.kind !== 'approval' || !decisions?.allow) return void this.open(thread, { answer: true })
     if (this.armed?.kind !== 'allow' || this.armed.key !== key) { this.armed = { kind: 'allow', key }; return void this.renderDashboard() }
-    this.afterTap(() => this.refresh(), () => { this.armed = null; return this.answerApproval(thread, request, machine, 'allow') })
+    this.afterTap(() => this.refresh(), () => {
+      this.armed = null
+      // Answered on another device in the moment after your tap.
+      if (this.cardInput().request(thread)?.requestId !== request.requestId) return this.showNotice('That was already answered.', 3000)
+      return this.answerApproval(thread, request, machine, 'allow')
+    })
     void this.renderDashboard()
   }
 
@@ -1244,7 +1260,7 @@ export class GlassesController {
     const status: Status = this.armed?.kind === 'reset' && account && this.armed.key === chosen?.key
       ? { text: this.confirming ? `Resetting ${account.name}…` : `tap again: spend 1 of ${account.credits} reset credits · swipe: cancel`, brightness: BRIGHT }
       : this.bottomLine({
-        text: this.usageDriver ? `${account?.credits && account.reset ? 'tap twice: use a reset credit' : 'swipe: accounts'} · double tap: back`
+        text: this.usageDriver ? `${account?.credits && account.reset ? 'tap: use a reset credit' : 'swipe: accounts'} · double tap: back`
           : chosen?.key.startsWith('fam:') && this.accountsOf(chosen.key).length > 1 ? 'tap: see each account' : 'swipe: more · tap, then hold: menu',
         brightness: DIM,
       })
@@ -1315,7 +1331,7 @@ export class GlassesController {
     const chosen = this.selectedTask()
     const status: Status = this.armed?.kind === 'task' && this.armed.key === chosen?.key
       ? { text: this.confirming ? `Starting ${chosen.task.title}…` : 'tap again: run it now · swipe: cancel', brightness: BRIGHT }
-      : this.bottomLine({ text: !chosen ? 'tap, then hold: menu' : chosen.task.enabled ? 'tap twice: run now · menu: pause' : 'menu: resume', brightness: DIM })
+      : this.bottomLine({ text: !chosen ? 'tap, then hold: menu' : chosen.task.enabled ? 'tap: run now · menu: pause' : 'menu: resume', brightness: DIM })
     const menu: Array<[number, string]> = [
       ...this.alertMenu(),
       ...(chosen ? [[MENU_TASK_RUN, 'Run now'], [MENU_TASK_PAUSE, 'Pause or resume']] as Array<[number, string]> : []),
@@ -1332,6 +1348,15 @@ export class GlassesController {
     if (this.armed?.kind !== 'task' || this.armed.key !== chosen.key) { this.armed = { kind: 'task', key: chosen.key }; return void this.renderTasks() }
     this.afterTap(() => this.refresh(), () => this.runTask(chosen))
     void this.renderTasks()
+  }
+
+  /** The menu's item switches something that was switched elsewhere while the menu was open: it is as you wanted. */
+  private switchedAlready(on: boolean, now: string) {
+    const before = this.menuItemOn
+    this.menuItemOn = null
+    if (before === null || before === on) return false
+    void this.showNotice(`${now} already.`, 3000)
+    return true
   }
 
   /** The task the menu was opened on, which may have left the list since. */
@@ -1355,7 +1380,7 @@ export class GlassesController {
 
   private async toggleTask(chosen: ReturnType<GlassesController['selectedTask']>) {
     this.armed = null
-    if (!chosen?.machine) return
+    if (!chosen?.machine || this.switchedAlready(chosen.task.enabled, chosen.task.enabled ? 'Resumed' : 'Paused')) return
     if (!chosen.machine.canOperateTasks) return this.showNotice('Pausing tasks needs operate access. Pair again with it.', 6000)
     try {
       await chosen.machine.setTaskPaused(chosen.task.id, chosen.task.enabled)
@@ -1517,7 +1542,7 @@ export class GlassesController {
    * throw away.
    */
   private async openFromPhone(machineId: string, threadId: string): Promise<boolean> {
-    if (this.recordingWaits || this.sending || (this.hold && this.screen === 'answer')) return false
+    if (this.recordingWaits || this.sending || this.answering || (this.hold && this.screen === 'answer')) return false
     const thread = this.fleet.machine(machineId)?.thread(threadId)
     if (!thread) return false
     this.answer = null
@@ -1698,7 +1723,7 @@ export class GlassesController {
     const lit = (text: string, side?: string): Status => ({ text, brightness: BRIGHT, ...(side ? { side } : {}) })
     // Said over the recording's own line, which would otherwise hide it.
     if (this.notice === STAY_TEXT && this.recordingWaits) return lit(STAY_TEXT)
-    if (this.notice === BUSY_TEXT && this.sending) return lit(BUSY_TEXT)
+    if (this.notice === BUSY_TEXT && (this.sending || this.answering)) return lit(BUSY_TEXT)
     if (this.recorder.paused) {
       if (this.leftover) return lit('Answered elsewhere · tap: send anyway · double tap: discard')
       const at = clock(this.recorder.elapsedMs)
@@ -1715,7 +1740,7 @@ export class GlassesController {
     if (this.hold?.waiting) return lit('Not sent yet · swipe: send · hold: cancel')
     if (this.hold && this.awaitingWords) return lit(`${spinner(this.tick)} Writing down your words… · tap, then hold: cancel`)
     if (this.hold) return lit(`Sending in ${this.hold.left} · swipe: now · tap, then hold: cancel`)
-    if (this.sending) return lit(`${spinner(this.tick)} Sending…`)
+    if (this.goingOut) return lit(`${spinner(this.tick)} Sending…`)
     if (this.notice) return lit(this.notice)
     const alert = this.activeAlert()
     if (alert) return lit(alert.text)
@@ -1809,7 +1834,7 @@ export class GlassesController {
   /** Leaves a question that was answered on another device. What you were saying to it stays, and goes out only if you still want it to. */
   private dropAnswered(): boolean {
     const id = this.answer?.request.requestId
-    if (this.screen !== 'answer' || !id || !this.live.sequence || this.sending || this.live.requests.some(r => r.requestId === id)) return false
+    if (this.screen !== 'answer' || !id || !this.live.sequence || this.answering === this.answer || this.live.requests.some(r => r.requestId === id)) return false
     if (!this.recorder.busy) { void this.closeAnswer('Answered somewhere else.'); return true }
     void this.closeAnswer()
     this.latched = false
@@ -1903,7 +1928,7 @@ export class GlassesController {
   private leaveAnswer() {
     const a = this.answer
     // Answered, and only on its way: a double tap goes back to the list, as it does once it has arrived.
-    if (this.sending) { this.answer = null; return this.closeThread() }
+    if (a && this.answering === a) { this.answer = null; return this.closeThread() }
     if (a?.reading != null) { a.reading = null; return this.renderAnswer() }
     if (!a || !a.q || a.request.kind !== 'question') return this.closeAnswer()
     a.q--
@@ -1919,15 +1944,21 @@ export class GlassesController {
     if (!a || !view) return
     const before = { q: a.q, cursor: a.cursor, reading: a.reading, chosen: { ...a.chosen }, voiced: { ...a.voiced } }
     const undo = () => {
+      if (this.answering === a) this.answering = null
       if (this.answer !== a) return
-      this.sending = false
       Object.assign(a, before)
       if (!this.dropAnswered()) return this.renderAnswer()
     }
     this.afterTap(undo)
+    const thread = this.current
     const send = async (response: Response) => {
-      this.sending = true
-      this.afterTap(undo, () => this.submitAnswer(response))
+      this.answering = a
+      this.afterTap(undo, () => {
+        if (this.answering === a) this.answering = null
+        // Answered on another device in the moment after your tap.
+        if (this.answer === a && this.dropAnswered()) return
+        return this.submitAnswer(response, a, thread)
+      })
       await this.renderAnswer()
     }
     if (a.reading !== null) { a.reading = null; return this.renderAnswer() }
@@ -1973,18 +2004,18 @@ export class GlassesController {
     return send({ answers, ...(wavs.length ? { voiceByQuestionId: Object.fromEntries(wavs) } : {}) })
   }
 
-  private async submitAnswer(response: Response) {
-    const a = this.answer
-    const thread = this.current
+  /** Sends the answer to the thread it was given in, also when you have gone on since. */
+  private async submitAnswer(response: Response, a = this.answer, thread = this.current) {
     const machine = thread && this.machineOf(thread)
-    if (!a || !thread || !machine) { this.sending = false; return }
-    this.sending = true
+    const arrived = () => { if (this.answering === a) this.answering = null }
+    if (!a || !thread || !machine) return arrived()
+    this.answering = a
     // So the list has the next thread that needs you on the card, even if you go back before the answer has arrived.
-    this.answeredHere = true
-    await this.renderAnswer()
+    if (this.current === thread) this.answeredHere = true
+    await this.refresh()
     try {
       await machine.respond(thread.id, a.request.requestId, response)
-      this.sending = false
+      arrived()
       if (this.current === thread) {
         this.live = { ...this.live, requests: this.live.requests.filter(r => r.requestId !== a.request.requestId) }
         this.scroll = jumpToBottom(this.scroll)
@@ -1993,7 +2024,7 @@ export class GlassesController {
       if (this.answer === a) await this.closeAnswer('Answer sent.')
       else await this.showNotice(`Answer sent: ${thread.title}`, 3000)
     } catch (error) {
-      this.sending = false
+      arrived()
       if (this.current === thread) this.answeredHere = false
       await this.showNotice(this.answer === a ? error : `${thread.title}: ${error instanceof Error ? error.message : error}`, 8000)
     }
@@ -2312,7 +2343,9 @@ export class GlassesController {
       return this.showNotice(error, 6000)
     }
     this.undoSettle = { machineId: thread.machineId, threadId: thread.id, until: Date.now() + SETTLE_UNDO_MS }
-    if (this.current && keyOf(this.current) === keyOf(thread)) {
+    // You may have started to talk to it since: that goes on, and goes to it.
+    const talking = this.recordingWaits || (this.hold && this.screen === 'answer')
+    if (this.current && keyOf(this.current) === keyOf(thread) && !talking) {
       this.answer = null
       this.stopReadingFrom(`thread:${keyOf(thread)}`)
       this.closeThreadStream()
@@ -2373,6 +2406,7 @@ export class GlassesController {
     const machine = this.machineOf(thread)
     if (!machine) return
     const pin = !machine.isPinned(thread.id)
+    if (this.switchedAlready(!pin, pin ? 'Unpinned' : 'Pinned')) return
     try {
       await machine.setPinned(thread.id, pin)
       await this.showNotice(pin ? 'Pinned.' : 'Unpinned.', 2500)
@@ -2660,7 +2694,7 @@ export class GlassesController {
 
   private async startRecording() {
     if (this.hold) return
-    if (this.sending) return this.showNotice(BUSY_TEXT, 3000)
+    if (this.sending || (this.answering && this.answering === this.answer)) return this.showNotice(BUSY_TEXT, 3000)
     if (this.screen === 'answer' && this.answer?.request.kind !== 'question') return
     const onPage = this.screen === 'list' && this.page !== null && isThreadPage(this.page)
     if ((this.screen !== 'thread' && this.screen !== 'compose' && this.screen !== 'answer' && !onPage)) return
@@ -2682,7 +2716,8 @@ export class GlassesController {
     if (!ok) {
       if (this.recorder.paused) this.spoken?.end()
       else this.stopListening()
-      return this.showNotice('Mic unavailable. Check the Even app permissions.')
+      // Called off while it was opening, by a notification or an answer given elsewhere: nothing is wrong with it.
+      return this.recorder.refused ? this.showNotice('Mic unavailable. Check the Even app permissions.') : this.refresh()
     }
     if (this.recorder.releasedWhileOpening) return this.finishRecording()
     await this.refresh()
@@ -3123,6 +3158,7 @@ export class GlassesController {
       return
     }
     const now = Date.now()
+    if (any(T.CLICK_EVENT) && now - this.tappedAt < TAP_REPEAT_MS) return
     const enter = any(T.FOREGROUND_ENTER_EVENT)
     const exit = any(T.FOREGROUND_EXIT_EVENT)
     // The app's own menu reports the same two events as something else covering the screen, the other way
@@ -3228,8 +3264,12 @@ export class GlassesController {
     if (any(T.CLICK_EVENT)) this.tappedAt = now
     if (!enter && !exit) this.touchedAt = now
     // Letting go comes after the menu has opened; any other gesture is for the app, so the menu has closed.
-    if (!enter && !exit && sys !== T.LONG_PRESS_RELEASE_EVENT) { this.menuItemKey = null; this.menuUp = false }
+    if (!enter && !exit && sys !== T.LONG_PRESS_RELEASE_EVENT) { this.menuItemKey = null; this.menuItemOn = null; this.menuUp = false }
     if (sys === T.LONG_PRESS_RELEASE_EVENT) this.holding = false
+    const awayFor = enter && this.awayAt ? now - this.awayAt : 0
+    // Remembered during a countdown too: coming back must not pass for the menu opening, which stops the clock.
+    if (exit && !menuCloses) this.awayAt = now
+    else if (enter && !menuOpens) this.awayAt = 0
     // While a send is counting down: a swipe sends now; tap, then hold cancels. The tap stops the clock
     // so the hold (or Cancel in the menu it opens) cannot lose the race to a short countdown. A double tap
     // does nothing, so one meant for a notification cannot cancel the message by accident.
@@ -3246,6 +3286,8 @@ export class GlassesController {
       // Its items are about what was on the card when it opened, whatever moves up meanwhile.
       if (this.onList) this.menuItemKey = this.meantRow(this.rows())?.key ?? null
       else if (this.screen === 'list' && this.page === 'tasks') this.menuItemKey = this.heldKey
+      const thread = this.actionThread()
+      this.menuItemOn = thread ? this.machineOf(thread)?.isPinned(thread.id) ?? null : this.page === 'tasks' ? this.selectedTask()?.task.enabled ?? null : null
       this.takeBackTap()
       // The hold of the gesture was not one to talk. What was said before it stays.
       if (this.holding && this.recorder.busy && !this.latched) { this.holding = false; void (this.resumed ? this.pauseRecording() : this.cancelRecording()) }
@@ -3253,18 +3295,13 @@ export class GlassesController {
     }
     if (menuCloses) return
     // Something else took the screen (a notification, the Even menu): pause, don't lose the recording.
-    if (exit) {
-      this.awayAt = now
-      void this.pauseRecording()
-      return
-    }
+    if (exit) return void this.pauseRecording()
     if (enter) {
       // Back after a while, not just from a notification: start at the top again, and look for a question waiting.
-      if (this.awayAt && now - this.awayAt > AWAY_FOR_JUMP_MS) {
+      if (awayFor > AWAY_FOR_JUMP_MS) {
         this.jumpUntil = now + JUMP_WINDOW_MS
         if (this.onList) { this.highlight(TOP); void this.renderList() }
       }
-      this.awayAt = 0
       if (!this.jumpToAsk(this.fleet.state)) void this.fleet.machine(this.current?.machineId ?? this.fleet.defaultMachine?.id)?.poll()
       return
     }
@@ -3352,7 +3389,7 @@ export class GlassesController {
       else if (this.screen === 'list' && this.page === 'tasks') void this.tapTasks()
       else if (this.screen === 'list' && this.page && isThreadPage(this.page)) { this.pageTop = 0; void this.renderList() }
       else if (this.screen === 'list') this.openCursor()
-      else if (this.screen === 'answer') { if (!this.sending && Date.now() >= this.ignoreTapsUntil) void this.chooseAnswer() }
+      else if (this.screen === 'answer') { if (this.answering !== this.answer && Date.now() >= this.ignoreTapsUntil) void this.chooseAnswer() }
       else if (this.screen === 'compose') {
         const fields = this.composeFields()
         if (fields.length < 2 || this.recorder.busy || this.sending) return
@@ -3392,7 +3429,7 @@ export class GlassesController {
       } else if (this.screen === 'list') this.moveCursor(up ? -1 : 1)
       else if (this.screen === 'image') this.viewer?.swipe(up ? -1 : 1)
       else if (this.screen === 'answer' && this.answer) {
-        if (this.sending) return // the box stays on the answer that is on its way
+        if (this.answering === this.answer) return // the box stays on the answer that is on its way
         const a = this.answer
         const view = this.answerView()!
         const { length } = this.answerRows(view)

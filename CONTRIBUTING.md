@@ -57,6 +57,7 @@ GitHub runs these on every pull request, and all of them must pass:
 Pick the closest starting point for a new test:
 
 - **Glasses:** [journeys.test.ts](src/glasses/journeys.test.ts) taps and swipes through the demo, reads the display and picks menu items by name.
+- **Accidents on the glasses:** [mishaps.test.ts](src/glasses/mishaps.test.ts) has taps that arrive twice, slow networks and answers from other devices. [anything.test.ts](src/glasses/anything.test.ts) makes thousands of random gestures; after a change to the controls, run more of them with `GESTURE_RUNS=300 npx vitest run src/glasses/anything.test.ts`.
 - **T3 connection:** [machine.test.ts](src/t3/machine.test.ts) runs the real client against a [pretend T3 server](test/t3Server.ts).
 - **A real T3 server:** [test/live](test/live) starts one on your computer with a stand-in agent. Run `npm run live:install` once, then `npm run test:live`. A [nightly run](.github/workflows/nightly.yml) does the same with the newest T3.
 - **Phone:** [tabs.test.tsx](src/phone/tabs.test.tsx) clicks through the settings.

@@ -119,7 +119,7 @@ The first card is what needs you. After it comes **All machines** if you have se
 | --- | --- |
 | Swipe | Next card |
 | Tap | On **Needs you**, lets you choose a thread. On **All machines**, shows all threads. On a computer, shows its own |
-| Tap twice | On an approval, allows it. **Allow** and **Deny** are also in the menu |
+| Tap, then tap again | On an approval, allows it. **Allow** and **Deny** are also in the menu. A request that is cut off on the card opens on the first tap, so you read all of it before you answer |
 | Hold | Talks to the chosen thread, or starts a new one on that computer |
 | Double tap | Back |
 
@@ -127,7 +127,7 @@ The first card is what needs you. After it comes **All machines** if you have se
 
 <img src="../../assets/screenshots/usage.png" width="576" alt="The Usage page: what is left of Claude's limits, then Codex, Cursor and what was spent">
 
-On **Usage**, swipe to a provider and tap to see each account. On **Scheduled tasks**, swipe to a task and tap twice to run it now. **Pause or resume** is in the menu.
+On **Usage**, swipe to a provider and tap to see each account. On **Scheduled tasks**, swipe to a task and tap, then tap again, to run it now. The bottom line says when it waits for the second tap; two quick taps are a double tap and go back. **Pause or resume** is in the menu.
 
 ## Optional extras
 

@@ -411,7 +411,7 @@ describe('dashboard', () => {
     await g.tap()
     expect(g.text('status')).toContain('tap again: allow')
     await g.up()
-    expect(g.text('status')).toContain('tap twice')
+    expect(g.text('status')).toContain('tap: allow')
     await g.tap()
     expect(respond).not.toHaveBeenCalled()
     await g.confirm()
