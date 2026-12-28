@@ -423,11 +423,11 @@ export class GlassesController {
   // --- state -------------------------------------------------------------------------------
 
   private async onFleet(state: FleetState) {
-    if (state.phase === 'loading') return this.showMessage('Thread Lens', 'Connecting...')
+    if (state.phase === 'loading') return this.showMessage('Foreman', 'Connecting...')
     if (state.phase === 'unpaired') {
       this.closeThreadStream()
       this.screen = 'status'
-      return this.showMessage('Thread Lens', 'Not connected.\n\nOpen this app on your phone\nand pair it with your T3 Code machine.\n\nTap to try the demo.')
+      return this.showMessage('Foreman', 'Not connected.\n\nOpen this app on your phone\nand pair it with your T3 Code machine.\n\nTap to try the demo.')
     }
     if (!this.page || !state.settings.pages.includes(this.page)) this.page = state.settings.startPage
     this.allPinned = state.threads
@@ -447,7 +447,7 @@ export class GlassesController {
     const unreachable = state.machines.length > 0 && state.machines.every(m => m.link !== 'live' && m.error)
     if (unreachable && !state.threads.length && !state.others.length) {
       this.screen = 'status'
-      return this.showMessage('Thread Lens', `Can't reach your machine.\n\n${state.machines[0]?.error ?? ''}\nRetrying...`)
+      return this.showMessage('Foreman', `Can't reach your machine.\n\n${state.machines[0]?.error ?? ''}\nRetrying...`)
     }
     if (this.screen !== 'list') { this.screen = 'list'; this.layout = '' }
     return this.renderList()
@@ -557,7 +557,7 @@ export class GlassesController {
       const at = boxes.findIndex(b => b.slot === slot)
       if (at >= 0) boxes.splice(at, 1)
     }
-    if (boxes.length > MAX_TEXT_BOXES) console.error('[thread-lens] too many containers on', nextLayout, boxes.length)
+    if (boxes.length > MAX_TEXT_BOXES) console.error('[foreman] too many containers on', nextLayout, boxes.length)
     this.latest = { layout: signature, boxes, menu, images }
     this.rendering = this.rendering.catch(() => {}).then(async () => {
       const frame = this.latest
@@ -630,12 +630,12 @@ export class GlassesController {
         // A reloaded WebView already owns a page; replace it instead.
         this.created = result === 0 || !!(await this.reply(this.bridge.rebuildPageContainer(new this.sdk.RebuildPageContainer(page))))
         shown = this.created
-        if (!this.created) console.error('[thread-lens] could not create the glasses page', result)
+        if (!this.created) console.error('[foreman] could not create the glasses page', result)
       } else {
         const result = await this.reply(this.bridge.rebuildPageContainer(new this.sdk.RebuildPageContainer(page)))
         shown = !!result
         refused = result === false // no answer at all says nothing about what is on the page
-        if (!shown) console.error('[thread-lens] page rebuild rejected', layout)
+        if (!shown) console.error('[foreman] page rebuild rejected', layout)
       }
       if (refused) this.refusedPage = { layout, times: this.refusedPage.layout === layout ? this.refusedPage.times + 1 : 1 }
       else if (shown) this.refusedPage = { layout: '', times: 0 }

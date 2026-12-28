@@ -1,6 +1,6 @@
-# Thread Lens field guide
+# Foreman field guide
 
-Thread Lens brings [T3 Code](https://github.com/pingdotgg/t3code) to Even Realities G2. You can check a running task, answer a question, start a thread and send a correction without taking out your phone. The phone runs the Even Hub app and connects to your T3 server.
+Foreman brings [T3 Code](https://github.com/pingdotgg/t3code) to Even Realities G2. You can check a running task, answer a question, start a thread and send a correction without taking out your phone. The phone runs the Even Hub app and connects to your T3 server.
 
 ![Thread menu with settle, snooze and unpin](https://raw.githubusercontent.com/astorrer/threadlens/main/assets/screenshots/menu.png)
 

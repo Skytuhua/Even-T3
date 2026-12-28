@@ -1,6 +1,6 @@
-# Contributing to Thread Lens
+# Contributing to Foreman
 
-Thread Lens is a T3 Code client for Even Realities G2. We welcome changes that make it easier to start, read, steer or finish a T3 thread on glasses. Keep those everyday tasks usable without extra services or accounts.
+Foreman is a T3 Code client for Even Realities G2. We welcome changes that make it easier to start, read, steer or finish a T3 thread on glasses. Keep those everyday tasks usable without extra services or accounts.
 
 [Join the developer discussion](https://github.com/astorrer/threadlens/issues/1) · [Report a bug or propose a feature](https://github.com/astorrer/threadlens/issues/new/choose) · [Glasses controls](docs/wiki/Glasses-controls.md)
 
@@ -60,7 +60,7 @@ If you change a tested glasses screen on purpose, run `npm run screenshots` on x
 
 Start a short-lived branch from current `main`. Use a descriptive name such as `fix/voice-countdown` or `feat/thread-reader`. Open one PR per change. Keep it current with `main`, resolve review threads and pass `test-and-pack`. First-time contributors may need a maintainer to approve the workflow run.
 
-Maintainers review changes before merging. GitHub does not require a second reviewer while the project has one maintainer. Prefer squash for a single change and a merge commit when preserving individual authors. Tag the exact tested commit after the version ships. See [Maintaining Thread Lens](docs/MAINTAINING.md).
+Maintainers review changes before merging. GitHub does not require a second reviewer while the project has one maintainer. Prefer squash for a single change and a merge commit when preserving individual authors. Tag the exact tested commit after the version ships. See [Maintaining Foreman](docs/MAINTAINING.md).
 
 Use [private reporting](SECURITY.md) for security concerns.
 

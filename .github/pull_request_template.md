@@ -1,4 +1,4 @@
-## What changes for someone using Thread Lens?
+## What changes for someone using Foreman?
 
 <!-- Link the issue or original patch if there is one. -->
 

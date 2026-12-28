@@ -11,19 +11,19 @@ export function compareVersions(a, b) {
   return 0
 }
 
-/** The text under `## <version>` in the changelog, up to the next version heading. */
+/** The text under `## <version>` in the changelog, up to the next heading. */
 export function changelogSection(changelog, version) {
   const lines = changelog.split('\n')
   const start = lines.findIndex(line => line.trim() === `## ${version}`)
   if (start < 0) throw new Error(`CHANGELOG.md has no "## ${version}" section`)
-  const end = lines.findIndex((line, i) => i > start && /^## /.test(line))
+  const end = lines.findIndex((line, i) => i > start && /^##? /.test(line))
   return lines.slice(start + 1, end < 0 ? undefined : end).join('\n').trim()
 }
 
 /** The GitHub Release text: the changes, then what identifies the build. */
 export function releaseBody({ notes, sha, ehpkSha256 }) {
   const build = [`Commit: ${sha}`]
-  build.push(ehpkSha256 ? `thread-lens.ehpk SHA-256: ${ehpkSha256}` : 'The package for this version was not kept.')
+  build.push(ehpkSha256 ? `foreman.ehpk SHA-256: ${ehpkSha256}` : 'The package for this version was not kept.')
   return `${notes}\n\n---\n\n${build.join('\n')}\n`
 }
 

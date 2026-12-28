@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-In another terminal in that directory, run `npm run simulate`. Tap the first screen to load sample threads. On a phone, choose **Try the demo** in Machines. The demo works offline after the app loads. To create a package for Even Hub, run `npm run pack`. The output is `thread-lens.ehpk`.
+In another terminal in that directory, run `npm run simulate`. Tap the first screen to load sample threads. On a phone, choose **Try the demo** in Machines. The demo works offline after the app loads. To create a package for Even Hub, run `npm run pack`. The output is `foreman.ehpk`.
 
 ## Connect a real machine
 

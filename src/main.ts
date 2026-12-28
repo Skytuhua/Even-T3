@@ -21,7 +21,7 @@ const bridge = await Promise.race([
   new Promise<null>(resolve => setTimeout(() => resolve(null), 2500)),
 ])
 const store = bridge ? bridgeStore(bridge) : browserStore
-const fleet = new Fleet(net, store, 'Thread Lens')
+const fleet = new Fleet(net, store, 'Foreman')
 
 createRoot(root).render(createElement(App, { fleet }))
 await fleet.init()

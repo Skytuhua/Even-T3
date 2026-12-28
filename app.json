@@ -1,24 +1,26 @@
 {
-  "package_id": "io.github.astorrer.threadlens",
+  "package_id": "dev.foreman.glasses",
   "edition": "202601",
-  "name": "Thread Lens",
-  "version": "1.2.4",
+  "name": "Foreman",
+  "version": "1.0.0",
   "min_sdk_version": "0.0.16",
   "entrypoint": "index.html",
   "permissions": [
     {
       "name": "network",
-      "desc": "Connects to your own T3 Code server (over Tailscale or T3 Connect) to read your threads and send your messages and approvals.",
+      "desc": "Connects to your own T3 Code servers (over Tailscale or T3 Connect) to read your threads and send your messages. With your own Deepgram key, your voice goes to Deepgram to become text.",
       "whitelist": [
         "https://*.ts.net",
         "wss://*.ts.net",
         "https://*.t3coderelay.com",
-        "wss://*.t3coderelay.com"
+        "wss://*.t3coderelay.com",
+        "https://api.deepgram.com",
+        "wss://api.deepgram.com"
       ]
     },
     {
       "name": "g2-microphone",
-      "desc": "Hold the touchpad, or choose hands-free in the menu, to record a voice message for your T3 thread."
+      "desc": "Hold the touchpad, or choose hands-free in the menu, to talk to your T3 thread."
     }
   ],
   "supported_languages": [

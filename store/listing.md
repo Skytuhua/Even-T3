@@ -1,6 +1,6 @@
-# Even Hub store listing: Thread Lens
+# Even Hub store listing: Foreman
 
-**Name** (matches `app.json` and the portal exactly): Thread Lens
+**Name** (matches `app.json` and the portal exactly): Foreman
 
 **Tagline:** T3 Code threads and voice replies on G2
 
@@ -32,7 +32,7 @@
 
 Keep your coding agents moving from your glasses.
 
-Thread Lens shows your T3 Code threads live: which agents are working, what each is doing right now, and replies as they stream in. Hold the touchpad to send a voice message that steers the running agent; your own T3 server turns it into text with its local speech model.
+Foreman shows your T3 Code threads live: which agents are working, what each is doing right now, and replies as they stream in. Hold the touchpad to send a voice message that steers the running agent; your own T3 server turns it into text with its local speech model.
 
 - Pages you choose and switch from the glasses menu: Threads, a Dashboard, Usage, Scheduled tasks
 - Usage across all your Claude and Codex accounts, even behind a proxy: how many are free, which resets first, what is left, per-account limits, reset credits
@@ -44,7 +44,7 @@ Thread Lens shows your T3 Code threads live: which agents are working, what each
 - Have replies read aloud through your headphones or car, the glasses following along. Optional
 - Pin, settle, snooze or stop a thread from the glasses menu; list threads by project if you like
 
-Thread Lens connects only to T3 Code servers you run yourself (T3 Code is free and open source). Run the pairing command shown in Machines and enter the code. It prefers Tailscale and can switch to a separately paired T3 Connect address. It has no servers, accounts or analytics of its own.
+Foreman connects only to T3 Code servers you run yourself (T3 Code is free and open source). Run the pairing command shown in Machines and enter the code. It prefers Tailscale and can switch to a separately paired T3 Connect address. It has no servers, accounts or analytics of its own.
 
 No server yet? Tap on the first screen to try the demo.
 
@@ -61,7 +61,7 @@ An independent client; not affiliated with T3 Tools or Even Realities.
 
 **Connections:** Traffic to a paired T3 Connect address passes through the managed tunnel.
 
-## Release notes (1.2.4)
+## Release notes (1.0.0)
 
 Hear replies read aloud through your headphones or car, set per machine. Check a voice message before it goes, and hear it back. Messages can run up to 10 minutes. Start a thread with “In <project>, …” to send it there. T3 thread groups share one row, and a thread shows how many others wait on you. Star models on the phone and pick them on the glasses. Pair one machine to add the others linked to it in T3. Threads open and scroll reliably, and a waiting recording stays with its thread.
 

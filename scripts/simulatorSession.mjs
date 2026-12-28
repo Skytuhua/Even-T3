@@ -15,7 +15,7 @@ export async function openSimulator(page) {
   const binary = createRequire(import.meta.url).resolve('@evenrealities/sim-linux-x64/bin/evenhub-simulator')
   const server = await createServer({ server: { watch: null, host: '127.0.0.1', port: 5197, strictPort: true } })
   await server.listen()
-  const home = await mkdtemp(join(tmpdir(), 'thread-lens-'))
+  const home = await mkdtemp(join(tmpdir(), 'foreman-'))
   const sim = spawn(binary, ['http://127.0.0.1:5197/#showcase&page=' + encodeURIComponent(page), '--automation-port', '19421', '--no-glow', '--no-aid'], {
     stdio: 'inherit',
     env: { ...process.env, GDK_BACKEND: 'x11', LIBGL_ALWAYS_SOFTWARE: '1', WEBKIT_DISABLE_DMABUF_RENDERER: '1',

@@ -35,7 +35,7 @@ Threads you grouped in T3 share one row. Tap it to show its threads; double tap 
 
 ## Send T3’s suggestion
 
-In T3, turn on **Settings → Labs → Suggest next prompt**, then reopen Thread Lens. When a thread finishes, the suggestion shows at the bottom. Tap, then hold, and choose **Send: …**.
+In T3, turn on **Settings → Labs → Suggest next prompt**, then reopen Foreman. When a thread finishes, the suggestion shows at the bottom. Tap, then hold, and choose **Send: …**.
 
 ## Listen to replies
 

@@ -338,7 +338,7 @@ export class Fleet {
       this.state = { ...this.state, notice: [
         'Removed from this phone. Revoke access on ' + record.label + ' using the commands below.',
         ...commands.filter(Boolean),
-        ...(commands.includes(null) ? ['Find any remaining Thread Lens sessions and run t3 auth session revoke <session-id> for each.'] : []),
+        ...(commands.includes(null) ? ['Find any remaining Foreman sessions and run t3 auth session revoke <session-id> for each.'] : []),
       ].join('\n') }
     }
     if (id === DEMO_ID) await this.store.remove(DEMO_KEY)

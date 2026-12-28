@@ -1,4 +1,4 @@
-# Thread Lens reference
+# Foreman reference
 
 [Quick start](wiki/Install-and-pair.md) · [Contributing](../CONTRIBUTING.md) · [Credits](../NOTICE)
 
@@ -17,7 +17,7 @@ The glasses have pages. Tap, then hold, to open the menu and switch; double tap 
 - **Thread actions** — Highlight a thread to settle it or snooze until 8 a.m. tomorrow. Pin or unpin it there too, or from the open thread, where you can also settle it or stop a running turn. The menu offers Undo settle for six seconds. Changes apply to T3 on all devices.
 - **Menu order**: under **Display** on the phone, move the items of each menu up or down (thread list, open thread, dashboard, Usage, Scheduled tasks, your pages). **Last pick first**, off by default, puts the item you picked last on that kind of screen at the top until the app closes; Stop is never moved up. While the page stays the same, the glasses open the menu where you left it, so the item moves up only when the page is next redrawn. An alert, Allow and Deny, Undo settle, and a recording or send in progress always stay above the rest.
 - **Quick replies**: in a thread, tap then hold opens the menu with canned replies ("Continue", "Ship it", …) that you set on the phone; one pick sends it.
-- **Suggested reply**: with **Suggest next prompt** on in T3 (**Settings → Labs**), T3 predicts your next message when a Claude or Codex thread finishes. It shows in full at the bottom of the thread and first among the quick replies as **Send: …**. Suggestions too long for that row are left out, and nothing is sent if it changed while the menu was open. Needs permission to send. Reopen Thread Lens after changing the setting.
+- **Suggested reply**: with **Suggest next prompt** on in T3 (**Settings → Labs**), T3 predicts your next message when a Claude or Codex thread finishes. It shows in full at the bottom of the thread and first among the quick replies as **Send: …**. Suggestions too long for that row are left out, and nothing is sent if it changed while the menu was open. Needs permission to send. Reopen Foreman after changing the setting.
 - **Repeated swipes**: a second report of a swipe the same way within 220 ms counts as the same swipe, except when a thread scrolls by lines. **Help → Swipe check** on the phone lists the latest reports.
 
 - **List**: your pinned threads, then the others under a divider (not settled or snoozed), ten at a time, loading the next ten as you reach the end, each with a status mark (in each part, threads waiting on you first, then ones with a new reply), and a right-hand column: `▶ 3:12` running with its timer, `★` waiting for you, `●` new reply, `○` done, `■` failed. `+ New thread` is always first. Threads you grouped in T3 share one row with the group's name, how many threads it has, and how many need you or are running. Tap it to open the group in place; tap it again, or double tap inside it, to close it. When agents started threads in the group, the one you started comes first in it, marked `coordinator`. Pinned threads stay at the top on their own, and a group with one thread left shows as that thread. Turn this off with **Show T3 groups** (under **Display** on the phone). With **Group by project** on (under **Display** on the phone), threads that need you come first, then pinned threads, then the rest under a heading for each project; the phone's list follows it too. On the New thread screen, swipe to pick the project ("No project" included), or start with its name: "In storefront, add dark mode" goes to storefront. With more than one machine paired, tap switches between Machine and Project. Star models on a machine's card under **Machines** on the phone, and a tap also reaches Model, where a swipe steps through the server default and the starred models.
@@ -72,7 +72,7 @@ The app's page in the Even Realities app holds everything the glasses don't. Its
    t3 auth pairing create --scope orchestration:read --scope orchestration:operate --scope relay:read
    ```
    `relay:read` only lets the phone look up the machine's T3 Connect address. The default requests only thread reading and operation, even with a broader pairing code. To watch only, expand **Pairing permissions** and choose **Read only**. Enable **Usage and diagnostics** for spend and token reporting or **Manage providers** to spend reset credits. Use the updated command shown in the form. The server grants only scopes included in the code. Existing sessions keep their permissions until replaced or revoked.
-3. Open Thread Lens in the Even Realities app, enter the address and code. Pair more machines the same way; their pinned threads are merged.
+3. Open Foreman in the Even Realities app, enter the address and code. Pair more machines the same way; their pinned threads are merged.
 
 New installations use **Auto** for threads started from the glasses. To choose another mode, open **Voice → Permissions**. Existing threads and saved preferences keep their settings.
 
@@ -80,7 +80,7 @@ New installations use **Auto** for threads started from the glasses. To choose a
 
 In **Machines**, choose **Add a machine or another address** and pair the second address with a fresh code. Use the same scopes for both. Each address keeps its own session and permissions. When the environment IDs match, the two addresses appear as one machine. Pairing another address of the same type replaces that route.
 
-Thread Lens follows [T3’s route order](https://github.com/pingdotgg/t3code/blob/main/packages/client-runtime/src/connection/routes.ts) for the two HTTPS networks Even Hub permits. It prefers Tailscale, checks the paired relay if Tailscale is unreachable and periodically checks for Tailscale recovery. Switching restarts subscriptions without replaying sends. Removing the machine forgets both sessions.
+Foreman follows [T3’s route order](https://github.com/pingdotgg/t3code/blob/main/packages/client-runtime/src/connection/routes.ts) for the two HTTPS networks Even Hub permits. It prefers Tailscale, checks the paired relay if Tailscale is unreachable and periodically checks for Tailscale recovery. Switching restarts subscriptions without replaying sends. Removing the machine forgets both sessions.
 
 This is direct pairing over a relay hostname. It requires a tunnel that accepts T3 pairing and WebSocket requests. Hosted T3 account sign-in and account-based machine discovery are unavailable. Relay operation still needs verification on Even Hub.
 
@@ -107,7 +107,7 @@ Pairing by hand works as before.
 
 ### Removing a machine
 
-Tap the machine, then **Remove**, to close connections and forget both local tokens. T3 [prevents a session from revoking itself](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/auth/EnvironmentAuth.ts). Run the displayed commands on the host to finish revocation. For older pairings without a saved session ID, use `t3 auth session list` to identify the Thread Lens sessions, then `t3 auth session revoke <session-id>` for each. Turning a machine off keeps it paired.
+Tap the machine, then **Remove**, to close connections and forget both local tokens. T3 [prevents a session from revoking itself](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/auth/EnvironmentAuth.ts). Run the displayed commands on the host to finish revocation. For older pairings without a saved session ID, use `t3 auth session list` to identify the Foreman sessions, then `t3 auth session revoke <session-id>` for each. Turning a machine off keeps it paired.
 
 ### Voice
 
@@ -115,7 +115,7 @@ Voice messages are transcribed by the T3 server itself, with the speech model yo
 
 ### Read aloud
 
-Reading replies aloud needs **T3 server 0.1.15 or later**. Older servers have no speech API, so it does not work there. Thread Lens makes no audio itself: T3 makes the voice and the phone plays it.
+Reading replies aloud needs **T3 server 0.1.15 or later**. Older servers have no speech API, so it does not work there. Foreman makes no audio itself: T3 makes the voice and the phone plays it.
 
 1. In T3, open **Settings → Voice**. Download a local voice model, or add an API key for a cloud voice (Grok TTS, OpenRouter or ElevenLabs).
 2. On the phone, turn on **Voice → Read replies aloud**. With several machines paired, pick one under **Settings for**: everything under Read aloud (on or off, the voice, speed, skip code and auto-read) is that machine’s own, and a thread is read with the settings of the machine it is on. A machine you have not set up yet uses the settings from before 1.1.5. Pick **Voice from**, the model, the voice and the speed, then tap **Test the voice**.
@@ -147,11 +147,11 @@ npm run bridge:build          # writes build/bridge/server.js (one file, no node
 
 ```sh
 mkdir -p ~/.config
-cp tools/bridge/bridge.env.example ~/.config/thread-lens-bridge.env
-chmod 600 ~/.config/thread-lens-bridge.env
+cp tools/bridge/bridge.env.example ~/.config/foreman-bridge.env
+chmod 600 ~/.config/foreman-bridge.env
 ```
 
-Fill in `~/.config/thread-lens-bridge.env`:
+Fill in `~/.config/foreman-bridge.env`:
 
 - `WIDGET_KEY`: a random secret of 16 characters or more, for example from `openssl rand -hex 24`.
 - `BRIDGE_PATH`: a second secret, the path the bridge answers under, for example `/` followed by `openssl rand -hex 16`. Glasses pop-ups (step 7) carry no `WIDGET_KEY`, so without it anyone who can reach the bridge and knows your phone's Even ID can read them. The bridge warns when it starts without one. The steps below write it as `/<path>`.
@@ -168,21 +168,21 @@ Fill in `~/.config/thread-lens-bridge.env`:
 To try it in the foreground:
 
 ```sh
-set -a; . ~/.config/thread-lens-bridge.env; set +a; npm run bridge
+set -a; . ~/.config/foreman-bridge.env; set +a; npm run bridge
 curl "http://127.0.0.1:8790$BRIDGE_PATH/widget?key=$WIDGET_KEY"     # the widget's text, as JSON
 ```
 
-To keep it running on Linux, install the systemd user service (the steps are at the top of `tools/bridge/thread-lens-bridge.service`):
+To keep it running on Linux, install the systemd user service (the steps are at the top of `tools/bridge/foreman-bridge.service`):
 
 ```sh
-mkdir -p ~/.local/share/thread-lens-bridge ~/.config/systemd/user
-cp build/bridge/server.js ~/.local/share/thread-lens-bridge/
-cp tools/bridge/thread-lens-bridge.service ~/.config/systemd/user/
-systemctl --user daemon-reload && systemctl --user enable --now thread-lens-bridge
+mkdir -p ~/.local/share/foreman-bridge ~/.config/systemd/user
+cp build/bridge/server.js ~/.local/share/foreman-bridge/
+cp tools/bridge/foreman-bridge.service ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now foreman-bridge
 loginctl enable-linger "$USER"     # keep it running while you are logged out
 ```
 
-After you pull a new version, run `npm run bridge:build`, copy `server.js` again, then `systemctl --user restart thread-lens-bridge`. On macOS, use a launchd agent or any process manager that loads the same settings.
+After you pull a new version, run `npm run bridge:build`, copy `server.js` again, then `systemctl --user restart foreman-bridge`. On macOS, use a launchd agent or any process manager that loads the same settings.
 
 ### 4. Give it an HTTPS address
 
@@ -206,7 +206,7 @@ VITE_WIDGET_ENDPOINT=https://<machine>.<tailnet>.ts.net:8444/<path>/widget
 Then either:
 
 - **Preview:** run `npm run dev`. In the Even app, open **Developer hub → Widget preview** and scan a QR code of `http://<your computer's LAN or Tailscale IP>:5173`.
-- **Install:** run `npm run pack:personal`. It builds and packs `thread-lens.ehpk`, and it adds the bridge's origin to the network whitelist.
+- **Install:** run `npm run pack:personal`. It builds and packs `foreman.ehpk`, and it adds the bridge's origin to the network whitelist.
 
 Without `VITE_WIDGET_ENDPOINT`, builds have no widget, as before.
 
@@ -215,18 +215,18 @@ Without `VITE_WIDGET_ENDPOINT`, builds have no widget, as before.
 1. On the phone, open **Display** in the app and paste the same `WIDGET_KEY` under **Dashboard widget**.
 2. Add the T3 Code widget to the glasses Dashboard in the Even app. Turn on **Expand widget** for the larger view.
 
-Until the key is set, the widget says "Set the widget key on the phone". If it shows "T3 offline", the bridge cannot reach T3: run `curl "https://…:8444/<path>/health?key=$WIDGET_KEY"` to see each machine, and `journalctl --user -u thread-lens-bridge` for errors.
+Until the key is set, the widget says "Set the widget key on the phone". If it shows "T3 offline", the bridge cannot reach T3: run `curl "https://…:8444/<path>/health?key=$WIDGET_KEY"` to see each machine, and `journalctl --user -u foreman-bridge` for errors.
 
 ### 7. Glasses pop-ups
 
-The bridge can also send pop-ups that show while Thread Lens is closed: a thread asks something, a pinned thread finishes, a thread fails, a limit passes or today's spend passes your budget. The Even app asks the bridge for them about once a minute, and holds them while an Even Hub app is open on the glasses.
+The bridge can also send pop-ups that show while Foreman is closed: a thread asks something, a pinned thread finishes, a thread fails, a limit passes or today's spend passes your budget. The Even app asks the bridge for them about once a minute, and holds them while an Even Hub app is open on the glasses.
 
 1. Finish the widget setup above. A phone gets pop-ups only after it has loaded the widget with the right key.
-2. In the Even app, turn on glasses notifications for Thread Lens.
+2. In the Even app, turn on glasses notifications for Foreman.
 3. On the phone, open **Alerts → Glasses pop-ups** to choose what to hear about, quiet hours, and whether to show a short summary or only the thread's name.
 4. Send a test: `curl "https://…:8444/notify-test?key=$WIDGET_KEY"`. Add `&all=1` for one of each kind, or `&delay=30` to wait 30 seconds.
 
-If you proxy only `/widget`, also proxy `/notify`. Unlike `/widget`, `/notify` does not carry `WIDGET_KEY`: the Even app sends only your phone's Even ID, so anyone who can reach the bridge and knows that ID can read its waiting pop-ups and mark them as seen. Keep the bridge private to your tailnet or VPN, and set `BRIDGE_PATH` as in step 2, with `VITE_WIDGET_ENDPOINT=https://…:8444/<path>/widget`, so every route (including `/notify`) requires that secret path prefix. The bridge remembers the phones, their choices and the pop-ups each one already showed in `~/.local/state/thread-lens-bridge/notify.json` (set `NOTIFY_STATE` to move it).
+If you proxy only `/widget`, also proxy `/notify`. Unlike `/widget`, `/notify` does not carry `WIDGET_KEY`: the Even app sends only your phone's Even ID, so anyone who can reach the bridge and knows that ID can read its waiting pop-ups and mark them as seen. Keep the bridge private to your tailnet or VPN, and set `BRIDGE_PATH` as in step 2, with `VITE_WIDGET_ENDPOINT=https://…:8444/<path>/widget`, so every route (including `/notify`) requires that secret path prefix. The bridge remembers the phones, their choices and the pop-ups each one already showed in `~/.local/state/foreman-bridge/notify.json` (set `NOTIFY_STATE` to move it).
 
 ## Develop
 
@@ -235,7 +235,7 @@ npm ci
 npm run dev            # http://localhost:5173
 npm run simulate       # Even Hub simulator (separate terminal)
 npm test
-npm run pack           # thread-lens.ehpk with the public manifest
+npm run pack           # foreman.ehpk with the public manifest
 ```
 
 Open the simulator at `http://localhost:5173/#demo` for sample data, or `#server=<https origin>&token=<pairing code>` to pair in one step. Those hashes are read only by `npm run dev`. A packed build ignores them.

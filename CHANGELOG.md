@@ -1,6 +1,14 @@
 # Changelog
 
-What changed for people using Thread Lens. The newest release is also in the [README](README.md).
+What changed for people using Foreman. The newest release is also in the [README](README.md).
+
+## 1.0.0
+
+The first release of Foreman, built on Thread Lens 1.2.4.
+
+# Thread Lens history
+
+What came before, in the app Foreman is built on.
 
 ## 1.2.4
 

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { IcGuideChevronSmallDrillIn } from 'even-toolkit/web/icons/svg-icons'
 import { MARK } from '../../glasses/screens'
 import { swipes } from '../../glasses/swipes'
-import { REPO_URL, Section } from '../ui'
+import { UPSTREAM_URL, Section } from '../ui'
 
 const GESTURES: Array<[gesture: string, does: string]> = [
   ['Swipe', 'Move through a list, scroll a thread, or go to the next dashboard card.'],
@@ -48,7 +48,7 @@ function Facts({ items }: { items: Array<[string, string]> }) {
 function SwipeCheck() {
   const reports = useSyncExternalStore(swipes.subscribe, () => swipes.reports)
   return (
-    <Section label="Swipe check" note="The glasses can report one swipe twice. Thread Lens ignores a repeat, so one swipe moves one step. If a swipe you meant shows as a repeat, tell us on GitHub.">
+    <Section label="Swipe check" note="The glasses can report one swipe twice. Foreman ignores a repeat, so one swipe moves one step. A swipe you meant that shows as a repeat came too soon after the last one.">
       <ul className="m-0 list-none bg-surface p-0 py-2">
         {reports.length === 0 && <li className="px-4 py-2 text-[15px] tracking-[-0.15px]">Swipe on the glasses to see it here.</li>}
         {reports.map(r => (
@@ -80,9 +80,9 @@ export function HelpTab() {
       </Section>
       <Section label="If something is wrong"><Facts items={PROBLEMS} /></Section>
       <SwipeCheck />
-      <Section label="More" note="GitHub opens in place of Thread Lens. Swiping back from it closes the app.">
-        <a href={REPO_URL} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-4 bg-surface p-4 text-[15px] tracking-[-0.15px] text-text no-underline">
-          Full guide and support on GitHub
+      <Section label="About" note="Foreman is an unofficial app, built on the open source Thread Lens. It isn’t made or endorsed by T3 Tools, Even Realities or the Thread Lens authors. GitHub opens in place of Foreman, and swiping back from it closes the app.">
+        <a href={UPSTREAM_URL} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-4 bg-surface p-4 text-[15px] tracking-[-0.15px] text-text no-underline">
+          Thread Lens on GitHub
           <IcGuideChevronSmallDrillIn width={24} height={24} className="shrink-0" />
         </a>
       </Section>

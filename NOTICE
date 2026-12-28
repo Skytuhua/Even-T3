@@ -1,3 +1,13 @@
+Foreman
+An unofficial T3 Code client for Even Realities G2, with images and live voice.
+
+Based on Thread Lens 1.2.4 (github.com/astorrer/threadlens), MIT.
+Foreman adds pictures from threads, live transcription with Deepgram and
+pairing several computers at once. The Thread Lens notice follows.
+Its authors did not make Foreman and are not responsible for it.
+
+----
+
 Thread Lens · github.com/astorrer/threadlens
 An independent T3 Code client for Even Realities G2.
 
@@ -30,5 +40,6 @@ Instrument Sans — the phone app's font, by The Instrument Sans Project Authors
 SIL Open Font License 1.1. See docs/notices/instrument-sans.txt.
 
 T3 Code belongs to T3 Tools Inc. Even Realities, Even G2 and Even Hub
-belong to Even Realities. Product names identify compatibility. No endorsement
+belong to Even Realities. Deepgram belongs to
+Deepgram, Inc. Product names identify compatibility. No endorsement
 by these companies or the upstream authors is implied.

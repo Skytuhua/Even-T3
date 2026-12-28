@@ -12,7 +12,8 @@ import { pairingScopes, type PairPermissions } from '../t3/pairing'
 import type { PinnedThread } from '../t3/types'
 
 /** Built at run time: the bundle must hold no literal URL the store's network-whitelist scan could flag. */
-export const REPO_URL = ['https', 'github.com/astorrer/threadlens'].join(':' + '//')
+/** The project Foreman is built on. Foreman's own guide ships in the repository (docs/guide). */
+export const UPSTREAM_URL = ['https', 'github.com/astorrer/threadlens'].join(':' + '//')
 
 /** The Even app's switch: a rounded rectangle with a square knob. */
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (on: boolean) => void; label: string }) {

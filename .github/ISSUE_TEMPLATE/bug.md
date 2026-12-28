@@ -1,7 +1,7 @@
 ---
 labels: ["bug", "needs triage"]
 name: Bug report
-about: Report a reproducible problem in Thread Lens
+about: Report a reproducible problem in Foreman
 ---
 
 <!-- Remove tokens, pairing links, hostnames and private thread content. -->
@@ -16,7 +16,7 @@ Include the starting screen, gesture sequence and timing. Can you reproduce it w
 
 ## Test environment
 
-- Thread Lens version or commit
+- Foreman version or commit
 - Simulator or G2 hardware, firmware and input device
 - Phone OS and Even app version, if relevant
 - T3 Code version and connection type, if relevant

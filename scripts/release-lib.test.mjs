@@ -19,13 +19,13 @@ describe('changelog sections', () => {
 })
 
 it('names the commit and the package checksum, or says the package is gone', () => {
-  expect(releaseBody({ notes: 'N', sha: 'abc', ehpkSha256: 'f00' })).toBe('N\n\n---\n\nCommit: abc\nthread-lens.ehpk SHA-256: f00\n')
+  expect(releaseBody({ notes: 'N', sha: 'abc', ehpkSha256: 'f00' })).toBe('N\n\n---\n\nCommit: abc\nforeman.ehpk SHA-256: f00\n')
   expect(releaseBody({ notes: 'N', sha: 'abc' })).toContain('was not kept')
 })
 
 it('finds a file in SHA256SUMS', () => {
-  const sums = 'aaa  app.json\nbbb  thread-lens.ehpk\nccc *screenshots/1.png\n'
-  expect(sumFor(sums, 'thread-lens.ehpk')).toBe('bbb')
+  const sums = 'aaa  app.json\nbbb  foreman.ehpk\nccc *screenshots/1.png\n'
+  expect(sumFor(sums, 'foreman.ehpk')).toBe('bbb')
   expect(sumFor(sums, 'screenshots/1.png')).toBe('ccc')
   expect(sumFor(sums, 'nope')).toBeNull()
 })

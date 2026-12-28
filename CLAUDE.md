@@ -1,6 +1,6 @@
-# Thread Lens for Claude
+# Foreman for Claude
 
-Thread Lens is a T3 Code client for Even Realities G2 glasses. Run `npm ci`, then `npm run check` before any PR. `npm run coverage:diff` must cover at least 80% of changed lines. Remove agent worktrees under `.claude/worktrees` before running lint: they break it.
+Foreman is a T3 Code client for Even Realities G2 glasses. Run `npm ci`, then `npm run check` before any PR. `npm run coverage:diff` must cover at least 80% of changed lines. Remove agent worktrees under `.claude/worktrees` before running lint: they break it.
 
 ## Releases
 

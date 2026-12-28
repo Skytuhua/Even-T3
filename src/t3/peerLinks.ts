@@ -5,7 +5,7 @@ import type { Session } from './session'
 
 /**
  * Machines linked to a paired one in T3 (`t3 environment link`). T3 can hand out a one-time pairing code
- * for each, and with that code Thread Lens pairs the linked machine directly, like one paired by hand.
+ * for each, and with that code Foreman pairs the linked machine directly, like one paired by hand.
  */
 export interface PeerLink {
   environmentId: string

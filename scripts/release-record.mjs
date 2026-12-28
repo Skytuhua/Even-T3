@@ -33,18 +33,18 @@ try {
   process.exit(0)
 } catch { /* not recorded yet */ }
 
-const ehpk = dir && join(dir, 'thread-lens.ehpk')
+const ehpk = dir && join(dir, 'foreman.ehpk')
 const body = releaseBody({
   notes: changelogSection(at('CHANGELOG.md'), version),
   sha,
-  ehpkSha256: dir ? sumFor(readFileSync(join(dir, 'SHA256SUMS'), 'utf8'), 'thread-lens.ehpk') : undefined,
+  ehpkSha256: dir ? sumFor(readFileSync(join(dir, 'SHA256SUMS'), 'utf8'), 'foreman.ehpk') : undefined,
 })
 const notes = join(mkdtempSync(join(tmpdir(), 'release-')), 'notes.md')
 writeFileSync(notes, body)
 const assets = dir ? [ehpk, join(dir, 'SHA256SUMS')].filter(f => existsSync(f)) : []
 run('gh', [
   'release', 'create', tag, ...assets,
-  '--target', sha, '--title', `Thread Lens ${version}`, '--notes-file', notes,
+  '--target', sha, '--title', `Foreman ${version}`, '--notes-file', notes,
   ...(flag('--full') ? [] : ['--prerelease']), `--latest=${flag('--latest')}`,
 ], { stdio: 'inherit' })
 console.log(`Recorded ${tag} at ${sha.slice(0, 7)}${flag('--full') ? '' : ' as a pre-release'}`)

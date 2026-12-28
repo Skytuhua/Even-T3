@@ -1,8 +1,8 @@
-# Thread Lens security policy
+# Foreman security policy
 
 Please [report security concerns privately on GitHub](https://github.com/astorrer/threadlens/security/advisories/new). Include the affected version, platform, observed behavior and potential impact. Use sample data and redact addresses, pairing links, tokens, private conversations, logs and audio. Avoid posting sensitive details in issues or pull requests.
 
-If a phone is lost or a session may have been exposed, revoke its Thread Lens sessions on the T3 server. [Revocation instructions](docs/wiki/Connections-and-privacy.md#revoke-access).
+If a phone is lost or a session may have been exposed, revoke its Foreman sessions on the T3 server. [Revocation instructions](docs/wiki/Connections-and-privacy.md#revoke-access).
 
 If you self-host the optional widget bridge with glasses pop-ups, keep it private to your tailnet or VPN and set `BRIDGE_PATH` to a random secret path prefix (matching `VITE_WIDGET_ENDPOINT`) so `/notify` polls require that secret in addition to the phone's Even ID.
 

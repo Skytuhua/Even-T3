@@ -17,12 +17,12 @@ function field(label, value, limit) {
 }
 
 assert.deepEqual(JSON.parse(read('build/app.json')), manifest, 'Use the public manifest')
-assert.equal(manifest.package_id, 'io.github.astorrer.threadlens')
+assert.equal(manifest.package_id, 'dev.foreman.glasses')
 assert.equal(manifest.version, JSON.parse(read('package.json')).version)
 const lock = JSON.parse(read('package-lock.json'))
 assert.equal(manifest.version, lock.version)
 assert.equal(manifest.version, lock.packages[''].version)
-assert.equal(manifest.name, 'Thread Lens')
+assert.equal(manifest.name, 'Foreman')
 assert(listing.includes(`## Release notes (${manifest.version})`), 'Update the release notes for this version')
 const tagline = field('Tagline', listing.match(/^\*\*Tagline:\*\* (.+)$/m)?.[1]?.trim(), 50)
 const about = field('Description', listing.match(/^## About[^\n]*\n([\s\S]*?)\n## Privacy/m)?.[1]?.trim(), 2000)
@@ -33,9 +33,9 @@ add('changelog.txt', notes)
 add('app.json', read('app.json'))
 add('listing.md', listing)
 add('LICENSE.txt', read('dist/LICENSE.txt'))
-const pkg = readFileSync('thread-lens.ehpk')
+const pkg = readFileSync('foreman.ehpk')
 assert.equal(pkg.toString('ascii', 0, 4), 'EHPK')
-add('thread-lens.ehpk', pkg)
+add('foreman.ehpk', pkg)
 
 // Use a fixed 12×12 grid of 2×2 pixels, a subset of the CLI's raster block rules.
 const icon = readFileSync('store/icon.png')

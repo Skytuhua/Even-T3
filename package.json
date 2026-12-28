@@ -1,7 +1,7 @@
 {
-  "name": "thread-lens",
+  "name": "foreman",
   "private": true,
-  "version": "1.2.4",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --mode personal",
@@ -56,7 +56,7 @@
     "vite": "^7.3.8",
     "vitest": "^5.1.2"
   },
-  "description": "Your pinned T3 Code threads on Even G2 glasses, live, with voice replies. Over Tailscale or T3 Connect.",
+  "description": "T3 Code on Even G2 glasses: follow your agents on every computer, see their images and answer by voice.",
   "license": "MIT",
   "engines": {
     "node": "^22.13.0 || >=24"

@@ -37,9 +37,10 @@ describe('app.json (store rules)', () => {
 })
 
 describe('public network whitelist', () => {
-  it('limits public builds to the two supported HTTPS and secure WebSocket routes', () => {
+  it('limits public builds to the two T3 routes and Deepgram, over HTTPS and secure WebSockets', () => {
     expect([...network.whitelist].sort()).toEqual([
-      'https://*.t3coderelay.com', 'https://*.ts.net', 'wss://*.t3coderelay.com', 'wss://*.ts.net',
+      'https://*.t3coderelay.com', 'https://*.ts.net', 'https://api.deepgram.com',
+      'wss://*.t3coderelay.com', 'wss://*.ts.net', 'wss://api.deepgram.com',
     ])
   })
 
@@ -49,7 +50,8 @@ describe('public network whitelist', () => {
   it('names no machine, hostname or IP address', () => {
     for (const origin of network.whitelist) {
       expect(origin).not.toMatch(/\d+\.\d+\.\d+\.\d+/)
-      expect(new URL(origin.replace(/^wss/, 'https')).hostname).toMatch(/^\*\.[a-z0-9-]+(\.[a-z0-9-]+)+$/)
+      const { hostname } = new URL(origin.replace(/^wss/, 'https'))
+      if (hostname !== 'api.deepgram.com') expect(hostname).toMatch(/^\*\.[a-z0-9-]+(\.[a-z0-9-]+)+$/)
     }
   })
 })
