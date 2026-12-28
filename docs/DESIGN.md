@@ -184,6 +184,7 @@ I searched the code of all five T3 projects. None requests T3's images, and none
 | The list starts with a title and equal rows | The thread that needs you most is in a box with what it asks, ready for one tap. The heading counts what needs you and what is working. |
 | Hold in the list starts a new thread | Hold talks to the thread in the box. A new thread is one swipe up and a hold. |
 | Tap in a thread opens a list of actions | Tap does the one thing you would want there: answer, see the pictures, or go to the latest. Stop, replies and the rest are in the glasses' own menu. |
+| A tap answers at once | It answers 0.7 seconds later, because the glasses' menu opens with a tap and then a hold, and that tap must not allow a command. The screen says **Sending…** straight away, and you can go on without waiting. |
 | Text in the glasses' own font | The glasses have one font in one size that apps cannot change. Headings are drawn in Barlow and sent as pictures. Everything else stays text, because text follows a swipe at once and a picture does not. |
 | A pairing lasts 30 days | With T3 0.1.18 or newer, it is renewed as long as you use Foreman at least every 30 days. |
 | Step 6: post the image viewer and the question about sign-in | Both are drafted in `docs/drafts` and not sent. |

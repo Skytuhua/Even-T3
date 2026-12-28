@@ -24,6 +24,7 @@ Use a thread that doesn't matter. Write down your phone, the glasses firmware, t
 - [ ] **The heading arrives quickly.** It is sent as a picture. Open a few threads: the heading should follow within about a second and never show a half of two titles. If it is slow, turn off **Display → Drawn headings**.
 - [ ] **Three levels of light.** In the list, the box should be brightest, the threads under it dimmer and the bottom line dimmest, and you should be able to read all three outdoors. Note it if one disappears.
 - [ ] **The menu.** On the thread list, tap, then hold. The menu should open and no recording should start. Do the same in a thread.
+- [ ] **The menu answers nothing.** Open an approval you would allow anyway, leave **Allow** in the box, then tap and hold. The menu should open and the approval should still be there after you close it. If it was allowed, the hold came later than 0.7 seconds after the tap: note it, because `MENU_GESTURE_MS` in `src/glasses/controller.ts` must then be longer.
 - [ ] **Hold from the list.** Without tapping first, hold on a thread and speak. It should open the thread and record from your first word.
 - [ ] **One swipe is one step.** Swipe through the list slowly. If it skips, open **Help → Swipe check** on the phone and note what it shows.
 

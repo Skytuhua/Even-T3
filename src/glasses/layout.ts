@@ -50,6 +50,8 @@ export const STATUS_Y = BODY_Y + BODY_ROWS * LINE_PX + 4
 const COLUMN = 416
 const COLUMN_W = INNER_W - COLUMN
 const COLUMN_GAP = 10
+/** The most a text on the right may take of a line. */
+const MAX_SIDE = Math.round((INNER_W * 2) / 3)
 
 /** A card's border and the padding inside it. */
 export const CARD = { border: 2, pad: 8 }
@@ -73,9 +75,13 @@ const signed = (sign: Sign, text: string, px: number, signs: boolean, indent = 0
 /** `side` in the right column after `left`; one too wide for that against the right edge, and then `left` gives way. */
 export function sided(left: (px: number) => string, side: string | undefined): string {
   if (!side) return left(INNER_W)
-  const wide = textWidth(side) > COLUMN_W - SAFETY_PX
-  const at = wide ? INNER_W - SAFETY_PX - textWidth(side) : COLUMN
-  return padTo(left(at - COLUMN_GAP + SAFETY_PX), at) + (wide ? side : fitWidth(side, COLUMN_W))
+  return textWidth(side) > COLUMN_W - SAFETY_PX ? atEdge(left, side) : padTo(left(COLUMN - COLUMN_GAP + SAFETY_PX), COLUMN) + fitWidth(side, COLUMN_W)
+}
+/** `side` against the right edge, cut if it would leave `left` less than a third of the line. */
+function atEdge(left: (px: number) => string, side: string): string {
+  const cut = fitWidth(side, MAX_SIDE + SAFETY_PX)
+  const at = INNER_W - SAFETY_PX - textWidth(cut)
+  return padTo(left(at - COLUMN_GAP + SAFETY_PX), at) + cut
 }
 
 export interface CardText { mark?: Sign; title: string; side?: string; detail: string[] }
@@ -104,9 +110,11 @@ const TIGHT = 4
 const LOOSE = 10
 const gapFor = (promptRows: number, cardRows: number) => (rowsWith(promptRows, cardRows, LOOSE) === rowsUnder(cardRows, promptRows) ? LOOSE : TIGHT)
 
-/** The bottom line: what a gesture does here, or news. Its right end says where you are. */
+/** The bottom line: what a gesture does here, or news. Its right end says where you are, and moves to the edge rather than have a gesture cut off. */
 export function statusBox({ text, brightness, side }: Stack['status']): Box {
-  return { slot: 'status', x: EDGE, y: STATUS_Y, w: INNER_W, h: LINE_PX, text: sided(px => fitWidth(text, px), side), brightness }
+  const left = (px: number) => fitWidth(text, px)
+  const line = side && left(COLUMN - COLUMN_GAP + SAFETY_PX) !== text ? atEdge(left, side) : sided(left, side)
+  return { slot: 'status', x: EDGE, y: STATUS_Y, w: INNER_W, h: LINE_PX, text: line, brightness }
 }
 
 /** Width of a card's detail lines, which start under its title. */

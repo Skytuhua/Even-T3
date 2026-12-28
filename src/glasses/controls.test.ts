@@ -66,7 +66,8 @@ describe('what every screen has in common', () => {
         expect(g.flaws(), gesture).toEqual([])
         expect(g.screen().trim(), gesture).not.toBe('')
         let taps = 0
-        while (!/\d+ of 11/.test(g.text('status')) && !g.text('selected').includes('New thread') && taps < 6) { await g.doubleTap(); await g.wait(1000); taps++ }
+        const onList = () => g.menu().includes('Snooze until tomorrow') && !g.menu().includes('Record hands-free')
+        while (!onList() && taps < 6) { await g.doubleTap(); await g.wait(1000); taps++ }
         expect(taps, `${gesture}: ${g.screen()}`).toBeLessThanOrEqual(4)
       }
     })
@@ -98,13 +99,9 @@ describe('what every screen has in common', () => {
     })
   }
 
-  it('offers a menu everywhere but where the tap that opens it would answer something', async () => {
-    for (const name of Object.keys(SCREENS)) {
-      const g = await at(name)
-      const answers = ['approval', 'question', 'question with checkboxes'].includes(name)
-      const { length } = g.menu()
-      expect(length > 0, name).toBe(!answers)
-    }
+  it('offers a menu everywhere, with a way to every other page from where a tap on the list may have led', async () => {
+    for (const name of Object.keys(SCREENS)) expect((await at(name)).menu().length, name).toBeGreaterThan(0)
+    for (const name of ['list', 'approval', 'question', 'new thread']) expect((await at(name)).menu(), name).toEqual(expect.arrayContaining(['Dashboard', 'Usage', 'Scheduled tasks', 'PRs & deploys']))
   })
 })
 
@@ -118,7 +115,7 @@ describe('how few movements it takes', () => {
     const g = await glasses()
     const respond = vi.spyOn(g.demo(), 'respond')
     await g.tap()
-    await g.tap()
+    await g.confirm()
     expect(respond).toHaveBeenCalledExactlyOnceWith('d2', 'r-d2', { decision: 'accept' })
   })
   it('to answer everything that waits: nothing between one answer and the next but going back', async () => {
@@ -126,13 +123,14 @@ describe('how few movements it takes', () => {
     const respond = vi.spyOn(g.demo(), 'respond')
     await g.tap()
     await g.tap()
+    // Without waiting for the first answer to arrive.
     await g.doubleTap()
     await g.tap()
     expect(g.text('head')).toContain('Pick a charting')
     await g.tap()
     await g.tap()
     await g.choose('Done')
-    await g.tap()
+    await g.confirm()
     expect(respond).toHaveBeenCalledTimes(2)
   })
   it('to open any thread: one swipe for each thread above it, and a tap', async () => {
@@ -286,7 +284,6 @@ describe('the menu, opened with a tap and then a hold', () => {
   }
   it('never starts a recording, on any screen', async () => {
     for (const name of Object.keys(SCREENS)) {
-      if (['approval', 'question', 'question with checkboxes'].includes(name)) continue
       const g = await at(name)
       const mic = g.bridge.audioControl
       await openMenu(g)

@@ -5,7 +5,7 @@ import { swipes } from '../../glasses/swipes'
 import { UPSTREAM_URL, Section } from '../ui'
 
 const GESTURES: Array<[gesture: string, does: string]> = [
-  ['Swipe', 'Bring the next thread into the box, or scroll. The list goes round: after the last thread comes the first.'],
+  ['Swipe', 'Bring the next thread into the box, or scroll. The list goes round: after the last thread come New thread and the first.'],
   ['Tap', 'Open what is in the box. If the thread needs you, its question opens straight away.'],
   ['Hold and speak', 'Talk to the thread in the box, or to the one that is open. Let go to send. It works for answers too.'],
   ['Swipe up from the top, then hold', 'Say what a new thread should do.'],
@@ -24,6 +24,7 @@ const MARKS: Array<[string, string]> = [
   [MARK.run, 'Working. In the box, you also see on what'],
   [MARK.new, 'New reply you have not opened'],
   [MARK.fail, 'Failed'],
+  [MARK.stop, 'Stopped'],
 ]
 
 const PROBLEMS: Array<[string, string]> = [

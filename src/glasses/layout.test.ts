@@ -40,6 +40,16 @@ describe('the layout every screen shares', () => {
     // Both ends of the card's title survive.
     expect(get(boxes, 'selected').text).toMatch(/^★ .*… +the computer in the office$/)
   })
+  it('leaves room for the title beside a computer with a very long name', () => {
+    const line = sided(() => 'Migrate billing', 'the big computer that stands in the corner of the office upstairs, third floor')
+    expect(line).toMatch(/^Migrate billing +the big computer .*…$/)
+    expect(textWidth(line)).toBeLessThanOrEqual(INNER_W - SAFETY_PX + 4)
+  })
+  it('moves where you are to the edge when the bottom line needs its room for a gesture', () => {
+    const text = 'tap: next question · hold: say it · double tap: thread'
+    expect(statusBox({ text, brightness: 2, side: '3 of 4' }).text).toMatch(/^tap: next question · hold: say it · double tap: thread +3 of 4$/)
+    expect(textWidth(statusBox({ text, brightness: 2, side: '3 of 4' }).text)).toBeLessThanOrEqual(INNER_W - SAFETY_PX + 4)
+  })
   it('starts titles at one line down the screen, with or without a sign', () => {
     const { boxes } = stackBoxes(stack({ rows: [{ mark: 'run', title: 'X', side: 'a' }, { mark: null, title: 'X', side: 'b' }, { mark: 'add', title: 'X' }, { mark: 'run', title: 'X', indent: true }] }))
     const starts = get(boxes, 'rows').text.split('\n').map(line => textWidth(line.slice(0, line.indexOf('X'))))

@@ -63,12 +63,24 @@ export async function glasses({ demo = true, settings = {} as Partial<NewThreadS
     /** What is wrong with the screen as the glasses would draw it: their limits, and texts that would spill. */
     flaws(): string[] {
       const texts = page.textObject ?? []
+      const shown = texts.filter(t => !t.isEventCapture && !['bar', 'thumb'].includes(t.containerName!))
+      const insetOf = (t: TextBox) => (t.borderWidth ?? 0) + (t.paddingLength ?? 0)
+      /** Where there are words: the box of each line of each text. */
+      const words = shown.flatMap(t => (boxes.get(t.containerName!) ?? '').split('\n').flatMap((line, i) => {
+        const x = t.xPosition! + insetOf(t) + textWidth(line.slice(0, line.length - line.trimStart().length))
+        return line.trim() ? [{ name: t.containerName!, x, y: t.yPosition! + insetOf(t) + i * 27, w: textWidth(line.trim()), h: 27 }] : []
+      }))
+      type Rect = { x: number; y: number; w: number; h: number }
+      const meet = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+      const cards = shown.filter(t => t.borderWidth).map(t => ({ name: t.containerName!, x: t.xPosition!, y: t.yPosition!, w: t.width!, h: t.height! }))
       const items = menu.map(i => i.itemName ?? '')
       return [
         texts.length > 8 ? `${texts.length} text containers` : '',
         (page.imageObject?.length ?? 0) > 4 ? `${page.imageObject!.length} image containers` : '',
         texts.filter(t => t.isEventCapture).length === 1 ? '' : 'not one container for input',
         items.length > 10 ? `${items.length} menu items` : '',
+        ...words.flatMap((a, i) => words.slice(i + 1).filter(b => meet(a, b)).map(b => `${a.name} is written over ${b.name}`)),
+        ...cards.flatMap(card => words.filter(w => meet(card, w) && (w.y < card.y || w.y + w.h > card.y + card.h)).map(w => `the edge of the card runs through ${w.name}`)),
         ...items.filter(name => !name || new TextEncoder().encode(name).length > 31).map(name => `menu item "${name}"`),
         ...texts.flatMap(box => {
           const [name, inset] = [box.containerName!, 2 * ((box.borderWidth ?? 0) + (box.paddingLength ?? 0))]
@@ -93,6 +105,8 @@ export async function glasses({ demo = true, settings = {} as Partial<NewThreadS
       return () => send({ menuItemClickEvent: { itemID } })
     },
     tap: () => send({ textEvent: {} }),
+    /** A tap that answers or confirms, which counts once no hold has followed it: that would open the menu. */
+    async confirm() { await send({ textEvent: {} }); await wait(400) },
     doubleTap: () => send({ sysEvent: { eventType: T.DOUBLE_CLICK_EVENT } }),
     event: send,
     /** An event without the pause after it. */

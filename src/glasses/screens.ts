@@ -423,11 +423,15 @@ export interface AnswerView {
   /** The question, or what needs approval and its details, wrapped. */
   prompt: string[]
   rows: ChoiceRow[]
+  /** Every word of it, the answers included, for when it does not all fit beside them. */
+  full: string[]
 }
 
 export const DONE_KEY = '__done'
 /** Shows all of a prompt that is too long to stand above its choices. */
 export const MORE_KEY = '__more'
+/** Stands in for the answers of a question that offers none. */
+export const SAY_KEY = '__say'
 
 /** One question of a request: its options, checkboxes for multi-select, and a Done row. */
 export function questionView(
@@ -444,20 +448,19 @@ export function questionView(
     detail: o.description,
     mark: q.multiSelect ? (chosen.includes(valueOf(o)) ? '■' : '□') : chosen.includes(valueOf(o)) ? '●' : null,
   }))
-  if (q.multiSelect) rows.push({ key: DONE_KEY, label: chosen.length ? `Done, ${chosen.length} picked` : 'Done', mark: null })
+  if (!rows.length) rows.push({ key: SAY_KEY, label: 'Hold and say your answer', mark: null })
+  else if (q.multiSelect) rows.push({ key: DONE_KEY, label: chosen.length ? `Done, ${chosen.length} picked` : 'Done', mark: null })
   return {
     side: [voiced ? 'answered by voice' : '', total > 1 ? `question ${index + 1} of ${total}` : ''].filter(Boolean).join(', '),
     prompt: wrapWidth(q.question, PROMPT_W),
     rows,
+    full: [...wrapWidth(q.question, PROMPT_W), ...q.options.flatMap(o => ['', ...wrapWidth(`• ${o.label}`, PROMPT_W), ...(o.description ? wrapWidth(o.description, PROMPT_W) : [])])],
   }
 }
 
 export function approvalView(what: string, detail: string, options: Array<{ decision: string; label: string }>): AnswerView {
-  return {
-    side: '',
-    prompt: [...wrapWidth(what, PROMPT_W), ...(detail ? wrapWidth(detail, PROMPT_W) : [])],
-    rows: options.map(o => ({ key: o.decision, label: o.label, mark: null })),
-  }
+  const prompt = [...wrapWidth(what, PROMPT_W), ...(detail ? wrapWidth(detail, PROMPT_W) : [])]
+  return { side: '', prompt, rows: options.map(o => ({ key: o.decision, label: o.label, mark: null })), full: prompt }
 }
 
 const PROMPT_W = FULL_W - 20
@@ -468,18 +471,26 @@ const MAX_DETAIL = 3
 
 /**
  * How an answer shares the screen: the prompt gets what it needs while two other choices stay in sight, and
- * the card is as tall as the longest description. What does not fit ends in `…`, and a long prompt gets a
- * choice of its own that shows all of it.
+ * the card is as tall as the longest answer with its description. What does not fit ends in `…`; then `cut` is
+ * true, and there is a choice more that shows all of it.
  */
-export function answerShape(view: AnswerView): { prompt: string[]; cut: boolean; cardRows: number; detail: (row: ChoiceRow) => string[] } {
-  const wrapped = (row: ChoiceRow) => (row.detail ? wrapWidth(row.detail, DETAIL_W) : [])
+export function answerShape(view: AnswerView): { prompt: string[]; cut: boolean; cardRows: number; title: (row: ChoiceRow) => string; detail: (row: ChoiceRow) => string[] } {
+  // A long answer goes on in the lines under its first one, before what describes it.
+  const label = (row: ChoiceRow) => wrapWidth(row.label, DETAIL_W)
+  const under = (row: ChoiceRow) => [...label(row).slice(1), ...(row.detail ? wrapWidth(row.detail, DETAIL_W) : [])]
+  const longest = Math.max(0, ...view.rows.map(r => under(r).length))
+  const wants = Math.min(MAX_DETAIL, longest)
+  const share = (others: number) => {
+    const promptRoom = Math.max(1, ANSWER_LINES - others - 1 - Math.min(1, wants))
+    const prompt = clip(view.prompt, promptRoom, PROMPT_W)
+    const detailRows = Math.min(wants, ANSWER_LINES - others - 1 - prompt.length)
+    return { prompt, detailRows, cut: view.prompt.length > promptRoom || longest > detailRows }
+  }
   const others = Math.min(2, view.rows.length - 1)
-  const wants = Math.min(MAX_DETAIL, Math.max(0, ...view.rows.map(r => wrapped(r).length)))
-  const promptRoom = Math.max(1, ANSWER_LINES - others - 1 - Math.min(1, wants))
-  const cut = view.prompt.length > promptRoom
-  const prompt = clip(view.prompt, promptRoom, PROMPT_W)
-  const detailRows = Math.min(wants, ANSWER_LINES - others - 1 - prompt.length)
-  return { prompt, cut, cardRows: 1 + detailRows, detail: row => clip(wrapped(row), detailRows, DETAIL_W) }
+  const all = share(others)
+  // The choice that shows all of it needs a line too.
+  const { prompt, detailRows, cut } = all.cut && others < 2 ? { ...share(others + 1), cut: true } : all
+  return { prompt, cut, cardRows: 1 + detailRows, title: row => label(row)[0] ?? '', detail: row => clip(under(row), detailRows, DETAIL_W) }
 }
 
 /** The first `max` lines; the last one ends in `…` if there were more. */

@@ -5,10 +5,10 @@ import type { PendingRequest } from '../t3/activity'
 import type { PinnedThread, ThreadMessage } from '../t3/types'
 import { SAFETY_PX, textWidth } from './font'
 import { headingText } from './heading'
-import { detailWidth, rowsUnder } from './layout'
+import { detailWidth, INNER_W, rowsUnder, stackBoxes, STATUS_Y } from './layout'
 import {
   alignRight, answerShape, approvalView, attentionFirst, buildRows, chatBar, chatLines, clock, DONE_KEY, formatClock, groupCard, levelGlyph, listHeading, markFor, MAX_MESSAGES,
-  orderThreads, questionView, rowY, scrollbar, spell, spinner, standing, TEXT_W, threadCard, threadRow, type GroupEntry,
+  orderThreads, questionView, rowY, SAY_KEY, scrollbar, spell, spinner, standing, TEXT_W, threadCard, threadRow, type GroupEntry,
 } from './screens'
 
 const thread = (over: Partial<PinnedThread> = {}): PinnedThread => ({
@@ -228,9 +228,10 @@ describe('answer screens', () => {
     for (const question of ['Which?', long, long.repeat(6)]) for (const description of [undefined, 'Short.', long]) for (const n of [1, 2, 3, 8]) {
       const view = questionView({ header: '', question, options: options(n, description) }, 0, 1, [], false)
       const { prompt, cut, cardRows, detail } = answerShape(view)
-      expect(rowsUnder(cardRows, prompt.length)).toBeGreaterThanOrEqual(Math.min(2, n - 1))
-      expect(cut).toBe(prompt.length < view.prompt.length)
-      expect(prompt.at(-1)!.endsWith('…')).toBe(cut)
+      // The choice that shows all of it is one of them.
+      expect(rowsUnder(cardRows, prompt.length)).toBeGreaterThanOrEqual(Math.min(2, n - 1 + Number(cut)))
+      expect(prompt.at(-1)!.endsWith('…')).toBe(prompt.length < view.prompt.length)
+      expect(cut).toBe([prompt, ...view.rows.map(detail)].some(lines => lines.at(-1)?.endsWith('…')))
       for (const row of view.rows) {
         expect(detail(row).length).toBeLessThanOrEqual(cardRows - 1)
         for (const line of detail(row)) expect(textWidth(line)).toBeLessThanOrEqual(detailWidth() - SAFETY_PX)
@@ -242,6 +243,30 @@ describe('answer screens', () => {
     const { cardRows, detail } = answerShape(view)
     expect(cardRows).toBe(4)
     expect(view.rows.map(r => detail(r).length)).toEqual([0, 1, 3])
+  })
+  it('goes on under its first line with an answer too long for one, before what describes it', () => {
+    const label = 'Rewrite the import so that it streams the file and keeps the order of the rows as they were'
+    const view = questionView({ header: '', question: 'How?', options: [{ label, description: 'Slower.' }, ...options(1)] }, 0, 1, [], false)
+    const { title, detail, cut } = answerShape(view)
+    expect(cut).toBe(false)
+    expect([title(view.rows[0]), ...detail(view.rows[0])].join(' ')).toBe(`${label} Slower.`)
+    expect(textWidth(title(view.rows[0]))).toBeLessThanOrEqual(detailWidth() - SAFETY_PX)
+  })
+  it('has every word of the question and its answers to read, if they do not all fit', () => {
+    const view = questionView({ header: '', question: long, options: [...options(1, long), { label: long }] }, 0, 1, [], false)
+    expect(answerShape(view).cut).toBe(true)
+    const words = (text: string) => text.split(/\s+/).filter(w => w && w !== '•')
+    expect(words(view.full.join(' '))).toEqual(words([long, view.rows[0].label, long, long].join(' ')))
+    for (const line of view.full) expect(textWidth(line)).toBeLessThanOrEqual(INNER_W - SAFETY_PX)
+  })
+  it('asks for a spoken answer when a question offers none, however long it is', () => {
+    for (const question of ['Why?', ...[3, 4, 5, 6, 9].map(n => long.repeat(n))]) for (const multiSelect of [false, true]) {
+      const view = questionView({ header: '', question, options: [], multiSelect }, 0, 1, [], false)
+      expect(view.rows).toEqual([{ key: SAY_KEY, label: 'Hold and say your answer', mark: null }])
+      const { prompt, cut, cardRows } = answerShape(view)
+      expect(rowsUnder(cardRows, prompt.length)).toBeGreaterThanOrEqual(Number(cut))
+      expect(stackBoxes({ prompt, cardRows, card: { title: '', detail: [] }, rows: [], status: { text: '', brightness: 1 } }).boxes.find(b => b.slot === 'selected')).toSatisfy((b: { y: number; h: number }) => b.y + b.h <= STATUS_Y)
+    }
   })
 })
 

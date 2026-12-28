@@ -15,7 +15,7 @@ Everything works with one finger on the touchpad: swipe, tap, double tap, and ho
 | Talk to a thread | Hold and speak. Let go to send. You don't have to open it first |
 | Start a new thread | From the top, swipe up once. Hold and say what it should do |
 
-To go back, double tap. For everything else, tap, then hold: the menu opens.
+To go back, double tap. For everything else, tap, then hold: the menu opens, on every screen. When you hold straight after it, the tap answers nothing, even with **Allow** in the box.
 
 ## Threads
 
@@ -27,11 +27,12 @@ The heading says how many threads need you and how many are working. Threads tha
 | ▶ | Working. In the box, you also see on what |
 | ● | A new reply you have not opened |
 | ■ | Failed |
+| □ | Stopped |
 | none | Done |
 
 | Gesture | What it does |
 | --- | --- |
-| Swipe | Brings the next thread into the box. After the last thread comes the first again |
+| Swipe | Brings the next thread into the box. After the last thread comes **New thread**, then the first again |
 | Tap | Opens the thread. If it needs you, its question opens straight away |
 | Hold | Talks to the thread in the box |
 | Double tap | Far down the list, back to the top. At the top, leaves the app |
@@ -50,9 +51,11 @@ After you settle a thread, the menu offers **Undo settle** for six seconds.
 | Hold | Answers a question in your own words. On an approval, talks to the thread instead |
 | Double tap | Back to the question before, or to the thread |
 
-If a question is too long for the screen, swipe up once: the last choice is **Read all of it**. This screen has no menu, because the tap that opens it would already answer.
+If a question or its answers don't fit on the screen, swipe up once: the last choice is **Read all of it**. A question with nothing to choose from asks you to hold and say your answer.
 
-When you are done, double tap. The next thread that needs you is then in the box.
+An answer goes out a moment after your tap, so that a tap, then a hold can still open the menu. You don't have to wait for it: double tap, and the next thread that needs you is in the box.
+
+If someone answers the question on another device while you talk, nothing is sent by itself. Tap to send your words to the thread anyway, or double tap to throw them away.
 
 ## In a thread
 
@@ -80,7 +83,7 @@ Tap in a thread that has pictures. The newest opens first, and also in colour on
 
 Swipe up from the top of the list and hold: that starts it where you last did. Start with a project's name to put it there: "In storefront, add dark mode".
 
-To choose first, tap **New thread**. Swipe to change what is in the box, tap to go to the next thing: the project, then the model and the machine if there is more than one. Models are the ones you starred under **Machines** on the phone.
+To choose first, tap **New thread**. Swipe to change what is in the box, tap to go to the next thing: the computer if you have several, the project, then the model if you starred any. You star models under **Machines** on the phone.
 
 ## Before a message goes
 
@@ -110,12 +113,12 @@ If a notification covers the screen while you talk, the recording waits. Hold to
 
 <img src="../../assets/screenshots/dashboard-machine.png" width="576" alt="A computer's card with its threads, processor and memory, limits and next scheduled run">
 
-The first card is what needs you. After it comes one for each computer.
+The first card is what needs you. After it comes **All machines** if you have several, then one card for each.
 
 | Gesture | What it does |
 | --- | --- |
 | Swipe | Next card |
-| Tap | On **Needs you**, lets you choose a thread. On a computer, shows its threads |
+| Tap | On **Needs you**, lets you choose a thread. On **All machines**, shows all threads. On a computer, shows its own |
 | Tap twice | On an approval, allows it. **Allow** and **Deny** are also in the menu |
 | Hold | Talks to the chosen thread, or starts a new one on that computer |
 | Double tap | Back |
@@ -124,7 +127,7 @@ The first card is what needs you. After it comes one for each computer.
 
 <img src="../../assets/screenshots/usage.png" width="576" alt="The Usage page: what is left of Claude's limits, then Codex, Cursor and what was spent">
 
-On **Usage**, swipe to a provider and tap to see each account. On **Scheduled tasks**, swipe to a task and tap twice to run it now. Pause and resume are in the menu.
+On **Usage**, swipe to a provider and tap to see each account. On **Scheduled tasks**, swipe to a task and tap twice to run it now. **Pause or resume** is in the menu.
 
 ## Optional extras
 
